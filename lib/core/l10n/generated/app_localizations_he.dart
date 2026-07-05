@@ -131,6 +131,38 @@ class AppLocalizationsHe extends AppLocalizations {
   String get webStorageWarning => 'תמונות מאוחסנות בנפח מוגבל. גיבוי מומלץ.';
 
   @override
+  String get photoStorageFullError =>
+      'אין מספיק מקום לשמירת התמונה. מומלץ לגבות ולמחוק תמונות ישנות.';
+
+  @override
+  String get detailRoutineLabel => 'שגרה';
+
+  @override
+  String get detailFrequencyLabel => 'תדירות';
+
+  @override
+  String scheduleProductsOnDay(Object day, Object count) {
+    return 'מוצרים ביום $day ($count)';
+  }
+
+  @override
+  String scheduleNotUsedOnDay(Object slot, Object day, Object count) {
+    return 'לא בשימוש ב$slot ביום $day ($count)';
+  }
+
+  @override
+  String get scheduleViewByDays => 'לפי ימים';
+
+  @override
+  String get scheduleViewByProducts => 'לפי מוצרים';
+
+  @override
+  String get slotMorningInline => 'בוקר';
+
+  @override
+  String get slotEveningInline => 'ערב';
+
+  @override
   String genericError(Object error) {
     return 'שגיאה: $error';
   }

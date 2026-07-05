@@ -443,6 +443,81 @@ void main() {
 
   // ── Group 4: orderForDay ─────────────────────────────────────────────────
 
+  group('orderForDay — per-day override (audit 2.1)', () {
+    Future<void> selectBoth(MasterContent master) async {
+      await repo.upsertSelection(ProductSelection(
+        id: 'sel-daily',
+        productId: _dailyProduct.id,
+        slot: Slot.morning,
+        isSelected: true,
+        lastModified: DateTime(2026),
+      ));
+      await repo.upsertSelection(ProductSelection(
+        id: 'sel-weekly',
+        productId: _weeklyProduct.id,
+        slot: Slot.morning,
+        isSelected: true,
+        lastModified: DateTime(2026),
+      ));
+      await repo.upsertSchedule(WeekdaySchedule(
+        id: 'sch-weekly',
+        productId: _weeklyProduct.id,
+        slot: Slot.morning,
+        weekdays: const {1, 3},
+        lastModified: DateTime(2026),
+      ));
+    }
+
+    test('uses the per-day override on its weekday', () async {
+      final master = _buildMaster();
+      await selectBoth(master);
+
+      // Admin order puts prod-daily (cat-cleanse) before prod-weekly
+      // (cat-treat). A Monday-only per-day override inverts that.
+      await repo.upsertOrderOverride(OrderOverride(
+        id: 'ovr-monday',
+        slot: Slot.morning,
+        weekday: 1,
+        orderedProductIds: [_weeklyProduct.id, _dailyProduct.id],
+        lastModified: DateTime(2026),
+      ));
+
+      final monday = await scheduler.orderForDay(
+        master: master,
+        slot: Slot.morning,
+        weekday: 1,
+      );
+
+      expect(monday.map((p) => p.id).toList(),
+          [_weeklyProduct.id, _dailyProduct.id],
+          reason: 'orderForDay must honor the per-day override for its '
+              'weekday, exactly like dailyRoutineProvider does');
+    });
+
+    test('other weekdays fall back to the global/admin order', () async {
+      final master = _buildMaster();
+      await selectBoth(master);
+
+      await repo.upsertOrderOverride(OrderOverride(
+        id: 'ovr-monday',
+        slot: Slot.morning,
+        weekday: 1,
+        orderedProductIds: [_weeklyProduct.id, _dailyProduct.id],
+        lastModified: DateTime(2026),
+      ));
+
+      final wednesday = await scheduler.orderForDay(
+        master: master,
+        slot: Slot.morning,
+        weekday: 3,
+      );
+
+      expect(wednesday.map((p) => p.id).toList(),
+          [_dailyProduct.id, _weeklyProduct.id],
+          reason: 'a Monday-only override must not leak into Wednesday');
+    });
+  });
+
   group('orderForDay', () {
     test(
         'should_return_same_order_as_direct_RoutineResolver_resolve_call',

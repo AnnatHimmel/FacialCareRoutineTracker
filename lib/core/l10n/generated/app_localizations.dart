@@ -339,6 +339,60 @@ abstract class AppLocalizations {
   /// **'תמונות מאוחסנות בנפח מוגבל. גיבוי מומלץ.'**
   String get webStorageWarning;
 
+  /// No description provided for @photoStorageFullError.
+  ///
+  /// In he, this message translates to:
+  /// **'אין מספיק מקום לשמירת התמונה. מומלץ לגבות ולמחוק תמונות ישנות.'**
+  String get photoStorageFullError;
+
+  /// No description provided for @detailRoutineLabel.
+  ///
+  /// In he, this message translates to:
+  /// **'שגרה'**
+  String get detailRoutineLabel;
+
+  /// No description provided for @detailFrequencyLabel.
+  ///
+  /// In he, this message translates to:
+  /// **'תדירות'**
+  String get detailFrequencyLabel;
+
+  /// No description provided for @scheduleProductsOnDay.
+  ///
+  /// In he, this message translates to:
+  /// **'מוצרים ביום {day} ({count})'**
+  String scheduleProductsOnDay(Object day, Object count);
+
+  /// No description provided for @scheduleNotUsedOnDay.
+  ///
+  /// In he, this message translates to:
+  /// **'לא בשימוש ב{slot} ביום {day} ({count})'**
+  String scheduleNotUsedOnDay(Object slot, Object day, Object count);
+
+  /// No description provided for @scheduleViewByDays.
+  ///
+  /// In he, this message translates to:
+  /// **'לפי ימים'**
+  String get scheduleViewByDays;
+
+  /// No description provided for @scheduleViewByProducts.
+  ///
+  /// In he, this message translates to:
+  /// **'לפי מוצרים'**
+  String get scheduleViewByProducts;
+
+  /// No description provided for @slotMorningInline.
+  ///
+  /// In he, this message translates to:
+  /// **'בוקר'**
+  String get slotMorningInline;
+
+  /// No description provided for @slotEveningInline.
+  ///
+  /// In he, this message translates to:
+  /// **'ערב'**
+  String get slotEveningInline;
+
   /// No description provided for @genericError.
   ///
   /// In he, this message translates to:

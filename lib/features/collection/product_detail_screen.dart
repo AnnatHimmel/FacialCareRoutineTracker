@@ -6,88 +6,25 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/entities/category.dart';
-import '../../domain/entities/collection_item.dart';
 import '../../domain/entities/master_product.dart';
 import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/product_thumb.dart' show userPhotoProvider;
 import '../setup/add_custom_product_sheet.dart';
 
-class ProductDetailScreen extends ConsumerStatefulWidget {
+// Read-only product detail view. The former draft/save machinery (opened
+// date, PAO, status editing) was removed with the Pro tier; what remained
+// here was unreachable dead code (nothing mutated the draft, so the Save
+// action could never appear) — stripped in the 2026-07 audit.
+class ProductDetailScreen extends ConsumerWidget {
   final String productId;
   const ProductDetailScreen({super.key, required this.productId});
 
   @override
-  ConsumerState<ProductDetailScreen> createState() =>
-      _ProductDetailScreenState();
-}
-
-class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
-  CollectionItem? _originalItem;
-  CollectionItem? _draftItem;
-  bool _initialized = false;
-
-  // Compare meaningful fields only — ignore lastModified (always updated on any change).
-  bool get _hasChanges {
-    final d = _draftItem;
-    final o = _originalItem;
-    if (d == null && o == null) return false;
-    if (d == null || o == null) return true;
-    return d.openedDate != o.openedDate ||
-        d.notificationsEnabled != o.notificationsEnabled ||
-        d.status != o.status ||
-        d.paoMonths != o.paoMonths;
-  }
-
-  void _initDraft(CollectionItem? item) {
-    if (_initialized) return;
-    _initialized = true;
-    _originalItem = item;
-    _draftItem = item;
-  }
-
-  Future<void> _save() async {
-    final draft = _draftItem;
-    if (draft == null) return;
-    await ref.read(userDataRepositoryProvider).upsertCollectionItem(draft);
-    if (mounted) setState(() => _originalItem = draft);
-  }
-
-  // Returns 'save', 'discard', or null (cancelled — stay on screen).
-  Future<String?> _showSaveDialog(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.unsavedChangesTitle),
-        content: Text(l.unsavedChangesMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(null),
-            child: Text(l.cancelAction),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('discard'),
-            child: Text(
-              l.discardChangesAction,
-              style: const TextStyle(color: AppColors.error),
-            ),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop('save'),
-            child: Text(l.saveAction),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final masterAsync = ref.watch(masterContentProvider);
     final allProductsAsync = ref.watch(allProductsProvider);
-    final collectionAsync = ref.watch(collectionItemsProvider);
     // Show loading until both master content and the merged product list are ready.
     if (masterAsync.isLoading || allProductsAsync.isLoading) {
       return const Scaffold(
@@ -114,158 +51,96 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final master = masterAsync.value!;
     final allProducts = allProductsAsync.value!;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        if (!_hasChanges) {
-          if (mounted) Navigator.of(context).pop();
-          return;
-        }
-        final action = await _showSaveDialog(context);
-        if (!context.mounted) return;
-        if (action == 'save') await _save();
-        if (!context.mounted) return;
-        if (action == 'save' || action == 'discard') Navigator.of(context).pop();
-        // null = stay on screen
-      },
-      child: Builder(
-        builder: (context) {
-          // Look up product from the merged list (master + custom).
-          final MasterProduct? product = allProducts.cast<MasterProduct?>()
-              .firstWhere((p) => p?.id == widget.productId, orElse: () => null);
+    // Look up product from the merged list (master + custom).
+    final MasterProduct? product = allProducts
+        .cast<MasterProduct?>()
+        .firstWhere((p) => p?.id == productId, orElse: () => null);
 
-          if (product == null) {
-            return Scaffold(
-              backgroundColor: AppColors.surface,
-              appBar: const GlowAppBar(showBack: true),
-              body: Center(child: Text(l.genericError('Product not found'))),
-            );
-          }
+    if (product == null) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        appBar: const GlowAppBar(showBack: true),
+        body: Center(child: Text(l.genericError('Product not found'))),
+      );
+    }
 
-          // Resolve category name — requires master categories.
-          Category? category;
-          try {
-            category = master.categories
-                .firstWhere((c) => c.id == product.categoryId);
-          } catch (_) {
-            category = null;
-          }
-          final categoryName = category?.name ?? '';
+    // Resolve category name — requires master categories.
+    Category? category;
+    try {
+      category =
+          master.categories.firstWhere((c) => c.id == product.categoryId);
+    } catch (_) {
+      category = null;
+    }
+    final categoryName = category?.name ?? '';
 
-          // Initialize draft from collection items on first data arrival.
-          CollectionItem? collectionItem;
-          collectionAsync.whenData((items) {
-            collectionItem = items.cast<CollectionItem?>().firstWhere(
-              (i) => i?.productId == widget.productId,
-              orElse: () => null,
-            );
-          });
-          _initDraft(collectionItem);
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      appBar: const GlowAppBar(showBack: true),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _DetailHero(
+              product: product,
+              categoryName: categoryName,
+              ref: ref,
+            ),
 
-          final appBarAction = _hasChanges
-              ? GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () async {
-                    await _save();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(l.saveAction),
-                        duration: const Duration(seconds: 1),
-                      ),
-                    );
-                  },
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      l.saveAction,
-                      style: GoogleFonts.quicksand(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
+            Transform.translate(
+              offset: const Offset(0, -8),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(44),
+                    topRight: Radius.circular(44),
+                  ),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _HeaderBlock(
+                      categoryName: categoryName,
+                      productName: product.name,
+                      brand: product.brand,
                     ),
-                  ),
-                )
-              : null;
 
-          return Scaffold(
-            backgroundColor: AppColors.surface,
-            appBar: GlowAppBar(showBack: true, action: appBarAction),
-            body: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _DetailHero(
-                    product: product,
-                    categoryName: categoryName,
-                    ref: ref,
-                  ),
-
-                  Transform.translate(
-                    offset: const Offset(0, -8),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(44),
-                          topRight: Radius.circular(44),
+                    // Product description / usage comment
+                    if (product.localizedComment(l.localeName).isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        product.localizedComment(l.localeName),
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.quicksand(
+                          fontSize: 13.5,
+                          color: AppColors.onSurfaceVariant,
+                          height: 1.65,
                         ),
                       ),
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _HeaderBlock(
-                            categoryName: categoryName,
-                            productName: product.name,
-                            brand: product.brand,
-                          ),
+                    ],
 
-                          // Product description / usage comment
-                          if (product
-                              .localizedComment(l.localeName)
-                              .isNotEmpty) ...[
-                            const SizedBox(height: 14),
-                            Text(
-                              product.localizedComment(l.localeName),
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.quicksand(
-                                fontSize: 13.5,
-                                color: AppColors.onSurfaceVariant,
-                                height: 1.65,
-                              ),
-                            ),
-                          ],
+                    // Custom product edit shortcut
+                    if (product.editable) ...[
+                      const SizedBox(height: 12),
+                      _EditCustomProductButton(productId: productId),
+                    ],
 
-                          // Custom product edit shortcut
-                          if (product.editable) ...[
-                            const SizedBox(height: 12),
-                            _EditCustomProductButton(
-                              productId: widget.productId,
-                            ),
-                          ],
+                    const SizedBox(height: 20),
 
-                          const SizedBox(height: 20),
+                    _RoutineInfoGrid(product: product),
 
-                          _RoutineInfoGrid(product: product),
-
-                          if (product.ingredients.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            _IngredientsSection(
-                                ingredients: product.ingredients),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                    if (product.ingredients.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      _IngredientsSection(ingredients: product.ingredients),
+                    ],
+                  ],
+                ),
               ),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -556,10 +431,10 @@ class _RoutineInfoGrid extends StatelessWidget {
   bool get _hasMorning => product.morningConfig != null;
   bool get _hasEvening => product.eveningConfig != null;
 
-  String get _slotName {
-    if (_hasMorning && _hasEvening) return 'בוקר + ערב';
-    if (_hasMorning) return 'בוקר';
-    if (_hasEvening) return 'ערב';
+  String _slotName(AppLocalizations l) {
+    if (_hasMorning && _hasEvening) return '${l.slotMorning} + ${l.slotEvening}';
+    if (_hasMorning) return l.slotMorning;
+    if (_hasEvening) return l.slotEvening;
     return '';
   }
 
@@ -569,32 +444,33 @@ class _RoutineInfoGrid extends StatelessWidget {
     return Icons.dark_mode;
   }
 
-  String get _freqValue {
+  String _freqValue(AppLocalizations l) {
     final config = product.morningConfig ?? product.eveningConfig;
     if (config == null) return '';
     final rule = config.frequencyRule;
-    if (rule is DailyRule) return 'יומי';
-    if (rule is WeeklyMaxRule) return 'עד ${rule.maxPerWeek} בשבוע';
+    if (rule is DailyRule) return l.onboardingFrequencyDaily;
+    if (rule is WeeklyMaxRule) return l.onboardingFrequencyWeekly(rule.maxPerWeek);
     return '';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return Row(
       children: [
         Expanded(
           child: _InfoCard(
             icon: _slotIcon,
-            label: 'שגרה',
-            value: _slotName,
+            label: l.detailRoutineLabel,
+            value: _slotName(l),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: _InfoCard(
             icon: Icons.event,
-            label: 'תדירות',
-            value: _freqValue,
+            label: l.detailFrequencyLabel,
+            value: _freqValue(l),
           ),
         ),
       ],

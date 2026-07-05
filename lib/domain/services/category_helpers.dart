@@ -1,5 +1,21 @@
+import '../entities/category_override.dart';
 import '../entities/sub_category.dart';
 import '../repositories/master_content_repository.dart';
+
+/// Builds the productId→categoryId and productId→subCategoryId maps consumed
+/// by `ProductSorter.adminComparator` and `IncompatibilityChecker` from raw
+/// [CategoryOverride] rows. Returns null maps when there is nothing to remap
+/// (both consumers treat null as "no overrides").
+({Map<String, String>? categoryIds, Map<String, String>? subCategoryIds})
+    categoryOverrideMaps(List<CategoryOverride> overrides) {
+  if (overrides.isEmpty) return (categoryIds: null, subCategoryIds: null);
+  final cats = {for (final o in overrides) o.productId: o.categoryId};
+  final subs = {
+    for (final o in overrides)
+      if (o.subCategoryId != null) o.productId: o.subCategoryId!,
+  };
+  return (categoryIds: cats, subCategoryIds: subs.isEmpty ? null : subs);
+}
 
 /// Returns all subcategories belonging to [categoryId], sorted by [SubCategory.order]
 /// ascending. Returns an empty list when [categoryId] is empty or has no matches.

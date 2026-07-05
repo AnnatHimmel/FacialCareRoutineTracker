@@ -15,6 +15,11 @@ class ProductUseTimestampsDao extends DatabaseAccessor<AppDatabase>
   Future<List<ProductUseTimestampRow>> getAll() =>
       select(productUseTimestamps).get();
 
+  Future<ProductUseTimestampRow?> getByProductId(String productId) =>
+      (select(productUseTimestamps)
+            ..where((t) => t.productId.equals(productId)))
+          .getSingleOrNull();
+
   Future<void> upsert(ProductUseTimestampsCompanion entry) =>
       into(productUseTimestamps).insertOnConflictUpdate(entry);
 

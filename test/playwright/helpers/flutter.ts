@@ -332,9 +332,17 @@ export async function selectProduct(
     if (!tapped) continue;
 
     // Verify no detail sheet opened (search field must still be visible).
+    // Grace period first — an accidental detail sheet needs a beat to start
+    // opening and cover the field — then a positive wait rather than an
+    // instant isVisible(): on slow CI runners the field can take longer than
+    // a fixed sleep to re-render, which used to read as "sheet opened" and
+    // trigger a pointless dismiss-and-retry loop.
     await page.waitForTimeout(300);
-    if (await field.isVisible()) {
+    try {
+      await field.waitFor({ state: 'visible', timeout: 1_700 });
       return; // Toggle tap succeeded — search field is uncovered.
+    } catch {
+      // Field stayed covered — a detail sheet opened.
     }
 
     // Detail sheet opened — dismiss and retry.

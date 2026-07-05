@@ -182,6 +182,8 @@ UserDataExport _makeExport({
   List<DayRecord> dayRecords = const [],
   List<SkinLogEntry> skinLogs = const [],
   List<CollectionItem> collectionItems = const [],
+  List<MutedConflict> mutedConflicts = const [],
+  List<CategoryOverride> categoryOverrides = const [],
 }) =>
     UserDataExport(
       schemaVersion: '2',
@@ -193,8 +195,9 @@ UserDataExport _makeExport({
       overrides: const [],
       dayRecords: dayRecords,
       skinLogs: skinLogs,
-      mutedConflicts: const [],
+      mutedConflicts: mutedConflicts,
       collectionItems: collectionItems,
+      categoryOverrides: categoryOverrides,
     );
 
 CollectionItem _makeCi(
@@ -397,6 +400,120 @@ void main() {
       final session = await svc.startMerge(validated);
 
       expect(session.conflicts.isEmpty, isTrue);
+    });
+  });
+
+  group('ExportImportService — merge preserves local-only state (UC-17)', () {
+    test('merge complete keeps the LOCAL muted conflict when the archive has '
+        'the same id (no unconditional archive-wins)', () async {
+      final localMute = MutedConflict(
+        id: 'mc1',
+        ruleId: 'rule-retinol-aha',
+        mutedAt: DateTime.utc(2024, 3, 1),
+      );
+      final archiveMute = MutedConflict(
+        id: 'mc1',
+        ruleId: 'rule-retinol-aha',
+        mutedAt: DateTime.utc(2024, 1, 1),
+      );
+
+      final userRepo =
+          _FakeUserDataRepo(_makeExport(mutedConflicts: [localMute]));
+      final svc =
+          ExportImportService(userRepo, _FakePhotoRepo(), _FakeSettingsRepo());
+
+      final session = await svc.startMerge(ArchiveValidationResult(
+        isValid: true,
+        data: _makeExport(mutedConflicts: [archiveMute]),
+        photos: const {},
+      ));
+      await session.complete();
+
+      final merged = userRepo.lastReplaced!;
+      expect(merged.mutedConflicts, hasLength(1));
+      expect(merged.mutedConflicts.single.mutedAt, DateTime.utc(2024, 3, 1),
+          reason: 'the local record must win when no resolution chose the '
+              'archive, same as every other entity');
+    });
+
+    test('merge complete adds archive-only muted conflicts', () async {
+      final archiveMute = MutedConflict(
+        id: 'mc2',
+        ruleId: 'rule-vitc-retinol',
+        mutedAt: DateTime.utc(2024, 1, 1),
+      );
+
+      final userRepo = _FakeUserDataRepo(_makeExport());
+      final svc =
+          ExportImportService(userRepo, _FakePhotoRepo(), _FakeSettingsRepo());
+
+      final session = await svc.startMerge(ArchiveValidationResult(
+        isValid: true,
+        data: _makeExport(mutedConflicts: [archiveMute]),
+        photos: const {},
+      ));
+      await session.complete();
+
+      expect(userRepo.lastReplaced!.mutedConflicts, hasLength(1));
+      expect(userRepo.lastReplaced!.mutedConflicts.single.id, 'mc2');
+    });
+
+    test('merge complete carries LOCAL category overrides through '
+        '(they must not be silently dropped)', () async {
+      final localOverride = CategoryOverride(
+        id: 'co1',
+        productId: 'prod-x',
+        categoryId: 'cat-serum',
+        lastModified: DateTime.utc(2024, 2, 1),
+      );
+
+      final userRepo =
+          _FakeUserDataRepo(_makeExport(categoryOverrides: [localOverride]));
+      final svc =
+          ExportImportService(userRepo, _FakePhotoRepo(), _FakeSettingsRepo());
+
+      final session = await svc.startMerge(ArchiveValidationResult(
+        isValid: true,
+        data: _makeExport(),
+        photos: const {},
+      ));
+      await session.complete();
+
+      final merged = userRepo.lastReplaced!;
+      expect(merged.categoryOverrides, hasLength(1),
+          reason: 'merge import must not wipe the user\'s category overrides');
+      expect(merged.categoryOverrides.single.id, 'co1');
+    });
+
+    test('merge complete unions archive-side category overrides', () async {
+      final localOverride = CategoryOverride(
+        id: 'co1',
+        productId: 'prod-x',
+        categoryId: 'cat-serum',
+        lastModified: DateTime.utc(2024, 2, 1),
+      );
+      final archiveOverride = CategoryOverride(
+        id: 'co2',
+        productId: 'prod-y',
+        categoryId: 'cat-toner',
+        lastModified: DateTime.utc(2024, 2, 2),
+      );
+
+      final userRepo =
+          _FakeUserDataRepo(_makeExport(categoryOverrides: [localOverride]));
+      final svc =
+          ExportImportService(userRepo, _FakePhotoRepo(), _FakeSettingsRepo());
+
+      final session = await svc.startMerge(ArchiveValidationResult(
+        isValid: true,
+        data: _makeExport(categoryOverrides: [archiveOverride]),
+        photos: const {},
+      ));
+      await session.complete();
+
+      final ids =
+          userRepo.lastReplaced!.categoryOverrides.map((o) => o.id).toSet();
+      expect(ids, {'co1', 'co2'});
     });
   });
 

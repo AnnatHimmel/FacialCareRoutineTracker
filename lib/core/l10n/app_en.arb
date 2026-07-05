@@ -46,6 +46,28 @@
   "chooseArchive": "From backup",
   "chooseDevice": "From device",
   "webStorageWarning": "Photos are stored in limited space. Backup recommended.",
+  "photoStorageFullError": "Not enough storage to save the photo. Back up and remove old photos to free space.",
+  "detailRoutineLabel": "Routine",
+  "detailFrequencyLabel": "Frequency",
+  "scheduleProductsOnDay": "Products on {day} ({count})",
+  "@scheduleProductsOnDay": {
+    "placeholders": {
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleNotUsedOnDay": "Not used in the {slot} on {day} ({count})",
+  "@scheduleNotUsedOnDay": {
+    "placeholders": {
+      "slot": {},
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleViewByDays": "By day",
+  "scheduleViewByProducts": "By product",
+  "slotMorningInline": "morning",
+  "slotEveningInline": "evening",
   "genericError": "Error: {error}",
   "@genericError": {
     "placeholders": {

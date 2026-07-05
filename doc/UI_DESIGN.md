@@ -482,7 +482,12 @@ the former inline "reset to recommended" button.
 ```
 ┌─────────────────────────────────────────────┐
 │  [<]          מאי 2026           [>]        │  ← Month navigation (RTL: prev=R, next=L)
-│              ← LTR arrows mirrored in RTL →  │
+│   Chevrons are EXPLICIT direction-aware      │
+│   icons with textDirection: ltr (project     │
+│   chevron rule) — never bare auto-mirrored.  │
+│   "Today"/month init honors the 6:00am       │
+│   day boundary (DayBoundaryService), same    │
+│   as Daily Home and streaks.                 │
 ├─────────────────────────────────────────────┤
 │   ש' | ו' | ה' | ד' | ג' | ב' | א'        │  ← Day headers (Sat→Sun, RTL read order)
 │  ─────────────────────────────────────────  │

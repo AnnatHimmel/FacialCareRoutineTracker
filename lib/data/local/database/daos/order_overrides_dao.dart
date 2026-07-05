@@ -48,5 +48,17 @@ class OrderOverridesDao extends DatabaseAccessor<AppDatabase>
   Future<void> deleteById(String id) =>
       (delete(orderOverrides)..where((t) => t.id.equals(id))).go();
 
+  // Single-statement deletes — no read-then-delete window where a concurrent
+  // upsert could slip a row past the deletion.
+  Future<void> deleteGlobalBySlot(String slot) =>
+      (delete(orderOverrides)
+            ..where((t) => t.slot.equals(slot) & t.weekday.isNull()))
+          .go();
+
+  Future<void> deleteBySlotAndWeekday(String slot, int weekday) =>
+      (delete(orderOverrides)
+            ..where((t) => t.slot.equals(slot) & t.weekday.equals(weekday)))
+          .go();
+
   Future<void> deleteAll() => delete(orderOverrides).go();
 }

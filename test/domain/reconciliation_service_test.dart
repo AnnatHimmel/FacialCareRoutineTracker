@@ -244,6 +244,49 @@ void main() {
       expect(result.isUpdateDetected, isFalse);
       expect(result.newProducts, isEmpty);
     });
+
+    test(
+        'same-version bundle update that deprecates a SELECTED product still '
+        'surfaces it (S14) — the early-out must not skip the deprecation check',
+        () async {
+      // Admin deprecated p1 in Supabase without bumping contentVersion.
+      final svc = makeService(
+        content: masterWith('1.0.0', [
+          product('p1', deprecated: true),
+          product('p2'),
+        ]),
+        lastKnown: '1.0.0', // same version → early-out path
+        knownProductIds: {'p1', 'p2'},
+        selections: [selected('p1')],
+      );
+
+      final result = await svc.reconcile();
+
+      expect(result.newlyDeprecatedSelected.map((p) => p.id), contains('p1'));
+      expect(result.isUpdateDetected, isTrue,
+          reason: 'a deprecated-selected product is an update the user must '
+              'review even when the content version string is unchanged');
+      expect(result.newProducts, isEmpty,
+          reason: 'the early-out still skips the new-products diff');
+    });
+
+    test('same-version with no deprecated-selected → still no update',
+        () async {
+      final svc = makeService(
+        content: masterWith('1.0.0', [
+          product('p1', deprecated: true), // deprecated but NOT selected
+          product('p2'),
+        ]),
+        lastKnown: '1.0.0',
+        knownProductIds: {'p1', 'p2'},
+        selections: [selected('p2')],
+      );
+
+      final result = await svc.reconcile();
+
+      expect(result.isUpdateDetected, isFalse);
+      expect(result.newlyDeprecatedSelected, isEmpty);
+    });
   });
 
   // ── New product detection via ID diff ─────────────────────────────────────

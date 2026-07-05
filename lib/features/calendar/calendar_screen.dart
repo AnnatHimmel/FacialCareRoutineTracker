@@ -33,27 +33,30 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late DateTime _displayMonth;
   String? _selectedDay;
 
+  // "Today" everywhere on this screen honors the 6:00am day boundary —
+  // between midnight and 6am the highlighted/selected day must match the
+  // effective date used by Daily Home, day records and streaks.
+  DateTime get _effectiveToday =>
+      ref.read(dayBoundaryServiceProvider).todayEffectiveDate;
+
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _displayMonth = DateTime(now.year, now.month);
-    _selectedDay =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final today = _effectiveToday;
+    _displayMonth = DateTime(today.year, today.month);
+    _selectedDay = _todayStr();
   }
 
-  String _todayStr() {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-  }
+  String _todayStr() =>
+      ref.read(dayBoundaryServiceProvider).formatDate(_effectiveToday);
 
   void _prevMonth() => setState(() {
         final newMonth =
             DateTime(_displayMonth.year, _displayMonth.month - 1);
         _displayMonth = newMonth;
-        final now = DateTime.now();
+        final today = _effectiveToday;
         _selectedDay =
-            (newMonth.year == now.year && newMonth.month == now.month)
+            (newMonth.year == today.year && newMonth.month == today.month)
                 ? _todayStr()
                 : null;
       });
@@ -62,9 +65,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         final newMonth =
             DateTime(_displayMonth.year, _displayMonth.month + 1);
         _displayMonth = newMonth;
-        final now = DateTime.now();
+        final today = _effectiveToday;
         _selectedDay =
-            (newMonth.year == now.year && newMonth.month == now.month)
+            (newMonth.year == today.year && newMonth.month == today.month)
                 ? _todayStr()
                 : null;
       });
@@ -112,11 +115,21 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   radius: 20,
                   child: Builder(builder: (ctx) {
                     final canGoToNext = _displayMonth.isBefore(DateTime(today.year, today.month));
+                    // "Previous" points toward the reading-direction start
+                    // (right in RTL, left in LTR); explicit per the project
+                    // chevron rule — never rely on auto-mirroring.
+                    final isRtl =
+                        Directionality.of(ctx) == TextDirection.rtl;
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.chevron_left),
+                          icon: Icon(
+                            isRtl
+                                ? Icons.chevron_right
+                                : Icons.chevron_left,
+                            textDirection: TextDirection.ltr,
+                          ),
                           onPressed: _prevMonth,
                           color: AppColors.onSurface,
                         ),
@@ -127,7 +140,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         IconButton(
-                          icon: const Icon(Icons.chevron_right),
+                          icon: Icon(
+                            isRtl
+                                ? Icons.chevron_left
+                                : Icons.chevron_right,
+                            textDirection: TextDirection.ltr,
+                          ),
                           onPressed: canGoToNext ? _nextMonth : null,
                           color: AppColors.onSurface,
                         ),

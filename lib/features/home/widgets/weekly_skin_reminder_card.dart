@@ -8,6 +8,8 @@ import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../domain/entities/skin_log_entry.dart';
+import '../../../domain/repositories/photo_repository.dart'
+    show PhotoStorageQuotaException;
 import '../../../shared/providers/root_providers.dart';
 import '../../../shared/widgets/glow_card.dart';
 
@@ -111,7 +113,20 @@ class _WeeklySkinReminderCardState
       final bytes = await file.readAsBytes();
       final key =
           'skin_${widget.dateStr}_${DateTime.now().millisecondsSinceEpoch}';
-      await ref.read(photoRepositoryProvider).savePhoto(key, bytes);
+      try {
+        await ref.read(photoRepositoryProvider).savePhoto(key, bytes);
+      } on PhotoStorageQuotaException {
+        // Storage full (web localStorage) — tell the user; write no DB row.
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text(AppLocalizations.of(context)!.photoStorageFullError),
+            ),
+          );
+        }
+        return;
+      }
 
       final repo = ref.read(userDataRepositoryProvider);
       final existing = await repo.watchSkinLog(widget.dateStr).first;
@@ -134,8 +149,12 @@ class _WeeklySkinReminderCardState
       );
       // Clear any debug force-show so the host's recent-photo rule takes over;
       // the host watches skin logs and hides this card now that a photo exists
-      // for today — no explicit dismiss needed.
-      ref.read(weeklyReminderForceShowProvider.notifier).state = false;
+      // for today — no explicit dismiss needed. Guarded: the user may have
+      // navigated away while the photo was saving, and ref is unusable after
+      // this State is disposed.
+      if (mounted) {
+        ref.read(weeklyReminderForceShowProvider.notifier).state = false;
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

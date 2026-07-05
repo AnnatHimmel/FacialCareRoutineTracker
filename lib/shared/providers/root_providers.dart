@@ -77,7 +77,15 @@ final masterContentRefreshProvider = Provider<Future<void> Function()>((ref) {
 });
 
 final userDataRepositoryProvider = Provider<UserDataRepository>(
-  (ref) => UserDataRepositoryImpl(ref.watch(appDatabaseProvider)),
+  (ref) => UserDataRepositoryImpl(
+    ref.watch(appDatabaseProvider),
+    // Live version stamps for export archives (UC-17/UC-18).
+    appVersion: () async => (await PackageInfo.fromPlatform()).version,
+    masterContentVersion: () async {
+      final master = await ref.read(masterContentProvider.future);
+      return master.manifest.contentVersion;
+    },
+  ),
 );
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -156,10 +164,11 @@ final conflictAutoFixProvider = FutureProvider<int>((ref) async {
   // This covers orphaned empty rows that ensureDefaultSchedules skips because
   // it only seeds products with NO row at all (if (existing != null) continue).
   // Products that are active in at least one slot are left untouched.
-  final repo = ref.read(userDataRepositoryProvider);
-  final allSchedules = await repo.watchAllSchedules().first;
-  final morningSels = await repo.watchSelections(Slot.morning).first;
-  final eveningSels = await repo.watchSelections(Slot.evening).first;
+  // All reads/writes go through RoutineService — never the repository —
+  // per the routine-data single-source-of-truth rule (ARCHITECTURE §3.0).
+  final allSchedules = await s.watchAllSchedules().first;
+  final morningSels = await s.watchSelections(Slot.morning).first;
+  final eveningSels = await s.watchSelections(Slot.evening).first;
 
   final selectedBySlot = {
     Slot.morning: morningSels.where((s) => s.isSelected).toList(),
@@ -211,7 +220,7 @@ final conflictAutoFixProvider = FutureProvider<int>((ref) async {
               weekdays: defaults,
               lastModified: DateTime.now(),
             );
-      await repo.upsertSchedule(rowToWrite);
+      await s.upsertSchedule(rowToWrite);
     }
   }
 
@@ -317,9 +326,14 @@ final allDayRecordsProvider = StreamProvider(
 );
 
 /// Merged master + custom product list. Re-emits whenever custom products change.
+/// All ref.watch calls are registered synchronously (before any await) —
+/// Riverpod only guarantees watch is safe at the top of the body, and a late
+/// watch can miss invalidations or run against a disposed ref.
 final allProductsProvider = StreamProvider<List<MasterProduct>>((ref) async* {
-  final master = await ref.watch(masterContentProvider.future);
-  yield* ref.watch(routineServiceProvider).watchAllProducts(master);
+  final masterFuture = ref.watch(masterContentProvider.future);
+  final service = ref.watch(routineServiceProvider);
+  final master = await masterFuture;
+  yield* service.watchAllProducts(master);
 });
 
 // ── Barcode lookup ────────────────────────────────────────────────────────────
@@ -403,8 +417,9 @@ typedef _DailyRoutineParams = ({String date, Slot slot});
 final dailyRoutineProvider =
     StreamProvider.family<List<MasterProduct>, _DailyRoutineParams>(
   (ref, params) async* {
-    final masterContent = await ref.watch(masterContentProvider.future);
-    final allProducts = await ref.watch(allProductsProvider.future);
+    // All watches registered synchronously — see allProductsProvider note.
+    final masterFuture = ref.watch(masterContentProvider.future);
+    final allProductsFuture = ref.watch(allProductsProvider.future);
     final boundary = ref.watch(dayBoundaryServiceProvider);
     final resolver = ref.watch(routineResolverProvider);
     final scheduler = ref.watch(routineServiceProvider);
@@ -413,6 +428,9 @@ final dailyRoutineProvider =
     // daily routine immediately reflects a new drag order without requiring a
     // selection change to trigger re-emission.
     ref.watch(orderOverrideProvider(params.slot));
+
+    final masterContent = await masterFuture;
+    final allProducts = await allProductsFuture;
 
     final effectiveDate = boundary.parseDate(params.date);
     final dayOfWeek = effectiveDate.weekday % 7; // Sun=0…Sat=6
@@ -454,7 +472,8 @@ final dailyRoutineProvider =
 final slotManualOrderChangesProvider =
     FutureProvider.family<ManualOrderChanges, Slot>(
   (ref, slot) async {
-    final masterContent = await ref.watch(masterContentProvider.future);
+    // All watches registered synchronously — see allProductsProvider note.
+    final masterFuture = ref.watch(masterContentProvider.future);
     final scheduler = ref.watch(routineServiceProvider);
 
     // Recompute whenever anything that affects the order or product set changes.
@@ -465,7 +484,7 @@ final slotManualOrderChangesProvider =
     ref.watch(allProductsProvider);
 
     return scheduler.manualOrderChangesForSlot(
-      master: masterContent,
+      master: await masterFuture,
       slot: slot,
     );
   },
@@ -479,26 +498,27 @@ final slotManualOrderChangesProvider =
 /// masterContentProvider changes (which is almost never), so freshly-added
 /// products were invisible in the week glance until app restart.
 final weekGlanceProvider = FutureProvider<WeekGlance>((ref) async {
-  final master = await ref.watch(masterContentProvider.future);
+  // All watches registered synchronously — see allProductsProvider note.
+  final masterFuture = ref.watch(masterContentProvider.future);
   ref.watch(selectionsProvider(Slot.morning));
   ref.watch(selectionsProvider(Slot.evening));
   ref.watch(allSchedulesProvider);
   ref.watch(allProductsProvider);
   ref.watch(mutedConflictsProvider);
+  ref.watch(categoryOverridesProvider);
   ref.watch(orderOverrideProvider(Slot.morning));
   ref.watch(orderOverrideProvider(Slot.evening));
-  return ref.watch(routineServiceProvider).weekGlance(
-    master: master,
-  );
+  final service = ref.watch(routineServiceProvider);
+  return service.weekGlance(master: await masterFuture);
 });
 
 final dayWarningsProvider =
     FutureProvider.family<DayWarnings, ({Slot slot, int weekday})>(
   (ref, p) async {
-    final master = await ref.watch(masterContentProvider.future);
+    final masterFuture = ref.watch(masterContentProvider.future);
     ref.watch(allProductsProvider);
-    return ref
-        .watch(routineServiceProvider)
-        .warningsForDay(master: master, slot: p.slot, weekday: p.weekday);
+    final service = ref.watch(routineServiceProvider);
+    return service.warningsForDay(
+        master: await masterFuture, slot: p.slot, weekday: p.weekday);
   },
 );

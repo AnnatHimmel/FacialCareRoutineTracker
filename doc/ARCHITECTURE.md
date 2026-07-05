@@ -192,14 +192,25 @@ computeStreak(asOf: DateTime) → StreakResult
 
 **IncompatibilityChecker**
 ```
-getConflictsForSelection(slot: Slot) → List<ConflictInfo>
+getConflictsForSelection(slot, {categoryOverrides, subCategoryOverrides}) → List<ConflictInfo>
   // daily↔daily conflicts (for S1)
-getConflictsForDay(date: DateTime) → List<ConflictInfo>
+getConflictsForDay(date, {categoryOverrides, subCategoryOverrides}) → List<ConflictInfo>
   // day-specific conflicts across both slots (for S4)
 getConflictsForSchedule(productId, slot, proposedWeekdays) → List<ConflictInfo>
   // for S2 scheduling warnings
 // ConflictInfo: {ruleId, productA, productB, scope, isMuted}
 ```
+- Matching is **override-aware**: the optional `categoryOverrides` / `subCategoryOverrides`
+  maps (productId → effective id, built by `categoryOverrideMaps` in
+  `category_helpers.dart`) make conflict detection agree with the category the
+  user sees after reassigning a product — same contract as
+  `ProductSorter.adminComparator`. Every caller threads them.
+- Emits **one ConflictInfo per unordered pair per rule** (canonical-pair dedupe,
+  scoped per slot-check so a withinSlot pair present in both slots still
+  reports once per slot). `productA` is the entityA-matching product.
+- `sameDayAcrossBoth` matches ANY same-day co-occurrence, including two
+  products within one slot (PRD §UC-4b: "either slot × either slot") — pinned
+  by test; do not "fix" it to cross-slot-only.
 
 **RoutineService**
 ```
@@ -262,7 +273,13 @@ toggleProductDone(date: LocalDate, slot: Slot, productId, isDone) → Future<voi
 watchOrderOverride(slot: Slot) → Stream<OrderOverride?>
 upsertOrderOverride(slot: Slot, orderedIds: List<String>) → Future<void>
 exportAllData() → Future<UserDataExport>
+  // stamps the LIVE appVersion + masterContentVersion via callbacks injected
+  // into UserDataRepositoryImpl (wired in root_providers from PackageInfo +
+  // the master manifest; a throwing source degrades to 'unknown').
 replaceAllData(export: UserDataExport) → Future<void>
+  // day records are bulk-upserted, then _recomputeAllProductUse() rebuilds the
+  // derived first/last-used timestamps in ONE table scan (never the per-record
+  // updateDayRecord path, which is O(records × products × table-scan)).
 ```
 
 ---

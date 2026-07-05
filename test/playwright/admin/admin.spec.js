@@ -213,30 +213,40 @@ test.describe('Frequency fields', () => {
     const fs = require('fs');
     const path = require('path');
 
-    // Set the first morning-enabled product to weeklyMax with max=3
-    const cards = page.locator('.product-card');
-    let targetCard = null;
-    for (let i = 0; i < await cards.count(); i++) {
-      const enabled = cards.nth(i).locator('.f-morning-enabled');
-      if (await enabled.isChecked()) { targetCard = cards.nth(i); break; }
-    }
-    if (!targetCard) test.skip();
-
-    await targetCard.locator('.f-morning-freq-type').selectOption('weeklyMax');
-    await targetCard.locator('.f-morning-freq-max').fill('3');
-
-    await page.click('#save-btn');
-    // Wait for the flash-saved confirmation
-    await expect(page.locator('#save-btn')).toHaveText('Saved ✓', { timeout: 5000 });
-
+    // This test clicks the real Save button, which rewrites the CANONICAL
+    // bundled asset on disk (a generated artifact guarded by the release-prep
+    // drift check). Back it up and restore it unconditionally so an assertion
+    // failure or interrupt can never leave the repo dirty.
     const jsonPath = path.join(__dirname, '..', '..', '..', 'assets', 'data', 'master_products.json');
-    const saved = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-    const product = saved.products.find(p => {
-      return p.morningConfig && p.morningConfig.frequency.type === 'weeklyMax';
-    });
-    expect(product).toBeTruthy();
-    expect(product.morningConfig.frequency.maxPerWeek).toBeDefined();
-    expect(product.morningConfig.frequency.max).toBeUndefined();
+    const original = fs.readFileSync(jsonPath, 'utf8');
+
+    try {
+      // Set the first morning-enabled product to weeklyMax with max=3
+      const cards = page.locator('.product-card');
+      let targetCard = null;
+      for (let i = 0; i < await cards.count(); i++) {
+        const enabled = cards.nth(i).locator('.f-morning-enabled');
+        if (await enabled.isChecked()) { targetCard = cards.nth(i); break; }
+      }
+      if (!targetCard) test.skip();
+
+      await targetCard.locator('.f-morning-freq-type').selectOption('weeklyMax');
+      await targetCard.locator('.f-morning-freq-max').fill('3');
+
+      await page.click('#save-btn');
+      // Wait for the flash-saved confirmation
+      await expect(page.locator('#save-btn')).toHaveText('Saved ✓', { timeout: 5000 });
+
+      const saved = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      const product = saved.products.find(p => {
+        return p.morningConfig && p.morningConfig.frequency.type === 'weeklyMax';
+      });
+      expect(product).toBeTruthy();
+      expect(product.morningConfig.frequency.maxPerWeek).toBeDefined();
+      expect(product.morningConfig.frequency.max).toBeUndefined();
+    } finally {
+      fs.writeFileSync(jsonPath, original, 'utf8');
+    }
   });
 });
 
@@ -331,12 +341,18 @@ test.describe('Incompatibilities tab', () => {
 
     const countAfterFirst = await page.locator('.rule-row').count();
 
-    // Attempt to add the exact same rule again — don't await click; let dialog race
-    const dialogPromise = page.waitForEvent('dialog');
-    page.click('#add-rule-btn');
-    const dialog = await dialogPromise;
-    expect(dialog.message().toLowerCase()).toContain('already exists');
-    await dialog.dismiss();
+    // Attempt to add the exact same rule again. Register the dialog handler
+    // BEFORE clicking (an unawaited click can fire the alert before the
+    // listener attaches), and dismiss inside the handler — the alert() is
+    // synchronous in the button handler, so click() only resolves after the
+    // dialog is dismissed.
+    const dialogMessage = page.waitForEvent('dialog').then(async (dialog) => {
+      const message = dialog.message();
+      await dialog.dismiss();
+      return message;
+    });
+    await page.click('#add-rule-btn');
+    expect((await dialogMessage).toLowerCase()).toContain('already exists');
 
     // Count must not have changed
     await expect(page.locator('.rule-row')).toHaveCount(countAfterFirst);
@@ -351,11 +367,13 @@ test.describe('Incompatibilities tab', () => {
     await page.selectOption('#rule-a-id', sameId);
     await page.selectOption('#rule-b-id', sameId);
 
-    const dialogPromise = page.waitForEvent('dialog');
-    page.click('#add-rule-btn');
-    const dialog = await dialogPromise;
-    expect(dialog.message().toLowerCase()).toContain('different');
-    await dialog.dismiss();
+    const dialogMessage = page.waitForEvent('dialog').then(async (dialog) => {
+      const message = dialog.message();
+      await dialog.dismiss();
+      return message;
+    });
+    await page.click('#add-rule-btn');
+    expect((await dialogMessage).toLowerCase()).toContain('different');
 
     await expect(page.locator('.rule-row')).toHaveCount(before);
   });

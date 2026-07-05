@@ -79,14 +79,11 @@ test.describe('Schedule compliance after onboarding', () => {
     await tapText(page, "Let's plan your routine");
 
     // ── Step 3c: Routine summary (auto-sort) ──────────────────────────────────
-    // The auto-sorter now runs after category review and shows its results before
-    // per-slot customization. Wait for the summary screen to load and tap Continue.
-    await expect(page).toHaveTitle(/.*/, { timeout: 30_000 }); // ensure page is stable
-
-    // Look for the primary button on the routine summary (may be "Let's review..." or "נסקור...")
-    const routineButton = page.locator('button, [role="button"]').first();
-    await expect(routineButton).toBeVisible({ timeout: 20_000 });
-    await routineButton.click();
+    // The auto-sorter now runs after category review and shows its results
+    // before per-slot customization. Tap the summary CTA by its exact label —
+    // a `.first()` button heuristic can hit a stale back-button in the
+    // semantics tree and navigate backwards instead.
+    await tapText(page, "Let's start with your Morning routine");
 
     // ── Step 3d: Morning schedule ─────────────────────────────────────────────
     await expectText(page, 'Morning routine');
@@ -210,11 +207,8 @@ test.describe('Conflict resolution — minimal product set', () => {
     // ── Routine summary (auto-sort, conflict resolved here) ─────────────────────
     // The conflict between Argireline and Vita C is resolved during the routine
     // summary build: Argireline is moved to evening-only. The CTA proceeds to
-    // the morning schedule for review.
-    await expect(page).toHaveTitle(/.*/, { timeout: 30_000 }); // ensure page is stable
-    const routineButton2 = page.locator('button, [role="button"]').first();
-    await expect(routineButton2).toBeVisible({ timeout: 20_000 });
-    await routineButton2.click();
+    // the morning schedule for review (exact label — no `.first()` heuristics).
+    await tapText(page, "Let's start with your Morning routine");
 
     // ── Morning schedule ─────────────────────────────────────────────────────
     await expectText(page, 'Morning routine');
@@ -356,10 +350,9 @@ test.describe('AHA + Vitamin A conflict resolution', () => {
       // directly to the evening review. buildRoutineSummary → fixProblems resolves
       // the conflict: Hyper Acid stays {0,2,4} = Sun/Tue/Thu, and Vitamin A-mazing
       // is moved to {1,3,5,6} = Mon/Wed/Fri/Sat.
-      await expect(page).toHaveTitle(/.*/, { timeout: 30_000 }); // ensure page is stable
-      const routineButton3 = page.locator('button, [role="button"]').first();
-      await expect(routineButton3).toBeVisible({ timeout: 20_000 });
-      await routineButton3.click();
+      // Both products are evening-only → the summary CTA reviews Evening
+      // (exact label — no `.first()` heuristics).
+      await tapText(page, "Let's start with your Evening routine");
 
       // ── Evening schedule — no unresolved conflicts (already fixed at summary step)
       // The conflict was fully resolved at the summary stage, so the evening schedule

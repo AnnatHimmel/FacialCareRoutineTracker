@@ -46,6 +46,28 @@
   "chooseArchive": "מהגיבוי",
   "chooseDevice": "מהמכשיר",
   "webStorageWarning": "תמונות מאוחסנות בנפח מוגבל. גיבוי מומלץ.",
+  "photoStorageFullError": "אין מספיק מקום לשמירת התמונה. מומלץ לגבות ולמחוק תמונות ישנות.",
+  "detailRoutineLabel": "שגרה",
+  "detailFrequencyLabel": "תדירות",
+  "scheduleProductsOnDay": "מוצרים ביום {day} ({count})",
+  "@scheduleProductsOnDay": {
+    "placeholders": {
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleNotUsedOnDay": "לא בשימוש ב{slot} ביום {day} ({count})",
+  "@scheduleNotUsedOnDay": {
+    "placeholders": {
+      "slot": {},
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleViewByDays": "לפי ימים",
+  "scheduleViewByProducts": "לפי מוצרים",
+  "slotMorningInline": "בוקר",
+  "slotEveningInline": "ערב",
   "genericError": "שגיאה: {error}",
   "@genericError": {
     "placeholders": {

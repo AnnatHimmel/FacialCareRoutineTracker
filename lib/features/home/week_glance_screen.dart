@@ -908,6 +908,8 @@ class _WMatrixRow extends StatelessWidget {
 
   const _WMatrixRow({required this.spread, required this.slot});
 
+  static bool _isLikelyLatin(String s) => s.codeUnits.every((c) => c < 128);
+
   @override
   Widget build(BuildContext context) {
     final productNameStyle = GoogleFonts.quicksand(
@@ -937,8 +939,17 @@ class _WMatrixRow extends StatelessWidget {
                     style: productNameStyle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.right,
+                    // Hebrew custom-product names must render RTL; a forced
+                    // LTR direction garbles them (same guard as Daily Home).
+                    // Alignment hugs the thumbnail edge, which is ambient-
+                    // dependent — absolute on purpose, derived from ambient.
+                    textDirection: _isLikelyLatin(spread.product.name)
+                        ? TextDirection.ltr
+                        : TextDirection.rtl,
+                    textAlign:
+                        Directionality.of(context) == TextDirection.rtl
+                            ? TextAlign.right
+                            : TextAlign.left,
                   ),
                 ),
               ],

@@ -132,6 +132,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'Photos are stored in limited space. Backup recommended.';
 
   @override
+  String get photoStorageFullError =>
+      'Not enough storage to save the photo. Back up and remove old photos to free space.';
+
+  @override
+  String get detailRoutineLabel => 'Routine';
+
+  @override
+  String get detailFrequencyLabel => 'Frequency';
+
+  @override
+  String scheduleProductsOnDay(Object day, Object count) {
+    return 'Products on $day ($count)';
+  }
+
+  @override
+  String scheduleNotUsedOnDay(Object slot, Object day, Object count) {
+    return 'Not used in the $slot on $day ($count)';
+  }
+
+  @override
+  String get scheduleViewByDays => 'By day';
+
+  @override
+  String get scheduleViewByProducts => 'By product';
+
+  @override
+  String get slotMorningInline => 'morning';
+
+  @override
+  String get slotEveningInline => 'evening';
+
+  @override
   String genericError(Object error) {
     return 'Error: $error';
   }

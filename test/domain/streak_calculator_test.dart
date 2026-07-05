@@ -48,6 +48,51 @@ void main() {
     });
   });
 
+  group('missesThisWeek — weekly grace window (UC-13)', () {
+    test('on Sunday the weekly miss budget resets to 0 even after a heavy '
+        'miss-week before', () {
+      // Week of Sun 2026-04-26 .. Sat 2026-05-02 has 3 misses.
+      final records = [
+        done('2026-04-27', Slot.morning),
+        missed('2026-04-27', Slot.evening), // miss (last week)
+        done('2026-04-28', Slot.morning),
+        missed('2026-04-28', Slot.evening), // miss (last week)
+        done('2026-04-29', Slot.morning),
+        missed('2026-04-29', Slot.evening), // miss (last week)
+        done('2026-04-30', Slot.morning),
+        done('2026-04-30', Slot.evening),
+      ];
+      // asOf = Sunday 2026-05-03 at noon → a NEW Sun–Sat week has begun.
+      final result = calc.compute(
+        allRecords: records,
+        asOf: DateTime(2026, 5, 3, 12),
+        boundary: boundary,
+      );
+      // Grace is per Sunday–Saturday week and unused grace does not carry
+      // over — a new week starts with zero misses used.
+      expect(result.missesThisWeek, 0);
+    });
+
+    test('mid-week missesThisWeek counts only the current week through '
+        'yesterday', () {
+      final records = [
+        missed('2026-04-29', Slot.morning), // last week — must not count
+        done('2026-05-03', Slot.morning), // Sun
+        missed('2026-05-03', Slot.evening), // miss 1 (this week)
+        missed('2026-05-04', Slot.morning), // miss 2 (this week)
+        done('2026-05-04', Slot.evening),
+        missed('2026-05-05', Slot.morning), // today — must NOT count yet
+      ];
+      // asOf = Tuesday 2026-05-05 at noon → yesterday = Mon May 4.
+      final result = calc.compute(
+        allRecords: records,
+        asOf: DateTime(2026, 5, 5, 12),
+        boundary: boundary,
+      );
+      expect(result.missesThisWeek, 2);
+    });
+  });
+
   group('grace budget', () {
     test('3 misses in one week → streak continues', () {
       // Sunday May 3 week: Sun=May 3, Mon=4, Tue=5
