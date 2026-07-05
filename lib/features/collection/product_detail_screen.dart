@@ -211,14 +211,14 @@ class _DetailHero extends StatelessWidget {
   static const _heroFallback = Icon(
     Icons.spa_rounded,
     size: 80,
-    color: Color(0xffe58b73),
+    color: AppColors.productFallbackIcon,
   );
 
   static const _heroGradient = BoxDecoration(
     gradient: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [Color(0xfff3d8c2), Color(0xffe7c9b0)],
+      colors: [AppColors.productHeroGradientStart, AppColors.productHeroGradientEnd],
     ),
   );
 

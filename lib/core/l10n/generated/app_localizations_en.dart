@@ -884,23 +884,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mergeSuccess => 'Merge completed successfully';
 
   @override
-  String get premiumTitle => 'Cloud Backup, Coming Soon';
-
-  @override
-  String get premiumDescWeb =>
-      'Enter an activation key to enable automatic backup and restore across devices';
-
-  @override
-  String get premiumDescAndroid =>
-      'This feature is available in the web version only';
-
-  @override
-  String get premiumKeyLabel => 'Activation key';
-
-  @override
-  String get premiumActivate => 'Activate';
-
-  @override
   String get skinLogNotesHint => 'Notes about your skin today...';
 
   @override
@@ -1303,50 +1286,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collectionToCheck => 'To check';
 
   @override
-  String get collectionProBanner => 'Try PRO to track shelf life';
-
-  @override
   String get collectionSortByCategory => 'By category';
 
   @override
   String get collectionCountSuffix => 'products';
-
-  @override
-  String get lifecycleTitle => 'Lifecycle';
-
-  @override
-  String get lifecycleOpenedDate => 'Opened on';
-
-  @override
-  String get lifecycleNotOpened => 'Not opened yet';
-
-  @override
-  String get lifecycleSetOpenedDate => 'Set opened date';
-
-  @override
-  String lifecyclePao(Object months) {
-    return 'PAO $months months';
-  }
-
-  @override
-  String lifecycleMonthsLeft(Object months) {
-    return '$months months left';
-  }
-
-  @override
-  String get lifecycleExpired => 'Expired';
-
-  @override
-  String get lifecycleNotify => 'Expiry reminder';
-
-  @override
-  String get lifecycleInUse => 'In use';
-
-  @override
-  String get lifecycleFinished => 'Finished it';
-
-  @override
-  String get lifecycleDiscarded => 'Discarded';
 
   @override
   String get detailIngredients => 'Key ingredients';
@@ -1381,26 +1324,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collectionArchiveEmpty => 'Archive is empty';
 
   @override
-  String homeAttentionCount(int count) {
-    return '$count products to finish soon';
-  }
-
-  @override
-  String get homeAttentionNone =>
-      'You may have a few things on your shelf worth checking on';
-
-  @override
   String get settingsAccountFree => 'Free account';
 
   @override
   String get settingsAccountPro => 'Glow PRO subscriber';
-
-  @override
-  String get settingsProTitle => 'Upgrade to Glow PRO';
-
-  @override
-  String get settingsProSubtitle =>
-      'Progress tracking, shelf management, expiry & PAO';
 
   @override
   String get settingsDemoTitle => 'Demo mode';
@@ -1418,22 +1345,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDemoMilestoneDesc =>
       'Shows the conversion moment in the streak banner';
-
-  @override
-  String get streakMilestoneTitle => 'A full week of consistency! 🎉';
-
-  @override
-  String get streakMilestoneSub =>
-      'The perfect time to capture your starting point';
-
-  @override
-  String get streakPitchTitle => 'Want to see if it works?';
-
-  @override
-  String get streakPitchSub => 'Take a \'before\' photo, compare in two weeks';
-
-  @override
-  String get streakPitchCta => 'Try';
 
   @override
   String get productSelV3Title => 'Which products do you have?';

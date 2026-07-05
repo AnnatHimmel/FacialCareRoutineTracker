@@ -58,4 +58,43 @@ abstract final class AppTypography {
         height: 16 / 12,
         letterSpacing: 0.48, // 0.04em
       );
+
+  // ── Ad-hoc styles ──────────────────────────────────────────────────────────
+  // For one-off sizes outside the fixed scale. Screens must build ad-hoc text
+  // styles through these (never `GoogleFonts.*` directly) so that a brand
+  // font-family change propagates from this file alone.
+
+  static TextStyle quicksand({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+  }) =>
+      GoogleFonts.quicksand(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+        decoration: decoration,
+      );
+
+  static TextStyle plusJakartaSans({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+  }) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+        decoration: decoration,
+      );
 }

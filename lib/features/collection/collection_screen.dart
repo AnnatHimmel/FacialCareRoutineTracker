@@ -12,16 +12,12 @@ import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/product_thumb.dart';
 import '../setup/add_custom_product_sheet.dart';
 
-class CollectionScreen extends ConsumerStatefulWidget {
+// Stateless since the Pro-tier removal — no local state remains.
+class CollectionScreen extends ConsumerWidget {
   const CollectionScreen({super.key});
 
   @override
-  ConsumerState<CollectionScreen> createState() => _CollectionScreenState();
-}
-
-class _CollectionScreenState extends ConsumerState<CollectionScreen> {
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
 
     final morningSelections =

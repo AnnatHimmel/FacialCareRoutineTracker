@@ -243,19 +243,34 @@ List<dynamic> _mergeById({
 
 /// Returns true if any item in [updated] differs from the corresponding item
 /// (by id) in [original] — catches field updates to existing items.
+/// Comparison is key-order-insensitive: two semantically identical maps whose
+/// keys arrived in a different order (local file vs merged remote) must NOT
+/// count as a change, or every sync run rewrites the file spuriously.
 bool _anyItemChanged(List<dynamic> updated, List<dynamic> original) {
   final originalById = <String, String>{};
   for (final item in original) {
     final m = item as Map<String, dynamic>;
-    originalById[m['id'] as String] = jsonEncode(m);
+    originalById[m['id'] as String] = _canonicalJson(m);
   }
   for (final item in updated) {
     final m = item as Map<String, dynamic>;
     final id = m['id'] as String;
     final orig = originalById[id];
-    if (orig != null && orig != jsonEncode(m)) return true;
+    if (orig != null && orig != _canonicalJson(m)) return true;
   }
   return false;
+}
+
+/// Deterministic encoding: maps are re-built with sorted keys, recursively.
+String _canonicalJson(Object? value) => jsonEncode(_sortKeysDeep(value));
+
+Object? _sortKeysDeep(Object? value) {
+  if (value is Map) {
+    final keys = value.keys.cast<String>().toList()..sort();
+    return {for (final k in keys) k: _sortKeysDeep(value[k])};
+  }
+  if (value is List) return value.map(_sortKeysDeep).toList();
+  return value;
 }
 
 /// Compares two "major.minor.patch" version strings.

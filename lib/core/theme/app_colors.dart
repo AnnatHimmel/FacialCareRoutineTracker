@@ -34,6 +34,20 @@ abstract final class AppColors {
   // Error
   static const Color error = Color(0xFFBA1A1A);
   static const Color errorContainer = Color(0xFFFFDAD6);
+  /// Softer error shade for banner subtitles (between error and container).
+  static const Color errorMuted = Color(0xFFB84040);
+
+  // Success — green family for "all good" status banners (Week Glance).
+  static const Color success = Color(0xFF3A7A44); // icons
+  static const Color successContainer = Color(0x1C69A870); // translucent bg
+  static const Color onSuccessContainer = Color(0xFF2D5E35); // title text
+  static const Color successMuted = Color(0xFF4A8C54); // subtitle text
+
+  // Product image fallback treatment (spa icon + hero gradient) — shared by
+  // product detail, add-custom-product sheet and the PAO meter.
+  static const Color productFallbackIcon = Color(0xFFE58B73);
+  static const Color productHeroGradientStart = Color(0xFFF3D8C2);
+  static const Color productHeroGradientEnd = Color(0xFFE7C9B0);
 
   // Surfaces — warm cream ramp (NO pure white as a background)
   static const Color surface = Color(0xFFFFF8F6); // base background

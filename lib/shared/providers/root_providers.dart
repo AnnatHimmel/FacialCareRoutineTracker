@@ -22,7 +22,7 @@ import '../../domain/entities/weekday_schedule.dart';
 import '../../domain/services/schedule_days.dart';
 import '../../domain/entities/order_override.dart';
 import '../../domain/entities/product_selection.dart';
-import '../../domain/services/pao_calculator.dart';
+import '../../domain/services/photo_orphan_sweeper.dart';
 import '../../domain/services/product_classifier.dart';
 import '../../domain/enums/slot.dart';
 import '../../domain/repositories/master_content_repository.dart';
@@ -279,17 +279,30 @@ final masterContentProvider = FutureProvider<MasterContent>(
 /// v2: heal stale auto-spread schedules left behind when a product's master
 /// frequency was corrected to daily (see
 /// [RoutineService.healStaleAutoSpreadSchedules]).
-const _currentUserSchemaVersion = 2;
+/// v3 additionally sweeps orphaned skin-log photo files left behind by the
+/// v17 DB migration (which deleted corrupt rows but not their photos).
+const _currentUserSchemaVersion = 3;
 
 final startupMigrationProvider = FutureProvider<void>((ref) async {
   final settings = ref.read(settingsRepositoryProvider);
   final version = await settings.getUserSchemaVersion();
   if (version >= _currentUserSchemaVersion) return;
 
-  final master = await ref.read(masterContentProvider.future);
-  await ref
-      .read(routineServiceProvider)
-      .healStaleAutoSpreadSchedules(master: master);
+  if (version < 2) {
+    final master = await ref.read(masterContentProvider.future);
+    await ref
+        .read(routineServiceProvider)
+        .healStaleAutoSpreadSchedules(master: master);
+  }
+
+  if (version < 3) {
+    final skinLogs =
+        await ref.read(userDataRepositoryProvider).watchAllSkinLogs().first;
+    await sweepOrphanSkinPhotos(
+      photoRepo: ref.read(photoRepositoryProvider),
+      skinLogs: skinLogs,
+    );
+  }
 
   await settings.setUserSchemaVersion(_currentUserSchemaVersion);
 });
@@ -359,8 +372,6 @@ final collectionItemsProvider = StreamProvider<List<CollectionItem>>(
 final categoryOverridesProvider = StreamProvider<List<CategoryOverride>>(
   (ref) => ref.watch(userDataRepositoryProvider).watchCategoryOverrides(),
 );
-
-final paoCalculatorProvider = Provider((ref) => const PaoCalculator());
 
 /// Builds a [ProductClassifier] from the RAW bundled subcategories (which carry
 /// the `keywords` / `brandLines` the classifier matches on — these are stripped

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
 import '../../domain/enums/slot.dart';
 import '../../domain/services/week_glance_builder.dart';
 import '../../features/setup/order_customization_screen.dart';
@@ -43,36 +43,36 @@ class _WeekGlanceScreenState extends ConsumerState<WeekGlanceScreen> {
     ));
   }
 
-  TextStyle _buildHeaderTitleStyle() => GoogleFonts.quicksand(
+  TextStyle _buildHeaderTitleStyle() => AppTypography.quicksand(
     fontWeight: FontWeight.w700,
     fontSize: 18,
     color: AppColors.onSurface,
   );
 
-  TextStyle _buildHeaderSubtitleStyle() => GoogleFonts.quicksand(
+  TextStyle _buildHeaderSubtitleStyle() => AppTypography.quicksand(
     fontSize: 12.5,
     color: AppColors.onSurfaceVariant,
   );
 
-  TextStyle _buildConflictHeaderStyle() => GoogleFonts.quicksand(
+  TextStyle _buildConflictHeaderStyle() => AppTypography.quicksand(
     fontWeight: FontWeight.w700,
     fontSize: 12.5,
     color: AppColors.error,
   );
 
-  TextStyle _buildConflictExplanationStyle() => GoogleFonts.quicksand(
+  TextStyle _buildConflictExplanationStyle() => AppTypography.quicksand(
     fontSize: 11,
     color: AppColors.onSurfaceVariant,
     height: 1.4,
   );
 
-  TextStyle _buildCTATextStyle() => GoogleFonts.quicksand(
+  TextStyle _buildCTATextStyle() => AppTypography.quicksand(
     fontWeight: FontWeight.w700,
     fontSize: 15,
     color: Colors.white,
   );
 
-  TextStyle _buildSecondaryActionStyle() => GoogleFonts.quicksand(
+  TextStyle _buildSecondaryActionStyle() => AppTypography.quicksand(
     fontWeight: FontWeight.w700,
     fontSize: 13.5,
     color: AppColors.onSurfaceVariant,
@@ -361,7 +361,7 @@ class _DayChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelStyle = GoogleFonts.quicksand(
+    final labelStyle = AppTypography.quicksand(
       fontWeight: FontWeight.w700,
       fontSize: 12.5,
       color: AppColors.error,
@@ -399,12 +399,12 @@ class _ConflictProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final productNameStyle = GoogleFonts.quicksand(
+    final productNameStyle = AppTypography.quicksand(
       fontWeight: FontWeight.w700,
       fontSize: 13,
       color: AppColors.onSurface,
     );
-    final brandStyle = GoogleFonts.quicksand(
+    final brandStyle = AppTypography.quicksand(
       fontSize: 11,
       color: AppColors.onSurfaceVariant,
     );
@@ -523,17 +523,17 @@ class _WSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMorning = slot == Slot.morning;
     final slotColor = _getSlotColor();
-    final slotLabelStyle = GoogleFonts.quicksand(
+    final slotLabelStyle = AppTypography.quicksand(
       fontWeight: FontWeight.w700,
       fontSize: 15,
       color: slotColor,
     );
-    final badgeTextStyle = GoogleFonts.quicksand(
+    final badgeTextStyle = AppTypography.quicksand(
       color: Colors.white,
       fontSize: 10,
       fontWeight: FontWeight.w700,
     );
-    final editButtonStyle = GoogleFonts.quicksand(
+    final editButtonStyle = AppTypography.quicksand(
       fontWeight: FontWeight.w700,
       fontSize: 12.5,
       color: AppColors.primary,
@@ -675,28 +675,26 @@ class _WStatusBanner extends StatelessWidget {
   final VoidCallback? onCheckConflicts;
   final AppLocalizations l;
 
-  // Green status banner colors
-  static const _greenBgColor = Color(0x1C69A870);
-  static const _greenCheckColor = Color(0xFF3A7A44);
-  static const _greenTitleColor = Color(0xFF2D5E35);
-  static const _greenSubColor = Color(0xFF4A8C54);
-
-  // Error status banner colors
-  static const _errorSubColor = Color(0xFFB84040);
+  // Status banner colors — semantic Radiant Dew tokens.
+  static const _greenBgColor = AppColors.successContainer;
+  static const _greenCheckColor = AppColors.success;
+  static const _greenTitleColor = AppColors.onSuccessContainer;
+  static const _greenSubColor = AppColors.successMuted;
+  static const _errorSubColor = AppColors.errorMuted;
 
   // Reusable text styles
-  static TextStyle _buildTitleStyle(Color color) => GoogleFonts.quicksand(
+  static TextStyle _buildTitleStyle(Color color) => AppTypography.quicksand(
     fontWeight: FontWeight.w700,
     fontSize: 12.5,
     color: color,
   );
 
-  static TextStyle _buildSubtitleStyle(Color color) => GoogleFonts.quicksand(
+  static TextStyle _buildSubtitleStyle(Color color) => AppTypography.quicksand(
     fontSize: 11,
     color: color,
   );
 
-  static TextStyle _buildButtonTextStyle() => GoogleFonts.quicksand(
+  static TextStyle _buildButtonTextStyle() => AppTypography.quicksand(
     fontWeight: FontWeight.w700,
     fontSize: 11,
   );
@@ -844,7 +842,7 @@ class _WWeekMatrix extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dayHeaderStyle = GoogleFonts.quicksand(
+    final dayHeaderStyle = AppTypography.quicksand(
       fontSize: 10,
       fontWeight: FontWeight.w700,
       color: AppColors.onSurfaceVariant.withAlpha(128),
@@ -912,13 +910,13 @@ class _WMatrixRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final productNameStyle = GoogleFonts.quicksand(
+    final productNameStyle = AppTypography.quicksand(
       fontSize: 10.5,
       fontWeight: FontWeight.w600,
       color: AppColors.onSurface,
       height: 1.3,
     );
-    final issueIndicatorStyle = GoogleFonts.quicksand(
+    final issueIndicatorStyle = AppTypography.quicksand(
       color: Colors.white,
       fontSize: 9,
       fontWeight: FontWeight.w700,

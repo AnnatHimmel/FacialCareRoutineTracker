@@ -64,7 +64,7 @@ Implemented in `lib/shared/widgets/glass_bottom_nav.dart` (`AppBottomNav`), wire
 
 > **Notes:**
 > - The third tab (`calendar_today` icon, label **יומן עור**) navigates to the **Skin Journal (S9)**, not the Calendar. The **Calendar (S6)** lives at the standalone route `/calendar` (outside the nav shell) and is reached from elsewhere, not from a bottom-nav tab.
-> - The second tab is the **Shelf / "המדף שלי"** (`CollectionScreen`, `/collection`) — a "My Shelf" view with in-use / sealed / archive sub-tabs and PAO tracking. The setup-style product browse (S1b, `ProductSelectionScreen`) is a separate standalone route `/products`, not a bottom-nav tab.
+> - The second tab is the **Shelf / "המדף שלי"** (`CollectionScreen`, `/collection`) — a flat "My Shelf" list of the user's owned products (sub-tabs and PAO tracking were removed with the Pro tier, 2026-07). The setup-style product browse (S1b, `ProductSelectionScreen`) is a separate standalone route `/products`, not a bottom-nav tab.
 
 ---
 
@@ -75,7 +75,7 @@ Implemented in `lib/shared/widgets/glass_bottom_nav.dart` (`AppBottomNav`), wire
 | # | Screen | Purpose | Entry Points | Exit Points |
 |---|--------|---------|--------------|-------------|
 | S1 | Product Selection (setup wizard) | Step-by-step product selection by category | First launch (setup); Settings → "ערוך בחירה" | S2 (if any occasional), S4 (if all daily) |
-| S1b | My Shelf tab (`CollectionScreen`) | "My Shelf" view with in-use / sealed / archive sub-tabs + PAO tracking; standalone product browse (`ProductSelectionScreen`) lives at `/products` | Bottom nav "המדף שלי" (`/collection`) | S1c barcode scan / add-custom-product sheet; product detail |
+| S1b | My Shelf tab (`CollectionScreen`) | Flat "My Shelf" list of owned products (no sub-tabs/PAO since the Pro-tier removal); standalone product browse (`ProductSelectionScreen`) lives at `/products` | Bottom nav "המדף שלי" (`/collection`) | S1c barcode scan / add-custom-product sheet; read-only product detail |
 | S1c | Barcode Scan Sheet | Camera barcode scanner modal for finding a product | S1b FAB (Android only) | Returns to S1b; optionally opens AddCustomProduct |
 | S2 | Schedule Setup | Weekday schedule for occasional products | After S1 (setup); Settings → "ערוך לוח זמנים" | S3 (order) or S4 |
 | S3 | Order Customization | Reorder selected products per slot | After S2 (setup); Settings → "ערוך סדר" | S4 |
@@ -90,7 +90,7 @@ Implemented in `lib/shared/widgets/glass_bottom_nav.dart` (`AppBottomNav`), wire
 | S12 | Export / Import | Backup and restore data | S11 → "ייצוא / ייבוא" | Back to S11 |
 | S13 | About / What's New | Version + changelog | S11 → "אודות" | Back to S11 |
 | S14 | Update Review | Post-update new/deprecated products | Auto-shown on first run after update | S4 (dismiss) |
-| S15 | License Activation (stub) | Premium key entry (Web only, post-v1.0) | S11 → "הפעלת רישיון" | Back to S11 |
+| S15 | License Activation | Deferred PRD concept (UC-21, Web only, post-v1.0) — NO code or Settings entry exists since the 2026-07 Pro-tier removal | — | — |
 | S16 | Backup Reminder | Persistent gentle nudge | Auto-shown when no recent export | Dismissed; or → S12 |
 | S17 | Routine Ready Summary | Auto-sorter decisions after a routine build | Mid-onboarding (after sub-category approval); shelf add/remove (S1→S2 commit, custom add/remove); setup finish — all via the `/routine-ready` route | In-onboarding: advances to first active slot's schedule screen; post-setup: "View my routine" → shelf (`/collection`) |
 
@@ -871,7 +871,7 @@ No "update now" button — deliberate (NFR-M4).
 
 ### S15 — License Activation (STUB — Web only, post-v1.0)
 
-**Purpose:** Key entry for premium cloud backup. Placeholder in v1.0.
+**Purpose:** Key entry for premium cloud backup (UC-21). Deferred — no implementation or entry point exists in the app since the 2026-07 Pro-tier removal; this section is the design placeholder only.
 
 **Wireframe:**
 ```
@@ -1251,7 +1251,7 @@ Uses Flutter's built-in **Material Icons** (the `_rounded` / `_outlined` variant
 | UC-18 Post-update review | S14 Update Review screen |
 | UC-19 Version + changelog | S13 About / What's New |
 | UC-20 Backup reminder | S16 `SoftWarningBanner` on S4 |
-| UC-21 Premium (deferred) | S15 stub; S11 entry point (Web only) |
+| UC-21 Premium (deferred) | S15 design placeholder only — no code/entry point in the app |
 | NFR-L1–L4 Hebrew RTL / bidi | All screens (RTL layout); `RoutineItemRow` bidi product names; no mirroring of images |
 | NFR-M1 Stable product IDs | No UI impact; data layer |
 | NFR-M4 No in-app updater | S13 has no "update now" button — deliberate absence |

@@ -257,6 +257,8 @@ class ConflictResolver {
 
   /// Picks [n] evenly spread items from [days], maximising the gap between
   /// consecutive picks. For 3 picks from {0..6}: {0,2,4} (gap = 2 each).
+  /// Generalizes the canonical `spreadN7` (schedule_days.dart) to an arbitrary
+  /// input set — if the even-spread RULE changes, change it there too.
   Set<int> _spreadN(Iterable<int> days, int n) {
     final sorted = days.toList()..sort();
     if (sorted.length <= n) return sorted.toSet();

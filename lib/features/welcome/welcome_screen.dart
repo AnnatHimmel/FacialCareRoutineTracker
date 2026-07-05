@@ -9,8 +9,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/l10n/generated/app_localizations.dart';
+import '../../core/theme/app_colors.dart';
 import '../../domain/services/streak_calculator.dart';
 import '../../shared/providers/root_providers.dart';
+
+// NOTE on colors: this screen is an immersive sunset-hero scene. Its gradient
+// oranges and alpha-white glass overlays are deliberate one-off scene art with
+// no Radiant Dew token equivalents — they are exempt from the "no raw hex in
+// screens" rule (everything that DOES have a token uses it).
+const Color _sunsetAccent = Color(0xFFF06B50);
 
 // ── Public widget ──────────────────────────────────────────────────────────────
 
@@ -138,14 +145,16 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     if (_particlesInitialized) return;
     _particlesInitialized = true;
     final rng = math.Random(42);
+    // Confetti palette = brand tokens (plus the sunset accent below, which is
+    // scene art specific to this screen).
     const colors = [
-      Color(0xFFFFB4A4),
-      Color(0xFFF06B50),
+      AppColors.primaryFixedDim,
+      _sunsetAccent,
       Colors.white,
-      Color(0xFFF0E585),
-      Color(0xFFDE99A4),
-      Color(0xFFFFD9DE),
-      Color(0xFFD3C96C),
+      AppColors.secondaryFixed,
+      AppColors.tertiaryContainer,
+      AppColors.tertiaryFixed,
+      AppColors.secondaryFixedDim,
     ];
     _particles = [];
     // First 80: burst from center (cx, H*0.36); velocities in px/frame.
@@ -530,7 +539,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                                                 child: Icon(
                                                   i < graceLeft ? Icons.favorite : Icons.favorite_border,
                                                   size: 10,
-                                                  color: i < graceLeft ? const Color(0xFFF06B50) : const Color(0x8DFFFFFF),
+                                                  color: i < graceLeft ? _sunsetAccent : const Color(0x8DFFFFFF),
                                                 ),
                                               ),
                                             ),
@@ -714,7 +723,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         shape: BoxShape.circle,
         color: Color(0xEAFFFFFF),
       ),
-      child: Icon(icon, size: 19, color: const Color(0xFFF06B50)),
+      child: Icon(icon, size: 19, color: _sunsetAccent),
     );
   }
 }

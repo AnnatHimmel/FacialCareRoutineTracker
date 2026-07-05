@@ -28,8 +28,16 @@ Set<int> defaultDaysFor(MasterProduct p, Slot slot) {
   return {0, 1, 2, 3, 4, 5, 6};
 }
 
-/// Evenly spreads [n] days across the week (0–6).
+/// Evenly spreads [n] days across the week (0–6) — the CANONICAL even-spread
+/// rule (PRD §15.5): the i-th use lands on weekday `floor(i * 7 / n)`,
+/// anchored at Sunday. `spreadWeekdays` in default_schedule.dart delegates
+/// here; ConflictResolver's `_spreadN` generalizes the same idea to arbitrary
+/// input sets. Change the rule HERE only.
+///
+/// Edge cases: `n <= 0` → empty; `n >= 7` → all seven days.
 Set<int> spreadN7(int n) {
+  if (n <= 0) return const {};
+  if (n >= 7) return const {0, 1, 2, 3, 4, 5, 6};
   final result = <int>{};
   for (var i = 0; i < n; i++) {
     result.add((i * 7 ~/ n));

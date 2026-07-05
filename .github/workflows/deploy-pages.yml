@@ -23,6 +23,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned to the version the app is developed and tested on —
+          # a floating stable channel can break transitive deps or rendering
+          # without any change to app code.
+          flutter-version: 3.44.0
           cache: true
 
       - name: Install dependencies
