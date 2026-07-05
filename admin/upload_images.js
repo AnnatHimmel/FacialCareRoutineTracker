@@ -22,6 +22,14 @@ const path  = require('path');
 
 // ── Credentials — edit credentials.json at the project root ────────────────
 const credsPath = path.join(__dirname, '..', 'credentials.json');
+if (!fs.existsSync(credsPath)) {
+  console.error(
+    `Missing ${credsPath}\n` +
+    'Create credentials.json at the project root with:\n' +
+    '  { "SUPABASE_URL": "...", "SUPABASE_SERVICE_ROLE_KEY": "..." }'
+  );
+  process.exit(1);
+}
 const creds     = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
 const SUPABASE_URL     = creds.SUPABASE_URL;
 const SERVICE_ROLE_KEY = creds.SUPABASE_SERVICE_ROLE_KEY;
@@ -97,7 +105,7 @@ async function uploadImage(file) {
 async function updateImageUrl(productId, file) {
   const url = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${file}`;
   await axios.patch(
-    `${SUPABASE_URL}/rest/v1/master_products?id=eq.${productId}`,
+    `${SUPABASE_URL}/rest/v1/master_products?id=eq.${encodeURIComponent(productId)}`,
     { image_url: url },
     {
       headers: {

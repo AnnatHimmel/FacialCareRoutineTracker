@@ -23,7 +23,20 @@ const _uuid = Uuid();
 class UserDataRepositoryImpl implements UserDataRepository {
   final AppDatabase _db;
 
-  UserDataRepositoryImpl(this._db);
+  /// Live version sources stamped into every export archive (UC-17/UC-18
+  /// depend on them for version-mismatch detection). Injected so the data
+  /// layer stays free of platform/master-content dependencies; null or a
+  /// throwing source degrades to 'unknown' rather than failing the export.
+  final Future<String> Function()? _appVersion;
+  final Future<String> Function()? _masterContentVersion;
+
+  UserDataRepositoryImpl(
+    this._db, {
+    Future<String> Function()? appVersion,
+    Future<String> Function()? masterContentVersion,
+  })  : _appVersion = appVersion, // ignore: prefer_initializing_formals
+        // ignore: prefer_initializing_formals
+        _masterContentVersion = masterContentVersion;
 
   // ── Selections ────────────────────────────────────────────────────────────
 
@@ -92,13 +105,8 @@ class UserDataRepositoryImpl implements UserDataRepository {
       );
 
   @override
-  Future<void> deleteOrderOverride(Slot slot) async {
-    final rows =
-        await _db.orderOverridesDao.watchGlobalBySlot(slot.name).first;
-    for (final row in rows) {
-      await _db.orderOverridesDao.deleteById(row.id);
-    }
-  }
+  Future<void> deleteOrderOverride(Slot slot) =>
+      _db.orderOverridesDao.deleteGlobalBySlot(slot.name);
 
   @override
   Stream<List<OrderOverride>> watchPerDayOrderOverrides(Slot slot) =>
@@ -119,14 +127,8 @@ class UserDataRepositoryImpl implements UserDataRepository {
   }
 
   @override
-  Future<void> deletePerDayOrderOverride(Slot slot, int weekday) async {
-    final rows = await _db.orderOverridesDao
-        .watchBySlotAndWeekday(slot.name, weekday)
-        .first;
-    for (final row in rows) {
-      await _db.orderOverridesDao.deleteById(row.id);
-    }
-  }
+  Future<void> deletePerDayOrderOverride(Slot slot, int weekday) =>
+      _db.orderOverridesDao.deleteBySlotAndWeekday(slot.name, weekday);
 
   // ── Day records ───────────────────────────────────────────────────────────
 
@@ -187,6 +189,32 @@ class UserDataRepositoryImpl implements UserDataRepository {
         await _recomputeProductUse(productId);
       }
     });
+  }
+
+  /// Rebuilds ALL derived first/last-used timestamps in one scan of the
+  /// day-records table. Used after bulk writes (import) where the per-product
+  /// [_recomputeProductUse] would rescan the table once per product.
+  /// Assumes the timestamps table was cleared beforehand.
+  Future<void> _recomputeAllProductUse() async {
+    final rows = await _db.dayRecordsDao.getAll();
+    final datesByProduct = <String, List<String>>{};
+    for (final row in rows) {
+      for (final productId in decodeIds(row.recordedProductIdsJson)) {
+        datesByProduct.putIfAbsent(productId, () => []).add(row.date);
+      }
+    }
+    for (final entry in datesByProduct.entries) {
+      final dates = entry.value..sort(); // "YYYY-MM-DD" sorts chronologically
+      await _db.productUseTimestampsDao.upsert(
+        ProductUseTimestampsCompanion(
+          productId: Value(entry.key),
+          firstUsedAtMs:
+              Value(DateTime.parse(dates.first).millisecondsSinceEpoch),
+          lastUsedAtMs:
+              Value(DateTime.parse(dates.last).millisecondsSinceEpoch),
+        ),
+      );
+    }
   }
 
   /// Rebuilds the derived first/last-used timestamps for [productId] from the
@@ -322,29 +350,10 @@ class UserDataRepositoryImpl implements UserDataRepository {
       );
 
   @override
-  Future<void> deleteCustomProduct(String id) async {
-    final rows = await _db.userCustomProductsDao.watchAll().first;
-    final existing = rows.where((r) => r.id == id).firstOrNull;
-    if (existing == null) return;
-    await _db.userCustomProductsDao.upsert(
-      UserCustomProductsCompanion(
-        id: Value(existing.id),
-        brand: Value(existing.brand),
-        name: Value(existing.name),
-        photoKey: Value(existing.photoKey),
-        categoryId: Value(existing.categoryId),
-        subCategoryId: Value(existing.subCategoryId),
-        inMorning: Value(existing.inMorning),
-        inEvening: Value(existing.inEvening),
-        isDaily: Value(existing.isDaily),
-        maxTimesPerWeek: Value(existing.maxTimesPerWeek),
-        lastModifiedMs: Value(existing.lastModifiedMs),
-        commentJson: Value(existing.commentJson),
-        ingredients: Value(existing.ingredients),
-        isDeprecated: const Value(true),
-      ),
-    );
-  }
+  Future<void> deleteCustomProduct(String id) =>
+      // Soft-delete via a targeted UPDATE — never a full-row read-then-upsert,
+      // which would silently overwrite a concurrent edit of the same row.
+      _db.userCustomProductsDao.markDeprecated(id);
 
   // ── Collection items (product lifecycle) ──────────────────────────────────
 
@@ -409,11 +418,20 @@ class UserDataRepositoryImpl implements UserDataRepository {
     final ciRows = await _db.collectionItemsDao.watchAll().first;
     final coRows = await _db.categoryOverridesDao.watchAll().first;
 
+    Future<String> resolve(Future<String> Function()? source) async {
+      if (source == null) return 'unknown';
+      try {
+        return await source();
+      } catch (_) {
+        return 'unknown';
+      }
+    }
+
     return UserDataExport(
       schemaVersion: '1',
       exportDate: DateTime.now().toIso8601String(),
-      appVersion: '1.0.0',
-      masterContentVersion: '',
+      appVersion: await resolve(_appVersion),
+      masterContentVersion: await resolve(_masterContentVersion),
       selections: selRows.map(_selectionFromRow).toList(),
       schedules: schRows.map(_scheduleFromRow).toList(),
       overrides: ovrRows.map(_overrideFromRow).toList(),
@@ -436,7 +454,7 @@ class UserDataRepositoryImpl implements UserDataRepository {
       await _db.mutedConflictsDao.deleteAll();
       await _db.collectionItemsDao.deleteAll();
       await _db.categoryOverridesDao.deleteAll();
-      // Derived cache — rebuilt by the updateDayRecord loop below.
+      // Derived cache — rebuilt in one pass by _recomputeAllProductUse below.
       await _db.productUseTimestampsDao.deleteAll();
 
       for (final s in export.selections) {
@@ -448,9 +466,13 @@ class UserDataRepositoryImpl implements UserDataRepository {
       for (final o in export.overrides) {
         await upsertOrderOverride(o);
       }
+      // Direct upserts — NOT updateDayRecord, whose per-record product-use
+      // recompute scans the whole table (O(records × products) on import).
+      // The derived timestamps are rebuilt in one pass below.
       for (final r in export.dayRecords) {
-        await updateDayRecord(r);
+        await _db.dayRecordsDao.upsert(_dayRecordToCompanion(r));
       }
+      await _recomputeAllProductUse();
       for (final e in export.skinLogs) {
         await upsertSkinLog(e);
       }
@@ -468,6 +490,11 @@ class UserDataRepositoryImpl implements UserDataRepository {
 
   @override
   Future<void> clearRoutineData() async {
+    // Intentional: ProductSelections, custom products, collection items and
+    // category overrides SURVIVE — "clear routine" resets scheduling/history
+    // but keeps the user's shelf (see the settings reset flow + the
+    // 'keeps product selections intact' test). Emptying the shelf is a
+    // separate operation: [clearShelf].
     await _db.transaction(() async {
       await _db.schedulesDao.deleteAll();
       await _db.orderOverridesDao.deleteAll();

@@ -131,6 +131,38 @@ class AppLocalizationsHe extends AppLocalizations {
   String get webStorageWarning => 'תמונות מאוחסנות בנפח מוגבל. גיבוי מומלץ.';
 
   @override
+  String get photoStorageFullError =>
+      'אין מספיק מקום לשמירת התמונה. מומלץ לגבות ולמחוק תמונות ישנות.';
+
+  @override
+  String get detailRoutineLabel => 'שגרה';
+
+  @override
+  String get detailFrequencyLabel => 'תדירות';
+
+  @override
+  String scheduleProductsOnDay(Object day, Object count) {
+    return 'מוצרים ביום $day ($count)';
+  }
+
+  @override
+  String scheduleNotUsedOnDay(Object slot, Object day, Object count) {
+    return 'לא בשימוש ב$slot ביום $day ($count)';
+  }
+
+  @override
+  String get scheduleViewByDays => 'לפי ימים';
+
+  @override
+  String get scheduleViewByProducts => 'לפי מוצרים';
+
+  @override
+  String get slotMorningInline => 'בוקר';
+
+  @override
+  String get slotEveningInline => 'ערב';
+
+  @override
   String genericError(Object error) {
     return 'שגיאה: $error';
   }
@@ -841,22 +873,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mergeSuccess => 'המיזוג הושלם בהצלחה';
 
   @override
-  String get premiumTitle => 'גיבוי לענן, בקרוב';
-
-  @override
-  String get premiumDescWeb =>
-      'הזן מפתח הפעלה כדי לאפשר גיבוי ושחזור אוטומטי בין מכשירים';
-
-  @override
-  String get premiumDescAndroid => 'תכונה זו זמינה בגרסת הווב בלבד';
-
-  @override
-  String get premiumKeyLabel => 'מפתח הפעלה';
-
-  @override
-  String get premiumActivate => 'הפעל';
-
-  @override
   String get skinLogNotesHint => 'הערות על העור היום...';
 
   @override
@@ -1254,50 +1270,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get collectionToCheck => 'לבדיקה';
 
   @override
-  String get collectionProBanner => 'נסי PRO כדי לעקוב אחרי חיי המדף';
-
-  @override
   String get collectionSortByCategory => 'לפי קטגוריה';
 
   @override
   String get collectionCountSuffix => 'מוצרים';
-
-  @override
-  String get lifecycleTitle => 'מחזור חיים';
-
-  @override
-  String get lifecycleOpenedDate => 'נפתח בתאריך';
-
-  @override
-  String get lifecycleNotOpened => 'טרם נפתח';
-
-  @override
-  String get lifecycleSetOpenedDate => 'הגדירי תאריך פתיחה';
-
-  @override
-  String lifecyclePao(Object months) {
-    return 'PAO $months חודשים';
-  }
-
-  @override
-  String lifecycleMonthsLeft(Object months) {
-    return 'נותרו $months חודשים';
-  }
-
-  @override
-  String get lifecycleExpired => 'פג תוקף';
-
-  @override
-  String get lifecycleNotify => 'התראה לקראת סיום';
-
-  @override
-  String get lifecycleInUse => 'בשימוש';
-
-  @override
-  String get lifecycleFinished => 'סיימתי אותו';
-
-  @override
-  String get lifecycleDiscarded => 'נזרק';
 
   @override
   String get detailIngredients => 'מרכיבים עיקריים';
@@ -1332,25 +1308,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get collectionArchiveEmpty => 'הארכיון ריק';
 
   @override
-  String homeAttentionCount(int count) {
-    return '$count מוצרים כדאי לסיים בקרוב';
-  }
-
-  @override
-  String get homeAttentionNone =>
-      'ייתכן שיש במדף שלך דברים שכדאי לשים לב אליהם';
-
-  @override
   String get settingsAccountFree => 'חשבון חינמי';
 
   @override
   String get settingsAccountPro => 'מנויית Glow PRO';
-
-  @override
-  String get settingsProTitle => 'שדרגי ל־Glow PRO';
-
-  @override
-  String get settingsProSubtitle => 'מעקב התקדמות, ניהול מדף, תוקף ו־PAO';
 
   @override
   String get settingsDemoTitle => 'תצוגת הדגמה';
@@ -1367,21 +1328,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsDemoMilestoneDesc => 'מציג את רגע ההמרה בבאנר הרצף';
-
-  @override
-  String get streakMilestoneTitle => 'שבוע שלם של התמדה! 🎉';
-
-  @override
-  String get streakMilestoneSub => 'זה הזמן המושלם לתעד את נקודת ההתחלה';
-
-  @override
-  String get streakPitchTitle => 'רוצה לראות אם זה עובד?';
-
-  @override
-  String get streakPitchSub => 'צלמי תמונת ׳לפני׳, ובעוד שבועיים תשווי';
-
-  @override
-  String get streakPitchCta => 'נסי';
 
   @override
   String get productSelV3Title => 'אילו מוצרים יש לכם?';
@@ -2114,22 +2060,6 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   String get mergeSuccess => 'המיזוג הושלם בהצלחה';
 
   @override
-  String get premiumTitle => 'גיבוי לענן, בקרוב';
-
-  @override
-  String get premiumDescWeb =>
-      'הזן מפתח הפעלה כדי לאפשר גיבוי ושחזור אוטומטי בין מכשירים';
-
-  @override
-  String get premiumDescAndroid => 'תכונה זו זמינה בגרסת הווב בלבד';
-
-  @override
-  String get premiumKeyLabel => 'מפתח הפעלה';
-
-  @override
-  String get premiumActivate => 'הפעל';
-
-  @override
   String get skinLogNotesHint => 'הערות על העור שלך היום...';
 
   @override
@@ -2182,26 +2112,11 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   String get barcodeScanAddToRoutine => 'הוסף לשגרה';
 
   @override
-  String get collectionProBanner => 'נסה PRO כדי לעקוב אחרי חיי המדף';
-
-  @override
-  String get lifecycleSetOpenedDate => 'הגדר תאריך פתיחה';
-
-  @override
   String get settingsAccountPro => 'מנוי Glow PRO';
-
-  @override
-  String get settingsProTitle => 'שדרג ל־Glow PRO';
 
   @override
   String get settingsDemoDesc =>
       'החלף בין חוויה חינמית למנויית PRO כדי לראות איך המסכים משתנים.';
-
-  @override
-  String get streakPitchSub => 'צלם תמונת ׳לפני׳, ובעוד שבועיים תשווי';
-
-  @override
-  String get streakPitchCta => 'נסה';
 
   @override
   String get categoryReviewCTA => 'נמשיך לתכנון השגרה';

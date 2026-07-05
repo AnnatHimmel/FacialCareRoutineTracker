@@ -8,6 +8,7 @@ import '../../domain/entities/category.dart';
 import '../../domain/entities/master_product.dart';
 import '../../domain/entities/weekday_schedule.dart';
 import '../../domain/enums/slot.dart';
+import '../../domain/services/category_helpers.dart';
 import '../../domain/services/incompatibility_checker.dart';
 import '../../domain/services/product_sorter.dart';
 import '../../domain/services/routine_service.dart';
@@ -280,7 +281,11 @@ class _ScheduleSetupScreenState extends ConsumerState<ScheduleSetupScreen> {
           final schedules = schedulesAsync.valueOrNull ?? [];
           final mutedIds =
               (mutedAsync.valueOrNull ?? []).map((m) => m.ruleId).toSet();
-                final allProducts = ref.watch(allProductsProvider).valueOrNull ?? const <MasterProduct>[];
+          final overrideMaps = categoryOverrideMaps(
+              ref.watch(categoryOverridesProvider).valueOrNull ?? const []);
+          final allProductsAsync = ref.watch(allProductsProvider);
+          final allProducts =
+              allProductsAsync.valueOrNull ?? const <MasterProduct>[];
 
           final morningSelectedIds = morningSelections
               .where((s) => s.isSelected)
@@ -384,6 +389,8 @@ class _ScheduleSetupScreenState extends ConsumerState<ScheduleSetupScreen> {
               otherSlotProducts: otherSlotProducts,
               schedules: schedules,
               mutedRuleIds: mutedIds,
+              categoryOverrides: overrideMaps.categoryIds,
+              subCategoryOverrides: overrideMaps.subCategoryIds,
             );
             if (w.conflicts.isNotEmpty) {
               activeDayPairs[d] = w.conflicts;
@@ -409,8 +416,15 @@ class _ScheduleSetupScreenState extends ConsumerState<ScheduleSetupScreen> {
           final pairCount =
               activeDayPairs.values.fold<int>(0, (a, b) => a + b.length);
 
-          // Priority day: first issue day, else today, else first day with product
-          if (!_selectedDayInitialized) {
+          // Priority day: first issue day, else today, else first day with product.
+          // Only once every input has emitted — an early master-only build
+          // would otherwise lock in "today" before schedules/products arrive
+          // and the first-issue-day rule could never win.
+          final dayInitInputsReady = morningAsync.hasValue &&
+              eveningAsync.hasValue &&
+              schedulesAsync.hasValue &&
+              allProductsAsync.hasValue;
+          if (!_selectedDayInitialized && dayInitInputsReady) {
             final today = DateTime.now().weekday % 7;
             int priorityDay;
             final sortedIssueDays = issueDays.toList()..sort();
@@ -448,6 +462,8 @@ class _ScheduleSetupScreenState extends ConsumerState<ScheduleSetupScreen> {
                 otherSlotProducts: tabOtherProducts,
                 schedules: schedules,
                 mutedRuleIds: mutedIds,
+                categoryOverrides: overrideMaps.categoryIds,
+                subCategoryOverrides: overrideMaps.subCategoryIds,
               );
               total += w.conflicts.length + w.overused.length;
             }
@@ -588,7 +604,9 @@ class _ScheduleSetupScreenState extends ConsumerState<ScheduleSetupScreen> {
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
-                                      'מוצרים ביום ${_getDayFullName(_selectedDay, l)} (${selectedDayProducts.length})',
+                                      l.scheduleProductsOnDay(
+                                          _getDayFullName(_selectedDay, l),
+                                          selectedDayProducts.length),
                                       textAlign: TextAlign.start,
                                       style: AppTypography.labelMd.copyWith(
                                         color: AppColors.onSurfaceVariant,
@@ -635,7 +653,13 @@ class _ScheduleSetupScreenState extends ConsumerState<ScheduleSetupScreen> {
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          'לא בשימוש ב${_activeSlot == Slot.morning ? "בוקר" : "ערב"} ביום ${_getDayFullName(_selectedDay, l)} (${notSelectedDayProducts.length})',
+                                          l.scheduleNotUsedOnDay(
+                                              _activeSlot == Slot.morning
+                                                  ? l.slotMorningInline
+                                                  : l.slotEveningInline,
+                                              _getDayFullName(
+                                                  _selectedDay, l),
+                                              notSelectedDayProducts.length),
                                           textAlign: TextAlign.start,
                                           style:
                                               AppTypography.labelMd.copyWith(
@@ -995,13 +1019,13 @@ class _ViewModeToggle extends StatelessWidget {
       child: Row(
         children: [
           _PillOption(
-            label: 'לפי ימים',
+            label: AppLocalizations.of(context)!.scheduleViewByDays,
             icon: Icons.calendar_today_rounded,
             active: viewMode == 'days',
             onTap: () => onChanged('days'),
           ),
           _PillOption(
-            label: 'לפי מוצרים',
+            label: AppLocalizations.of(context)!.scheduleViewByProducts,
             icon: Icons.format_list_bulleted_rounded,
             active: viewMode == 'products',
             onTap: () => onChanged('products'),

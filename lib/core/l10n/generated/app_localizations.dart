@@ -339,6 +339,60 @@ abstract class AppLocalizations {
   /// **'תמונות מאוחסנות בנפח מוגבל. גיבוי מומלץ.'**
   String get webStorageWarning;
 
+  /// No description provided for @photoStorageFullError.
+  ///
+  /// In he, this message translates to:
+  /// **'אין מספיק מקום לשמירת התמונה. מומלץ לגבות ולמחוק תמונות ישנות.'**
+  String get photoStorageFullError;
+
+  /// No description provided for @detailRoutineLabel.
+  ///
+  /// In he, this message translates to:
+  /// **'שגרה'**
+  String get detailRoutineLabel;
+
+  /// No description provided for @detailFrequencyLabel.
+  ///
+  /// In he, this message translates to:
+  /// **'תדירות'**
+  String get detailFrequencyLabel;
+
+  /// No description provided for @scheduleProductsOnDay.
+  ///
+  /// In he, this message translates to:
+  /// **'מוצרים ביום {day} ({count})'**
+  String scheduleProductsOnDay(Object day, Object count);
+
+  /// No description provided for @scheduleNotUsedOnDay.
+  ///
+  /// In he, this message translates to:
+  /// **'לא בשימוש ב{slot} ביום {day} ({count})'**
+  String scheduleNotUsedOnDay(Object slot, Object day, Object count);
+
+  /// No description provided for @scheduleViewByDays.
+  ///
+  /// In he, this message translates to:
+  /// **'לפי ימים'**
+  String get scheduleViewByDays;
+
+  /// No description provided for @scheduleViewByProducts.
+  ///
+  /// In he, this message translates to:
+  /// **'לפי מוצרים'**
+  String get scheduleViewByProducts;
+
+  /// No description provided for @slotMorningInline.
+  ///
+  /// In he, this message translates to:
+  /// **'בוקר'**
+  String get slotMorningInline;
+
+  /// No description provided for @slotEveningInline.
+  ///
+  /// In he, this message translates to:
+  /// **'ערב'**
+  String get slotEveningInline;
+
   /// No description provided for @genericError.
   ///
   /// In he, this message translates to:
@@ -1581,36 +1635,6 @@ abstract class AppLocalizations {
   /// **'המיזוג הושלם בהצלחה'**
   String get mergeSuccess;
 
-  /// No description provided for @premiumTitle.
-  ///
-  /// In he, this message translates to:
-  /// **'גיבוי לענן, בקרוב'**
-  String get premiumTitle;
-
-  /// No description provided for @premiumDescWeb.
-  ///
-  /// In he, this message translates to:
-  /// **'הזן מפתח הפעלה כדי לאפשר גיבוי ושחזור אוטומטי בין מכשירים'**
-  String get premiumDescWeb;
-
-  /// No description provided for @premiumDescAndroid.
-  ///
-  /// In he, this message translates to:
-  /// **'תכונה זו זמינה בגרסת הווב בלבד'**
-  String get premiumDescAndroid;
-
-  /// No description provided for @premiumKeyLabel.
-  ///
-  /// In he, this message translates to:
-  /// **'מפתח הפעלה'**
-  String get premiumKeyLabel;
-
-  /// No description provided for @premiumActivate.
-  ///
-  /// In he, this message translates to:
-  /// **'הפעל'**
-  String get premiumActivate;
-
   /// No description provided for @skinLogNotesHint.
   ///
   /// In he, this message translates to:
@@ -2349,12 +2373,6 @@ abstract class AppLocalizations {
   /// **'לבדיקה'**
   String get collectionToCheck;
 
-  /// No description provided for @collectionProBanner.
-  ///
-  /// In he, this message translates to:
-  /// **'נסי PRO כדי לעקוב אחרי חיי המדף'**
-  String get collectionProBanner;
-
   /// No description provided for @collectionSortByCategory.
   ///
   /// In he, this message translates to:
@@ -2366,72 +2384,6 @@ abstract class AppLocalizations {
   /// In he, this message translates to:
   /// **'מוצרים'**
   String get collectionCountSuffix;
-
-  /// No description provided for @lifecycleTitle.
-  ///
-  /// In he, this message translates to:
-  /// **'מחזור חיים'**
-  String get lifecycleTitle;
-
-  /// No description provided for @lifecycleOpenedDate.
-  ///
-  /// In he, this message translates to:
-  /// **'נפתח בתאריך'**
-  String get lifecycleOpenedDate;
-
-  /// No description provided for @lifecycleNotOpened.
-  ///
-  /// In he, this message translates to:
-  /// **'טרם נפתח'**
-  String get lifecycleNotOpened;
-
-  /// No description provided for @lifecycleSetOpenedDate.
-  ///
-  /// In he, this message translates to:
-  /// **'הגדירי תאריך פתיחה'**
-  String get lifecycleSetOpenedDate;
-
-  /// No description provided for @lifecyclePao.
-  ///
-  /// In he, this message translates to:
-  /// **'PAO {months} חודשים'**
-  String lifecyclePao(Object months);
-
-  /// No description provided for @lifecycleMonthsLeft.
-  ///
-  /// In he, this message translates to:
-  /// **'נותרו {months} חודשים'**
-  String lifecycleMonthsLeft(Object months);
-
-  /// No description provided for @lifecycleExpired.
-  ///
-  /// In he, this message translates to:
-  /// **'פג תוקף'**
-  String get lifecycleExpired;
-
-  /// No description provided for @lifecycleNotify.
-  ///
-  /// In he, this message translates to:
-  /// **'התראה לקראת סיום'**
-  String get lifecycleNotify;
-
-  /// No description provided for @lifecycleInUse.
-  ///
-  /// In he, this message translates to:
-  /// **'בשימוש'**
-  String get lifecycleInUse;
-
-  /// No description provided for @lifecycleFinished.
-  ///
-  /// In he, this message translates to:
-  /// **'סיימתי אותו'**
-  String get lifecycleFinished;
-
-  /// No description provided for @lifecycleDiscarded.
-  ///
-  /// In he, this message translates to:
-  /// **'נזרק'**
-  String get lifecycleDiscarded;
 
   /// No description provided for @detailIngredients.
   ///
@@ -2493,18 +2445,6 @@ abstract class AppLocalizations {
   /// **'הארכיון ריק'**
   String get collectionArchiveEmpty;
 
-  /// No description provided for @homeAttentionCount.
-  ///
-  /// In he, this message translates to:
-  /// **'{count} מוצרים כדאי לסיים בקרוב'**
-  String homeAttentionCount(int count);
-
-  /// No description provided for @homeAttentionNone.
-  ///
-  /// In he, this message translates to:
-  /// **'ייתכן שיש במדף שלך דברים שכדאי לשים לב אליהם'**
-  String get homeAttentionNone;
-
   /// No description provided for @settingsAccountFree.
   ///
   /// In he, this message translates to:
@@ -2516,18 +2456,6 @@ abstract class AppLocalizations {
   /// In he, this message translates to:
   /// **'מנויית Glow PRO'**
   String get settingsAccountPro;
-
-  /// No description provided for @settingsProTitle.
-  ///
-  /// In he, this message translates to:
-  /// **'שדרגי ל־Glow PRO'**
-  String get settingsProTitle;
-
-  /// No description provided for @settingsProSubtitle.
-  ///
-  /// In he, this message translates to:
-  /// **'מעקב התקדמות, ניהול מדף, תוקף ו־PAO'**
-  String get settingsProSubtitle;
 
   /// No description provided for @settingsDemoTitle.
   ///
@@ -2558,36 +2486,6 @@ abstract class AppLocalizations {
   /// In he, this message translates to:
   /// **'מציג את רגע ההמרה בבאנר הרצף'**
   String get settingsDemoMilestoneDesc;
-
-  /// No description provided for @streakMilestoneTitle.
-  ///
-  /// In he, this message translates to:
-  /// **'שבוע שלם של התמדה! 🎉'**
-  String get streakMilestoneTitle;
-
-  /// No description provided for @streakMilestoneSub.
-  ///
-  /// In he, this message translates to:
-  /// **'זה הזמן המושלם לתעד את נקודת ההתחלה'**
-  String get streakMilestoneSub;
-
-  /// No description provided for @streakPitchTitle.
-  ///
-  /// In he, this message translates to:
-  /// **'רוצה לראות אם זה עובד?'**
-  String get streakPitchTitle;
-
-  /// No description provided for @streakPitchSub.
-  ///
-  /// In he, this message translates to:
-  /// **'צלמי תמונת ׳לפני׳, ובעוד שבועיים תשווי'**
-  String get streakPitchSub;
-
-  /// No description provided for @streakPitchCta.
-  ///
-  /// In he, this message translates to:
-  /// **'נסי'**
-  String get streakPitchCta;
 
   /// No description provided for @productSelV3Title.
   ///

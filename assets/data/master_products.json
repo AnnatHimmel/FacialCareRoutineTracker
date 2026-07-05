@@ -2,14 +2,78 @@
   "_generated": "DO NOT EDIT MANUALLY (humans or Claude). This bundled master list is the offline-first fallback and is a generated artifact. Edit content in Supabase (ddrxzzeplokmkzizailn), then regenerate with: dart scripts/sync_from_supabase.dart. See doc/ARCHITECTURE.md and doc/DECISIONS.md (MOD-DEC-MASTER-SYNC-001).",
   "contentVersion": "1.1.0",
   "categories": [
-    {"id":"cat-cleanser","name":{"he":"ניקוי","en":"Cleanser"},"order":1,"icon":"soap"},
-    {"id":"cat-exfoliate","name":{"he":"פילינג","en":"Exfoliate"},"order":2,"icon":"grain"},
-    {"id":"cat-toner","name":{"he":"טונר / אסנס","en":"Toner / Essence"},"order":3,"icon":"water_drop"},
-    {"id":"cat-retinoid","name":{"he":"רטינואידים","en":"Retinoid"},"order":4,"icon":"science"},
-    {"id":"cat-serum","name":{"he":"סרום","en":"Serum / Active"},"order":5,"icon":"auto_awesome"},
-    {"id":"cat-moisturizer","name":{"he":"לחות","en":"Moisturizer"},"order":6,"icon":"opacity"},
-    {"id":"cat-oil","name":{"he":"שמנים","en":"Face Oil"},"order":7,"icon":"spa"},
-    {"id":"cat-spf","name":{"he":"הגנה","en":"Protect (SPF)"},"order":8,"icon":"wb_sunny"}
+    {
+      "id": "cat-cleanser",
+      "name": {
+        "he": "ניקוי",
+        "en": "Cleanser"
+      },
+      "order": 1,
+      "icon": "soap"
+    },
+    {
+      "id": "cat-exfoliate",
+      "name": {
+        "he": "פילינג",
+        "en": "Exfoliate"
+      },
+      "order": 2,
+      "icon": "grain"
+    },
+    {
+      "id": "cat-toner",
+      "name": {
+        "he": "טונר / אסנס",
+        "en": "Toner / Essence"
+      },
+      "order": 3,
+      "icon": "water_drop"
+    },
+    {
+      "id": "cat-retinoid",
+      "name": {
+        "he": "רטינואידים",
+        "en": "Retinoid"
+      },
+      "order": 4,
+      "icon": "science"
+    },
+    {
+      "id": "cat-serum",
+      "name": {
+        "he": "סרום",
+        "en": "Serum / Active"
+      },
+      "order": 5,
+      "icon": "auto_awesome"
+    },
+    {
+      "id": "cat-moisturizer",
+      "name": {
+        "he": "לחות",
+        "en": "Moisturizer"
+      },
+      "order": 6,
+      "icon": "opacity"
+    },
+    {
+      "id": "cat-oil",
+      "name": {
+        "he": "שמנים",
+        "en": "Face Oil"
+      },
+      "order": 7,
+      "icon": "spa"
+    },
+    {
+      "id": "cat-spf",
+      "name": {
+        "he": "הגנה",
+        "en": "Protect (SPF)"
+      },
+      "order": 8,
+      "icon": "wb_sunny"
+    }
   ],
   "subcategories": [
     {
@@ -530,8 +594,7 @@
       "morningConfig": {
         "order": 9,
         "frequency": {
-          "type": "weeklyMax",
-          "maxPerWeek": 3
+          "type": "daily"
         }
       },
       "eveningConfig": {
@@ -539,7 +602,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "JUMISO",
+      "subCategoryId": "sub-niacinamide",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Niacinamide 20%",
+        "Zinc PCA",
+        "Panthenol",
+        "Glycerin",
+        "Hyaluronic Acid"
+      ],
+      "barcodes": [
+        "8809655952236"
+      ]
     },
     {
       "id": "prod-025",
@@ -558,7 +634,20 @@
           "type": "weeklyMax",
           "maxPerWeek": 3
         }
-      }
+      },
+      "brand": "DERMA E",
+      "subCategoryId": "sub-tea-tree",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Salicylic Acid",
+        "Tea Tree Leaf Oil",
+        "Niacinamide",
+        "Willow Bark Extract",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "030985038514"
+      ]
     },
     {
       "id": "prod-026",
@@ -581,7 +670,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Cos De BAHA",
+      "subCategoryId": "sub-azelaic",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Azelaic Acid 15%",
+        "Panthenol",
+        "Niacinamide",
+        "Glycerin",
+        "Allantoin"
+      ],
+      "barcodes": [
+        "8809240318126"
+      ]
     },
     {
       "id": "prod-029",
@@ -599,7 +701,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "By Wishtrend",
+      "subCategoryId": "sub-retinoid",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Retinal (Retinaldehyde)",
+        "Bakuchiol",
+        "Squalane",
+        "Vitamin E (Tocopherol)",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8809572891328"
+      ]
     },
     {
       "id": "prod-030",
@@ -622,7 +737,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Anua",
+      "subCategoryId": "sub-niacinamide",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Niacinamide 10%",
+        "Tranexamic Acid 4%",
+        "Panthenol",
+        "Glycerin",
+        "Hyaluronic Acid"
+      ],
+      "barcodes": [
+        "8809640734526"
+      ]
     },
     {
       "id": "prod-031",
@@ -645,7 +773,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Beauty of Joseon",
+      "subCategoryId": "sub-moisturizer",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Ginseng Extract",
+        "Niacinamide",
+        "Glycerin",
+        "Honey Extract",
+        "Adenosine"
+      ],
+      "barcodes": [
+        "8809525249565"
+      ]
     },
     {
       "id": "prod-032",
@@ -663,7 +804,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Medicube",
+      "subCategoryId": "sub-retinoid",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Retinol (Vitamin A)",
+        "Squalane",
+        "Vitamin E (Tocopherol)",
+        "Panthenol",
+        "Hyaluronic Acid"
+      ],
+      "barcodes": [
+        "8809960356620"
+      ]
     },
     {
       "id": "prod-033",
@@ -681,7 +835,20 @@
           "type": "daily"
         }
       },
-      "eveningConfig": null
+      "eveningConfig": null,
+      "brand": "haruharu wonder",
+      "subCategoryId": "sub-spf",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Fermented Black Rice Extract",
+        "Niacinamide",
+        "Zinc Oxide",
+        "Glycerin",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8809532221707"
+      ]
     },
     {
       "id": "prod-034",
@@ -704,7 +871,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Beauty of Joseon",
+      "subCategoryId": "sub-toner",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Rice Extract",
+        "Niacinamide",
+        "Glycerin",
+        "Panthenol",
+        "Beta-Glucan"
+      ],
+      "barcodes": [
+        "8809968130239"
+      ]
     },
     {
       "id": "prod-007",
@@ -722,7 +902,20 @@
           "type": "daily"
         }
       },
-      "eveningConfig": null
+      "eveningConfig": null,
+      "brand": "Beauty of Joseon",
+      "subCategoryId": "sub-spf",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Rice Extract",
+        "Lactobacillus Ferment",
+        "Niacinamide",
+        "Zinc Oxide",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8809782555508"
+      ]
     },
     {
       "id": "prod-035",
@@ -745,7 +938,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "COSRX",
+      "subCategoryId": "sub-toner",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Copper Tripeptide-1",
+        "Hexapeptide-11",
+        "Niacinamide",
+        "Adenosine",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809598455658"
+      ]
     },
     {
       "id": "prod-036",
@@ -768,7 +974,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Medicube",
+      "subCategoryId": "sub-pdrn",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "PDRN (Polydeoxyribonucleotide)",
+        "Copper Tripeptide-1",
+        "Niacinamide",
+        "Adenosine",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8800256108053"
+      ]
     },
     {
       "id": "prod-039",
@@ -786,7 +1005,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": null,
+      "subCategoryId": "sub-second-cleanser",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Glycerin",
+        "Cocamidopropyl Betaine",
+        "Panthenol",
+        "Allantoin",
+        "Sodium Hyaluronate"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-010",
@@ -804,7 +1034,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "MarulaLab",
+      "subCategoryId": "sub-face-oil",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Marula Oil (Sclerocarya Birrea)",
+        "Vitamin E (Tocopherol)",
+        "Oleic Acid",
+        "Squalane",
+        "Omega-9 Fatty Acids"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-013",
@@ -827,7 +1068,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "AXIS-Y",
+      "subCategoryId": "sub-moisturizer",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Houttuynia Cordata (Heartleaf) Extract",
+        "Centella Asiatica Extract",
+        "Panthenol",
+        "Glycerin",
+        "Ceramide NP"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-008",
@@ -845,7 +1097,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Heimish",
+      "subCategoryId": "sub-first-cleanser",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Sunflower Seed Oil",
+        "Shea Butter",
+        "Vitamin E",
+        "Glycerin",
+        "Beeswax"
+      ],
+      "barcodes": [
+        "8809481760678"
+      ]
     },
     {
       "id": "prod-009",
@@ -863,7 +1128,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Heimish",
+      "subCategoryId": "sub-second-cleanser",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Glycerin",
+        "Cocamidopropyl Betaine",
+        "Green Tea Extract",
+        "Panthenol",
+        "Allantoin"
+      ],
+      "barcodes": [
+        "8809481760722"
+      ]
     },
     {
       "id": "prod-011",
@@ -886,7 +1164,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "ILLIYOON",
+      "subCategoryId": "sub-moisturizer",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Ceramide NP",
+        "Panthenol",
+        "Glycerin",
+        "Shea Butter",
+        "Madecassoside"
+      ],
+      "barcodes": [
+        "8806390500050"
+      ]
     },
     {
       "id": "prod-012",
@@ -904,7 +1195,20 @@
           "type": "daily"
         }
       },
-      "eveningConfig": null
+      "eveningConfig": null,
+      "brand": "Purito SEOUL",
+      "subCategoryId": "sub-spf",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Tinosorb S (Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine)",
+        "Uvinul A Plus",
+        "Niacinamide",
+        "Glycerin",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8809563102600"
+      ]
     },
     {
       "id": "prod-018",
@@ -927,7 +1231,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Dr.Jart+",
+      "subCategoryId": "sub-moisture-serum",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Centella Asiatica Extract",
+        "Madecassoside",
+        "Panthenol",
+        "Glycerin",
+        "Ceramide NP"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-020",
@@ -950,7 +1265,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Kisocare",
+      "subCategoryId": "sub-azelaic",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Azelaic Acid 20%",
+        "Glycerin",
+        "Panthenol",
+        "Niacinamide",
+        "Allantoin"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-023",
@@ -973,7 +1299,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Cos De BAHA",
+      "subCategoryId": "sub-tranexamic",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Tranexamic Acid 15%",
+        "Niacinamide",
+        "Glycerin",
+        "Panthenol",
+        "Hyaluronic Acid"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-024",
@@ -996,7 +1333,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Genabelle",
+      "subCategoryId": "sub-pdrn",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "PDRN (Polydeoxyribonucleotide) 3%",
+        "Adenosine",
+        "Hyaluronic Acid",
+        "Panthenol",
+        "Glycerin"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-027",
@@ -1019,7 +1367,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "boben",
+      "subCategoryId": "sub-moisturizer",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Ectoin",
+        "Panthenol",
+        "Glycerin",
+        "Ceramide NP",
+        "Allantoin"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-028",
@@ -1042,7 +1401,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "I'm from",
+      "subCategoryId": "sub-toner",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Rice Extract",
+        "Niacinamide",
+        "Glycerin",
+        "Inositol",
+        "Ferulic Acid"
+      ],
+      "barcodes": [
+        "8809581074767"
+      ]
     },
     {
       "id": "prod-022",
@@ -1065,7 +1437,18 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "PURCELL",
+      "subCategoryId": "sub-glutathione",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "L-Glutathione (Liposomal)",
+        "Niacinamide",
+        "Ascorbic Acid (Vitamin C)",
+        "Glycerin",
+        "Panthenol"
+      ],
+      "barcodes": []
     },
     {
       "id": "prod-014",
@@ -1088,7 +1471,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "iUNIK",
+      "subCategoryId": "sub-tea-tree",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Tea Tree Leaf Oil",
+        "Centella Asiatica Extract",
+        "Salicylic Acid",
+        "Niacinamide",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8809728080071"
+      ]
     },
     {
       "id": "prod-015",
@@ -1111,7 +1507,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "S.NATURE",
+      "subCategoryId": "sub-moisturizer",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Squalane",
+        "Glycerin",
+        "Hyaluronic Acid",
+        "Panthenol",
+        "Ceramide NP"
+      ],
+      "barcodes": [
+        "8809506310406"
+      ]
     },
     {
       "id": "prod-016",
@@ -1129,7 +1538,20 @@
           "type": "daily"
         }
       },
-      "eveningConfig": null
+      "eveningConfig": null,
+      "brand": "Beauty of Joseon",
+      "subCategoryId": "sub-vitamin-c",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Ascorbic Acid (Vitamin C)",
+        "Centella Asiatica Extract",
+        "Niacinamide",
+        "Vitamin E (Tocopherol)",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809875906477"
+      ]
     },
     {
       "id": "prod-019",
@@ -1147,7 +1569,20 @@
           "type": "daily"
         }
       },
-      "eveningConfig": null
+      "eveningConfig": null,
+      "brand": "Beauty of Joseon",
+      "subCategoryId": "sub-spf",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Rice Extract",
+        "Panthenol (Vitamin B5)",
+        "Niacinamide",
+        "Zinc Oxide",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809968130277"
+      ]
     },
     {
       "id": "prod-017",
@@ -1166,7 +1601,20 @@
           "type": "weeklyMax",
           "maxPerWeek": 3
         }
-      }
+      },
+      "brand": "Isntree",
+      "subCategoryId": "sub-aha-lactic",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Glycolic Acid (AHA)",
+        "Salicylic Acid (BHA)",
+        "Gluconolactone (PHA)",
+        "Lactobionic Acid (LHA)",
+        "Niacinamide"
+      ],
+      "barcodes": [
+        "8809800940880"
+      ]
     },
     {
       "id": "prod-037",
@@ -1189,7 +1637,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "THE ORDINARY",
+      "subCategoryId": "sub-argireline",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Argireline (Acetyl Hexapeptide-3) 10%",
+        "Leuphasyl",
+        "Hyaluronic Acid",
+        "Glycerin",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "0769915190946"
+      ]
     },
     {
       "id": "prod-038",
@@ -1207,7 +1668,20 @@
         "frequency": {
           "type": "daily"
         }
-      }
+      },
+      "brand": "Beauty of Joseon",
+      "subCategoryId": "sub-retinoid",
+      "addedInVersion": "1.0.0",
+      "ingredients": [
+        "Retinal (Retinaldehyde)",
+        "Ginseng Extract",
+        "Niacinamide",
+        "Adenosine",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8809738316146"
+      ]
     }
   ]
 }

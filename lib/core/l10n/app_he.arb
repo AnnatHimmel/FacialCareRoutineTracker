@@ -46,6 +46,28 @@
   "chooseArchive": "מהגיבוי",
   "chooseDevice": "מהמכשיר",
   "webStorageWarning": "תמונות מאוחסנות בנפח מוגבל. גיבוי מומלץ.",
+  "photoStorageFullError": "אין מספיק מקום לשמירת התמונה. מומלץ לגבות ולמחוק תמונות ישנות.",
+  "detailRoutineLabel": "שגרה",
+  "detailFrequencyLabel": "תדירות",
+  "scheduleProductsOnDay": "מוצרים ביום {day} ({count})",
+  "@scheduleProductsOnDay": {
+    "placeholders": {
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleNotUsedOnDay": "לא בשימוש ב{slot} ביום {day} ({count})",
+  "@scheduleNotUsedOnDay": {
+    "placeholders": {
+      "slot": {},
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleViewByDays": "לפי ימים",
+  "scheduleViewByProducts": "לפי מוצרים",
+  "slotMorningInline": "בוקר",
+  "slotEveningInline": "ערב",
   "genericError": "שגיאה: {error}",
   "@genericError": {
     "placeholders": {
@@ -415,11 +437,6 @@
   "mergeAllResolved": "כל ההתנגשויות נפתרו",
   "mergeClickFinish": "לחצי על \"סיים\" להחלת המיזוג",
   "mergeSuccess": "המיזוג הושלם בהצלחה",
-  "premiumTitle": "גיבוי לענן, בקרוב",
-  "premiumDescWeb": "הזן מפתח הפעלה כדי לאפשר גיבוי ושחזור אוטומטי בין מכשירים",
-  "premiumDescAndroid": "תכונה זו זמינה בגרסת הווב בלבד",
-  "premiumKeyLabel": "מפתח הפעלה",
-  "premiumActivate": "הפעל",
   "skinLogNotesHint": "הערות על העור היום...",
   "skinLogAddPhotoLabel": "הוסיפי תמונה",
   "skinLogTakePhoto": "צלמי תמונה",
@@ -613,30 +630,8 @@
   "collectionOnShelf": "במדף",
   "collectionInRoutines": "בשגרות",
   "collectionToCheck": "לבדיקה",
-  "collectionProBanner": "נסי PRO כדי לעקוב אחרי חיי המדף",
   "collectionSortByCategory": "לפי קטגוריה",
   "collectionCountSuffix": "מוצרים",
-  "lifecycleTitle": "מחזור חיים",
-  "lifecycleOpenedDate": "נפתח בתאריך",
-  "lifecycleNotOpened": "טרם נפתח",
-  "lifecycleSetOpenedDate": "הגדירי תאריך פתיחה",
-  "lifecyclePao": "PAO {months} חודשים",
-  "@lifecyclePao": {
-    "placeholders": {
-      "months": {}
-    }
-  },
-  "lifecycleMonthsLeft": "נותרו {months} חודשים",
-  "@lifecycleMonthsLeft": {
-    "placeholders": {
-      "months": {}
-    }
-  },
-  "lifecycleExpired": "פג תוקף",
-  "lifecycleNotify": "התראה לקראת סיום",
-  "lifecycleInUse": "בשימוש",
-  "lifecycleFinished": "סיימתי אותו",
-  "lifecycleDiscarded": "נזרק",
   "detailIngredients": "מרכיבים עיקריים",
   "collectionTabInUse": "בשימוש",
   "collectionTabSealed": "סגורים",
@@ -654,29 +649,13 @@
   "collectionArchiveBadge": "בארכיון",
   "collectionSealedEmpty": "אין מוצרים סגורים",
   "collectionArchiveEmpty": "הארכיון ריק",
-  "homeAttentionCount": "{count} מוצרים כדאי לסיים בקרוב",
-  "@homeAttentionCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "homeAttentionNone": "ייתכן שיש במדף שלך דברים שכדאי לשים לב אליהם",
   "settingsAccountFree": "חשבון חינמי",
   "settingsAccountPro": "מנויית Glow PRO",
-  "settingsProTitle": "שדרגי ל־Glow PRO",
-  "settingsProSubtitle": "מעקב התקדמות, ניהול מדף, תוקף ו־PAO",
   "settingsDemoTitle": "תצוגת הדגמה",
   "settingsDemoDesc": "החליפי בין חוויה חינמית למנויית PRO כדי לראות איך המסכים משתנים.",
   "settingsDemoFree": "חינמי",
   "settingsDemoMilestone": "יום ציון דרך (יום 7)",
   "settingsDemoMilestoneDesc": "מציג את רגע ההמרה בבאנר הרצף",
-  "streakMilestoneTitle": "שבוע שלם של התמדה! 🎉",
-  "streakMilestoneSub": "זה הזמן המושלם לתעד את נקודת ההתחלה",
-  "streakPitchTitle": "רוצה לראות אם זה עובד?",
-  "streakPitchSub": "צלמי תמונת ׳לפני׳, ובעוד שבועיים תשווי",
-  "streakPitchCta": "נסי",
   "productSelV3Title": "אילו מוצרים יש לכם?",
   "productSelV3Subtitle": "הוסיפו את המוצרים שיש לכם. אנחנו נסדר אותם לפי שלבים ונבנה מהם שגרה.",
   "productSelV3SearchTab": "חיפוש",

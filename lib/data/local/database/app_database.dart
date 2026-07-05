@@ -61,6 +61,11 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         },
         onUpgrade: (m, from, to) async {
+          // skin_state was added in schema v2 — only a v1 database lacks it.
+          // (Guarding with `from < 3` bricked v2 upgraders: duplicate column.)
+          if (from < 2) {
+            await m.addColumn(skinLogEntries, skinLogEntries.skinState);
+          }
           if (from < 3) {
             // Recreate day_records in case an early dev database was missing
             // resolved_at_master_version (added before the first formal version).
@@ -74,16 +79,24 @@ class AppDatabase extends _$AppDatabase {
                 },
               ),
             );
-            // Add skin_state column to skin_log_entries (added in v2).
-            await m.addColumn(skinLogEntries, skinLogEntries.skinState);
           }
+          // user_custom_products: m.createTable creates the table with the
+          // CURRENT schema (all columns), so the later per-version addColumn
+          // steps must only run when the table pre-existed (from >= 4).
           if (from < 4) {
             await m.createTable(userCustomProducts);
-          }
-          if (from < 5) {
-            await customStatement(
-              'ALTER TABLE user_custom_products ADD COLUMN comment_json TEXT',
-            );
+          } else {
+            if (from < 5) {
+              await m.addColumn(
+                  userCustomProducts, userCustomProducts.commentJson);
+            }
+            if (from < 9) {
+              await m.addColumn(
+                  userCustomProducts, userCustomProducts.subCategoryId);
+            }
+            if (from < 10) {
+              await m.addColumn(userCustomProducts, userCustomProducts.brand);
+            }
           }
           if (from < 6) {
             await m.createTable(collectionItems);
@@ -93,15 +106,10 @@ class AppDatabase extends _$AppDatabase {
             // Existing rows get NULL = global override (existing behavior preserved).
             await m.addColumn(orderOverrides, orderOverrides.weekday);
           }
+          // category_overrides: same create-vs-alter split as above — a table
+          // created at v8-or-later upgrade time already has sub_category_id.
           if (from < 8) {
             await m.createTable(categoryOverrides);
-          }
-          if (from < 9) {
-            await m.addColumn(
-                userCustomProducts, userCustomProducts.subCategoryId);
-          }
-          if (from < 10) {
-            await m.addColumn(userCustomProducts, userCustomProducts.brand);
           }
           if (from < 11) {
             // Merge cat-cleanser-step1 and cat-cleanser-step2 into cat-cleanser.
@@ -122,17 +130,17 @@ class AppDatabase extends _$AppDatabase {
               "WHERE sub_category_id = 'sub-water-cleanser'",
             );
           }
-          if (from < 13) {
+          if (from >= 4 && from < 13) {
             await m.addColumn(userCustomProducts, userCustomProducts.ingredients);
           }
           if (from < 14) {
             await m.createTable(productUseTimestamps);
           }
-          if (from < 15) {
+          if (from >= 4 && from < 15) {
             await m.addColumn(
                 userCustomProducts, userCustomProducts.isDeprecated);
           }
-          if (from < 16) {
+          if (from >= 8 && from < 16) {
             await m.addColumn(
                 categoryOverrides, categoryOverrides.subCategoryId);
           }

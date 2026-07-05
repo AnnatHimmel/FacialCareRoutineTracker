@@ -12,12 +12,26 @@ class PhotoRepositoryWeb implements PhotoRepository {
   @override
   Future<void> savePhoto(String key, Uint8List bytes) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyPrefix + key, base64Encode(bytes));
+    // localStorage is small (iOS Safari ~5MB) and setString throws a
+    // QuotaExceededError DOMException when full. Convert it to the domain
+    // exception and leave no partial state behind (photo written but not
+    // indexed, or DB row pointing at nothing).
+    try {
+      await prefs.setString(_keyPrefix + key, base64Encode(bytes));
+    } catch (e) {
+      await prefs.remove(_keyPrefix + key); // best-effort rollback
+      throw PhotoStorageQuotaException(e);
+    }
 
     final keys = _loadKeys(prefs);
     if (!keys.contains(key)) {
       keys.add(key);
-      await prefs.setString(_indexKey, jsonEncode(keys));
+      try {
+        await prefs.setString(_indexKey, jsonEncode(keys));
+      } catch (e) {
+        await prefs.remove(_keyPrefix + key);
+        throw PhotoStorageQuotaException(e);
+      }
     }
   }
 

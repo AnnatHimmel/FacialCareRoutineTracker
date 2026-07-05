@@ -8,6 +8,8 @@ import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../domain/entities/skin_log_entry.dart';
+import '../../domain/repositories/photo_repository.dart'
+    show PhotoStorageQuotaException;
 import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/glow_card.dart';
@@ -114,16 +116,28 @@ class _SkinLogEntryScreenState extends ConsumerState<SkinLogEntryScreen> {
     );
     if (file == null || !mounted) return;
 
+    // Capture the repositories before crossing further async gaps: the user
+    // may navigate away while the photo saves. The save still completes, but
+    // ref must not be touched after this State is disposed.
+    final photoRepo = ref.read(photoRepositoryProvider);
+    final userRepo = ref.read(userDataRepositoryProvider);
+
     final bytes = await file.readAsBytes();
     final key =
         'skin_${widget.date}_${DateTime.now().millisecondsSinceEpoch}';
 
-    await ref.read(photoRepositoryProvider).savePhoto(key, bytes);
+    try {
+      await photoRepo.savePhoto(key, bytes);
+    } on PhotoStorageQuotaException {
+      // Storage full (web localStorage) — tell the user; write no DB row.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.photoStorageFullError)),
+      );
+      return;
+    }
 
-    final existingEntry = await ref
-        .read(userDataRepositoryProvider)
-        .watchSkinLog(widget.date)
-        .first;
+    final existingEntry = await userRepo.watchSkinLog(widget.date).first;
 
     final entry = existingEntry ??
         SkinLogEntry(
@@ -133,26 +147,30 @@ class _SkinLogEntryScreenState extends ConsumerState<SkinLogEntryScreen> {
           lastModified: DateTime.now(),
         );
 
-    await ref.read(userDataRepositoryProvider).upsertSkinLog(
-          entry.copyWith(
-            photoPaths: [...entry.photoPaths, key],
-            lastModified: DateTime.now(),
-          ),
-        );
+    await userRepo.upsertSkinLog(
+      entry.copyWith(
+        photoPaths: [...entry.photoPaths, key],
+        lastModified: DateTime.now(),
+      ),
+    );
 
+    if (!mounted) return;
     setState(() => _photoCache[key] = bytes);
   }
 
   Future<void> _deletePhoto(SkinLogEntry entry, String photoPath) async {
-    await ref.read(photoRepositoryProvider).deletePhoto(photoPath);
+    final photoRepo = ref.read(photoRepositoryProvider);
+    final userRepo = ref.read(userDataRepositoryProvider);
+    await photoRepo.deletePhoto(photoPath);
     final updated = List<String>.from(entry.photoPaths)
       ..remove(photoPath);
-    await ref.read(userDataRepositoryProvider).upsertSkinLog(
-          entry.copyWith(
-            photoPaths: updated,
-            lastModified: DateTime.now(),
-          ),
-        );
+    await userRepo.upsertSkinLog(
+      entry.copyWith(
+        photoPaths: updated,
+        lastModified: DateTime.now(),
+      ),
+    );
+    if (!mounted) return;
     setState(() => _photoCache.remove(photoPath));
   }
 

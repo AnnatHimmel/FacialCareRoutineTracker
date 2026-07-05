@@ -18,5 +18,12 @@ class UserCustomProductsDao extends DatabaseAccessor<AppDatabase>
   Future<void> deleteById(String id) =>
       (delete(userCustomProducts)..where((t) => t.id.equals(id))).go();
 
+  /// Soft-delete: a targeted UPDATE, not a read-modify-write of the whole row
+  /// (which loses concurrent field edits between the read and the write).
+  Future<void> markDeprecated(String id) =>
+      (update(userCustomProducts)..where((t) => t.id.equals(id))).write(
+        const UserCustomProductsCompanion(isDeprecated: Value(true)),
+      );
+
   Future<void> deleteAll() => delete(userCustomProducts).go();
 }

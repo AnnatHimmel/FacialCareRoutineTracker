@@ -173,7 +173,7 @@ to `assets/images/products/<url-basename>`, so every product must ship a matchin
 | **PhotoRepository** | Platform-abstracted photo storage: read, write, delete, list; used by export | Android: FilesDir adapter; Web: IndexedDB adapter |
 | **SettingsRepository** | Key-value store for app settings: last export date, last known master version, schema version, onboarding/locale/gender, demo flags, weekly skin-reminder dismiss date | SharedPreferences |
 | **RefreshableRepository** | Marker interface (`refresh()`) implemented by `RemoteCachedMasterContentRepositoryImpl`; lets the app trigger a background Supabase refresh without coupling to the concrete impl | none |
-| **PremiumScreen (S15)** | UI stub in v1.0 — no `PremiumRepository` interface exists yet; the license-activation screen is a placeholder hookpoint for UC-21 | none in v1.0 |
+| ~~PremiumScreen (S15)~~ | Removed with the Pro tier (2026-07); S15 remains a deferred PRD concept (UC-21) with no code in the app | — |
 | **RoutineService** | Single gateway for all routine data (selections, weekday schedules, order overrides) and product ordering; owns every routine device read/write; orchestrates RoutineResolver, WeekGlanceBuilder, IncompatibilityChecker, ConflictResolver, ProductSorter | UserDataRepository, RoutineResolver, WeekGlanceBuilder, IncompatibilityChecker, ConflictResolver |
 
 ### 2.3 Interface Contracts
@@ -192,14 +192,25 @@ computeStreak(asOf: DateTime) → StreakResult
 
 **IncompatibilityChecker**
 ```
-getConflictsForSelection(slot: Slot) → List<ConflictInfo>
+getConflictsForSelection(slot, {categoryOverrides, subCategoryOverrides}) → List<ConflictInfo>
   // daily↔daily conflicts (for S1)
-getConflictsForDay(date: DateTime) → List<ConflictInfo>
+getConflictsForDay(date, {categoryOverrides, subCategoryOverrides}) → List<ConflictInfo>
   // day-specific conflicts across both slots (for S4)
 getConflictsForSchedule(productId, slot, proposedWeekdays) → List<ConflictInfo>
   // for S2 scheduling warnings
 // ConflictInfo: {ruleId, productA, productB, scope, isMuted}
 ```
+- Matching is **override-aware**: the optional `categoryOverrides` / `subCategoryOverrides`
+  maps (productId → effective id, built by `categoryOverrideMaps` in
+  `category_helpers.dart`) make conflict detection agree with the category the
+  user sees after reassigning a product — same contract as
+  `ProductSorter.adminComparator`. Every caller threads them.
+- Emits **one ConflictInfo per unordered pair per rule** (canonical-pair dedupe,
+  scoped per slot-check so a withinSlot pair present in both slots still
+  reports once per slot). `productA` is the entityA-matching product.
+- `sameDayAcrossBoth` matches ANY same-day co-occurrence, including two
+  products within one slot (PRD §UC-4b: "either slot × either slot") — pinned
+  by test; do not "fix" it to cross-slot-only.
 
 **RoutineService**
 ```
@@ -262,7 +273,13 @@ toggleProductDone(date: LocalDate, slot: Slot, productId, isDone) → Future<voi
 watchOrderOverride(slot: Slot) → Stream<OrderOverride?>
 upsertOrderOverride(slot: Slot, orderedIds: List<String>) → Future<void>
 exportAllData() → Future<UserDataExport>
+  // stamps the LIVE appVersion + masterContentVersion via callbacks injected
+  // into UserDataRepositoryImpl (wired in root_providers from PackageInfo +
+  // the master manifest; a throwing source degrades to 'unknown').
 replaceAllData(export: UserDataExport) → Future<void>
+  // day records are bulk-upserted, then _recomputeAllProductUse() rebuilds the
+  // derived first/last-used timestamps in ONE table scan (never the per-record
+  // updateDayRecord path, which is O(records × products × table-scan)).
 ```
 
 ---
@@ -431,7 +448,7 @@ class MutedConflicts extends Table {
 // lib/data/local/database/tables/ for full DSL):
 //   CategoryOverrides      — per-product user category reassignment
 //   CollectionItems        — product lifecycle / "my collection" status (CollectionStatus)
-//   ProductUseTimestamps   — opened/expiry timestamps feeding the PAO (period-after-opening) meter
+//   ProductUseTimestamps   — derived first/last-used timestamps per product (rebuilt from day records)
 //   UserCustomProducts     — user-authored products (soft-deletable; map to MasterProduct via toMasterProduct())
 
 // AppSettings uses SharedPreferences (key-value):
@@ -647,11 +664,9 @@ All defined in `lib/shared/providers/root_providers.dart` unless noted.
 | `categoryOverridesProvider` | `StreamProvider<List<CategoryOverride>>` | Global — per-product category overrides |
 | `barcodeProductLookupServiceProvider` | `Provider<BarcodeProductLookupService>` | Global — barcode lookup (APIs + scrapers) |
 | `productClassifierProvider` | `FutureProvider<ProductClassifier>` | Global — built from raw bundled subcategory keywords |
-| `paoCalculatorProvider` | `Provider<PaoCalculator>` | Global |
 | `silentStartupProvider` / `conflictAutoFixProvider` | `FutureProvider<void>` / `FutureProvider<int>` | Global — cold-start reconcile + default-schedule seeding/healing |
 | `appLocaleProvider` / `localeSyncProvider` | `StateProvider<Locale>` / `FutureProvider<void>` | Global — Hebrew (f/m) / English locale selection |
 | `appVersionProvider` / `onboardingCompletedProvider` / `userNameProvider` | `FutureProvider<…>` | Global — settings-backed |
-| `isProDemoProvider` / `milestoneDemoProvider` | `StateProvider<bool>` | Global — in-memory demo toggles |
 
 ---
 
@@ -670,8 +685,7 @@ skincare_tracker/
 │   │   │   ├── app_typography.dart       # TextStyles (Quicksand + Plus Jakarta Sans)
 │   │   │   └── app_layout.dart           # Spacing / radius layout constants
 │   │   ├── config/
-│   │   │   ├── supabase_config.dart      # Supabase URL + anon key
-│   │   │   └── feature_flags.dart        # Build-time feature toggles
+│   │   │   └── supabase_config.dart      # Supabase URL + anon key
 │   │   ├── l10n/
 │   │   │   ├── hebrew_date_strings.dart  # Hebrew month/weekday strings
 │   │   │   └── generated/               # gen_l10n output (app_localizations*.dart)
@@ -704,7 +718,6 @@ skincare_tracker/
 │   │   │   ├── rule_scope.dart
 │   │   │   ├── day_completion_state.dart # complete | partial | missed | future
 │   │   │   ├── collection_status.dart
-│   │   │   └── pao_tone.dart
 │   │   ├── repositories/                 # Abstract interfaces
 │   │   │   ├── master_content_repository.dart
 │   │   │   ├── user_data_repository.dart
@@ -780,7 +793,7 @@ skincare_tracker/
 │   │   │   ├── skin_log_entry_screen.dart  # S8 — Skin Log Entry
 │   │   │   └── skin_journal_screen.dart    # S9 — Skin Journal
 │   │   ├── collection/
-│   │   │   ├── collection_screen.dart      # Product collection / lifecycle
+│   │   │   ├── collection_screen.dart      # Product collection (flat shelf list)
 │   │   │   └── product_detail_screen.dart
 │   │   └── settings/
 │   │       ├── settings_screen.dart        # S11 — Settings hub
@@ -804,7 +817,6 @@ skincare_tracker/
 │       │   ├── glow_app_bar.dart
 │       │   ├── glass_bottom_nav.dart
 │       │   ├── product_thumb.dart
-│       │   ├── pao_meter.dart
 │       │   ├── radiant_chips.dart
 │       │   ├── fixed_slot_chip.dart
 │       │   ├── skin_state_chip.dart

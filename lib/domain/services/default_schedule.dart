@@ -1,3 +1,5 @@
+import 'schedule_days.dart' show spreadN7;
+
 /// Default weekday placement for a capped (weekly-max) product (PRD §15.5).
 ///
 /// When a product is used a fixed number of times per week, we seed a sensible
@@ -21,13 +23,7 @@
 ///   * `spreadWeekdays(2)` → `[0, 3]`
 ///   * `spreadWeekdays(3)` → `[0, 2, 4]`
 ///   * `spreadWeekdays(4)` → `[0, 1, 3, 5]`
-List<int> spreadWeekdays(int n) {
-  if (n <= 0) return const [];
-  if (n >= 7) return const [0, 1, 2, 3, 4, 5, 6];
-
-  final days = <int>[];
-  for (var i = 0; i < n; i++) {
-    days.add((i * 7) ~/ n);
-  }
-  return days;
-}
+///
+/// Delegates to the canonical [spreadN7] in schedule_days.dart — the single
+/// home of the even-spread rule.
+List<int> spreadWeekdays(int n) => spreadN7(n).toList()..sort();

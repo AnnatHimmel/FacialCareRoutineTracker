@@ -75,6 +75,7 @@ class WeekGlanceBuilder {
     OrderOverride? morningOrderOverride,
     OrderOverride? eveningOrderOverride,
     Map<String, String>? categoryOverrides,
+    Map<String, String>? subCategoryOverrides,
   }) {
     // Selected, non-deprecated, admin-ordered products, then dropping any with
     // zero scheduled days in the slot — a product that runs on no day is not
@@ -142,6 +143,8 @@ class WeekGlanceBuilder {
         rules: rules,
         categories: categories,
         mutedRuleIds: mutedRuleIds,
+        categoryOverrides: categoryOverrides,
+        subCategoryOverrides: subCategoryOverrides,
       );
 
       for (final conflict in conflicts) {

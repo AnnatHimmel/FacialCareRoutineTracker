@@ -57,6 +57,11 @@ class _DailyHomeScreenState extends ConsumerState<DailyHomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       _checkForDayChange();
+      // Background master-content refresh: after an offline cold start the
+      // repository pins the bundled/cached content in memory for the whole
+      // session; resume is the natural retry point once connectivity is back.
+      // Deduplicated + silent-on-failure inside the repository.
+      ref.read(masterContentRefreshProvider)();
     }
   }
 

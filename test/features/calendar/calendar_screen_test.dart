@@ -132,12 +132,54 @@ void main() {
       expect(find.text(expectedLabel), findsOneWidget);
     });
 
+    testWidgets(
+        'month-nav chevrons are explicit (no auto-mirroring): in RTL prev '
+        'points right, next points left, both with textDirection ltr',
+        (tester) async {
+      _useTallSurface(tester);
+      await tester.pumpWidget(_wrap());
+      await tester.pumpAndSettle();
+
+      final icons = tester
+          .widgetList<Icon>(find.descendant(
+            of: find.byType(IconButton),
+            matching: find.byType(Icon),
+          ))
+          .where((i) =>
+              i.icon == Icons.chevron_left || i.icon == Icons.chevron_right)
+          .toList();
+
+      expect(icons, hasLength(2),
+          reason: 'exactly the two month-nav chevrons');
+      for (final icon in icons) {
+        expect(icon.textDirection, TextDirection.ltr,
+            reason: 'project chevron rule: every chevron must set '
+                'textDirection ltr to suppress RTL auto-mirroring');
+      }
+      // RTL: previous = chevron_right (points toward reading start).
+      expect(icons.map((i) => i.icon).toSet(),
+          {Icons.chevron_left, Icons.chevron_right});
+      // The prev button (first Row child = right edge in RTL) must be the
+      // right-pointing one; find it via its onPressed being always enabled.
+      final buttons = tester
+          .widgetList<IconButton>(find.byType(IconButton))
+          .where((b) {
+        final i = b.icon;
+        return i is Icon &&
+            (i.icon == Icons.chevron_left || i.icon == Icons.chevron_right);
+      }).toList();
+      final prevButton = buttons.first;
+      expect((prevButton.icon as Icon).icon, Icons.chevron_right,
+          reason: 'in RTL the previous-month chevron points right');
+    });
+
     testWidgets('previous month button changes month label', (tester) async {
       _useTallSurface(tester);
       await tester.pumpWidget(_wrap());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.chevron_left));
+      // RTL: the previous-month chevron points right (explicit, not mirrored).
+      await tester.tap(find.byIcon(Icons.chevron_right));
       await tester.pumpAndSettle();
 
       final prevMonth = DateTime(DateTime.now().year, DateTime.now().month - 1);
@@ -154,8 +196,9 @@ void main() {
       await tester.pumpWidget(_wrap());
       await tester.pumpAndSettle();
 
-      // Go to a past month so we can tap any day without future-date restriction
-      await tester.tap(find.byIcon(Icons.chevron_left));
+      // Go to a past month so we can tap any day without future-date
+      // restriction (RTL: previous-month chevron points right).
+      await tester.tap(find.byIcon(Icons.chevron_right));
       await tester.pumpAndSettle();
 
       // Tap day '1' — the screen expands an inline detail section (not navigation)

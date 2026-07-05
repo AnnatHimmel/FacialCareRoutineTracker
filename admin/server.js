@@ -6,21 +6,51 @@ const { scrapeUrl } = require('./scrapers/index');
 
 const app = express();
 const PORT = 3001;
+// Loopback only — this server can overwrite the bundled app assets, so it
+// must never be reachable from the network.
+const HOST = '127.0.0.1';
 const MASTER_PRODUCTS_PATH = path.join(__dirname, '..', 'assets', 'data', 'master_products.json');
 const INCOMPATIBILITY_RULES_PATH = path.join(__dirname, '..', 'assets', 'data', 'incompatibility_rules.json');
 
-app.use(cors());
+// Same-origin only: the portal UI is served by this server itself. A wildcard
+// here would let any page in the admin's browser rewrite master data.
+app.use(cors({
+  origin: [`http://localhost:${PORT}`, `http://${HOST}:${PORT}`],
+}));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/assets', express.static(path.join(__dirname, '..', 'assets')));
 
-app.post('/api/scrape', async (req, res) => {
-  const { urls } = req.body;
-  if (!Array.isArray(urls)) {
-    return res.status(400).json({ error: 'urls must be an array' });
+// Returns an error string, or null when the payload may be written to disk.
+function validateMasterPayload(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return 'payload must be a JSON object';
   }
-  const results = await Promise.all(urls.map(scrapeUrl));
-  res.json({ results });
+  if (!Array.isArray(body.categories)) return 'categories must be an array';
+  if (!Array.isArray(body.products)) return 'products must be an array';
+  return null;
+}
+
+function validateRulesPayload(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return 'payload must be a JSON object';
+  }
+  if (!Array.isArray(body.rules)) return 'rules must be an array';
+  return null;
+}
+
+app.post('/api/scrape', async (req, res, next) => {
+  try {
+    const { urls } = req.body;
+    if (!Array.isArray(urls)) {
+      return res.status(400).json({ error: 'urls must be an array' });
+    }
+    const results = await Promise.all(urls.map(scrapeUrl));
+    res.json({ results });
+  } catch (err) {
+    // Express 4 does not forward rejected async handlers on its own.
+    next(err);
+  }
 });
 
 app.get('/api/master-products', (req, res) => {
@@ -56,6 +86,10 @@ function formatMasterProducts(data) {
 }
 
 app.post('/api/export', (req, res) => {
+  const invalid = validateMasterPayload(req.body);
+  if (invalid) {
+    return res.status(400).json({ error: invalid });
+  }
   try {
     fs.writeFileSync(MASTER_PRODUCTS_PATH, formatMasterProducts(req.body), 'utf8');
     res.json({ ok: true });
@@ -74,6 +108,10 @@ app.get('/api/incompatibility-rules', (req, res) => {
 });
 
 app.post('/api/export-rules', (req, res) => {
+  const invalid = validateRulesPayload(req.body);
+  if (invalid) {
+    return res.status(400).json({ error: invalid });
+  }
   try {
     fs.writeFileSync(INCOMPATIBILITY_RULES_PATH, JSON.stringify(req.body, null, 2), 'utf8');
     res.json({ ok: true });
@@ -82,6 +120,18 @@ app.post('/api/export-rules', (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Admin portal running at http://localhost:${PORT}`);
-});
+// Listen only when run directly (`node server.js`); tests require() the app.
+if (require.main === module) {
+  app.listen(PORT, HOST, () => {
+    console.log(`Admin portal running at http://${HOST}:${PORT}`);
+  });
+}
+
+module.exports = {
+  app,
+  HOST,
+  PORT,
+  validateMasterPayload,
+  validateRulesPayload,
+  formatMasterProducts,
+};

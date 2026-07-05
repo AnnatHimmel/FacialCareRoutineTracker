@@ -234,7 +234,9 @@ async function fetchCards(urls) {
     const { results } = await res.json();
     const grid = document.getElementById('cards-grid');
     results.forEach((p, i) => {
-      p.id = `prod-${Date.now()}-${i}`;
+      // Random suffix: two fetches within the same millisecond would
+      // otherwise collide on index-0 IDs (same pattern as blank cards).
+      p.id = `prod-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`;
       grid.appendChild(renderCard(p));
     });
     updateCategoryDropdowns();

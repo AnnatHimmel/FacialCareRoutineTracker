@@ -55,25 +55,32 @@ class ReconciliationService {
       );
     }
 
-    // Version early-out: if the content version hasn't changed we can skip the
-    // expensive user-data load, but still surface deprecated-selected products
-    // on the rare chance a product was deprecated in a same-version bundle update.
+    // Version early-out: if the content version hasn't changed we skip the
+    // new-products ID diff, but still surface deprecated-selected products on
+    // the rare chance a product was deprecated in a same-version bundle update
+    // (e.g. an admin flips isDeprecated in Supabase without bumping the
+    // version) — those must reach the S14 Update Review screen regardless.
     final lastKnown = await _settings.getLastKnownMasterVersion();
-    if (lastKnown != null && lastKnown == currentVersion) {
-      return ReconciliationResult(
-        isUpdateDetected: false,
-        newProducts: [],
-        newlyDeprecatedSelected: [],
-        currentContentVersion: currentVersion,
-        currentMasterProductIds: currentIds,
-      );
-    }
+    final sameVersion = lastKnown != null && lastKnown == currentVersion;
 
     final exportData = await _userRepo.exportAllData();
     final selectedIds = exportData.selections
         .where((s) => s.isSelected)
         .map((s) => s.productId)
         .toSet();
+
+    if (sameVersion) {
+      final deprecatedSelected = masterContent.products
+          .where((p) => p.isDeprecated && selectedIds.contains(p.id))
+          .toList();
+      return ReconciliationResult(
+        isUpdateDetected: deprecatedSelected.isNotEmpty,
+        newProducts: [],
+        newlyDeprecatedSelected: deprecatedSelected,
+        currentContentVersion: currentVersion,
+        currentMasterProductIds: currentIds,
+      );
+    }
 
     // Products whose IDs are NOT in the last-known snapshot, not deprecated, not selected.
     final newProducts = masterContent.products

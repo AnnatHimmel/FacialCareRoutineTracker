@@ -10,6 +10,7 @@ import '../enums/rule_scope.dart';
 import '../enums/slot.dart';
 import '../repositories/master_content_repository.dart';
 import '../repositories/user_data_repository.dart';
+import 'category_helpers.dart';
 import 'conflict_resolver.dart';
 import 'day_boundary_service.dart';
 import 'incompatibility_checker.dart';
@@ -219,7 +220,9 @@ class RoutineService {
     required Slot slot,
     required int weekday,
   }) async {
-    final orderOverride = await _repo.watchOrderOverride(slot).first;
+    // Per-day override wins over the global one — same resolution as
+    // dailyRoutineProvider, so every surface shows the same order.
+    final orderOverride = await _repo.getEffectiveOrderOverride(slot, weekday);
     return _resolveForWeekday(
       master: master,
       slot: slot,
@@ -369,6 +372,8 @@ class RoutineService {
     required List<MasterProduct> otherSlotProducts,
     required List<WeekdaySchedule> schedules,
     required Set<String> mutedRuleIds,
+    Map<String, String>? categoryOverrides,
+    Map<String, String>? subCategoryOverrides,
   }) {
     final otherSlot = slot == Slot.morning ? Slot.evening : Slot.morning;
 
@@ -389,6 +394,8 @@ class RoutineService {
       rules: master.rules,
       categories: master.categories,
       mutedRuleIds: mutedRuleIds,
+      categoryOverrides: categoryOverrides,
+      subCategoryOverrides: subCategoryOverrides,
     );
     final conflicts = rawConflicts.where((c) => !c.isMuted).toList();
 
@@ -445,6 +452,8 @@ class RoutineService {
     final schedules = await _repo.watchAllSchedules().first;
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
+    final overrideMaps =
+        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
 
     // Build selected non-deprecated products for each slot
     Set<String> selectedIds(List<ProductSelection> sels) =>
@@ -477,6 +486,8 @@ class RoutineService {
       otherSlotProducts: otherSlotProds,
       schedules: schedules,
       mutedRuleIds: mutedRuleIds,
+      categoryOverrides: overrideMaps.categoryIds,
+      subCategoryOverrides: overrideMaps.subCategoryIds,
     );
   }
 
@@ -491,11 +502,13 @@ class RoutineService {
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
     // Fetch category overrides so Week Glance sorts identically to Daily Home.
-    final catOverrideList = await _repo.watchCategoryOverrides().first;
-    final catOverrides = catOverrideList.isEmpty
-        ? null
-        : {for (final o in catOverrideList) o.productId: o.categoryId};
+    final overrideMaps =
+        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
 
+    // Deliberate: the week matrix shows ONE row order per slot for the whole
+    // week, so only the global override applies here. Per-day overrides are
+    // honored by the per-day surfaces (orderForDay / dailyRoutineProvider);
+    // they cannot be represented in a single product×day matrix.
     final morningOrderOverride = await _repo.watchOrderOverride(Slot.morning).first;
     final eveningOrderOverride = await _repo.watchOrderOverride(Slot.evening).first;
 
@@ -509,7 +522,8 @@ class RoutineService {
       eveningSelections: eveningSelections,
       schedules: schedules,
       mutedRuleIds: mutedRuleIds,
-      categoryOverrides: catOverrides,
+      categoryOverrides: overrideMaps.categoryIds,
+      subCategoryOverrides: overrideMaps.subCategoryIds,
       morningOrderOverride: morningOrderOverride,
       eveningOrderOverride: eveningOrderOverride,
     );
@@ -778,6 +792,8 @@ class RoutineService {
     var schedules = await _repo.watchAllSchedules().first;
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
+    final overrideMaps =
+        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
 
     final mergedProducts = await allProducts(master);
 
@@ -830,6 +846,8 @@ class RoutineService {
       rules: master.rules,
       categories: master.categories,
       mutedRuleIds: mutedRuleIds,
+      categoryOverrides: overrideMaps.categoryIds,
+      subCategoryOverrides: overrideMaps.subCategoryIds,
     );
 
     // Deduplicate — process each unique unordered pair only once
@@ -1047,6 +1065,8 @@ class RoutineService {
     final schedules = await _repo.watchAllSchedules().first;
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
+    final overrideMaps =
+        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
 
     List<MasterProduct> slotProducts(Slot s, Set<String> ids) =>
         mergedProducts
@@ -1062,6 +1082,8 @@ class RoutineService {
       rules: master.rules,
       categories: master.categories,
       mutedRuleIds: mutedRuleIds,
+      categoryOverrides: overrideMaps.categoryIds,
+      subCategoryOverrides: overrideMaps.subCategoryIds,
     );
 
     // Advisories = pairs that STILL co-occur on a weekday after the fix. The

@@ -12,6 +12,7 @@ import '../../domain/entities/product_selection.dart';
 import '../../domain/entities/sub_category.dart';
 import '../../domain/entities/weekday_schedule.dart';
 import '../../domain/enums/slot.dart';
+import '../../domain/services/category_helpers.dart';
 import '../../domain/services/conflict_resolver.dart';
 import '../../domain/services/routine_service.dart';
 import '../../domain/services/default_schedule.dart';
@@ -284,6 +285,8 @@ class _ProductSelectionScreenState
     var schedules = ref.read(allSchedulesProvider).valueOrNull ?? const [];
     final mutedConflicts = ref.read(mutedConflictsProvider).valueOrNull ?? [];
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
+    final overrideMaps = categoryOverrideMaps(
+        ref.read(categoryOverridesProvider).valueOrNull ?? const []);
 
     final checker = IncompatibilityChecker();
     final conflicts = checker.getConflictsForDay(
@@ -292,6 +295,8 @@ class _ProductSelectionScreenState
       rules: master.rules,
       categories: master.categories,
       mutedRuleIds: mutedRuleIds,
+      categoryOverrides: overrideMaps.categoryIds,
+      subCategoryOverrides: overrideMaps.subCategoryIds,
     );
 
     final seen = <String>{};

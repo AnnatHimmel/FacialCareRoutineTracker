@@ -499,7 +499,7 @@ class _AddCustomProductSheetState
     Widget imageWidget;
     if (imageAsset == null || imageAsset.isEmpty) {
       imageWidget = const Center(
-        child: Icon(Icons.spa_rounded, size: 60, color: Color(0xffe58b73)),
+        child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon),
       );
     } else if (imageAsset.startsWith('user_photo:')) {
       final key = imageAsset.substring('user_photo:'.length);
@@ -508,10 +508,10 @@ class _AddCustomProductSheetState
         data: (bytes) => bytes != null
             ? Image.memory(bytes, fit: BoxFit.contain, width: double.infinity)
             : const Center(
-                child: Icon(Icons.spa_rounded, size: 60, color: Color(0xffe58b73))),
+                child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon)),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => const Center(
-            child: Icon(Icons.spa_rounded, size: 60, color: Color(0xffe58b73))),
+            child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon)),
       );
     } else if (imageAsset.startsWith('https://') ||
         imageAsset.startsWith('http://')) {
@@ -520,7 +520,7 @@ class _AddCustomProductSheetState
         fit: BoxFit.contain,
         width: double.infinity,
         errorWidget: (_, _, _) => const Center(
-            child: Icon(Icons.spa_rounded, size: 60, color: Color(0xffe58b73))),
+            child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon)),
       );
     } else {
       imageWidget = Image.asset(
@@ -528,13 +528,13 @@ class _AddCustomProductSheetState
         fit: BoxFit.contain,
         width: double.infinity,
         errorBuilder: (_, _, _) => const Center(
-            child: Icon(Icons.spa_rounded, size: 60, color: Color(0xffe58b73))),
+            child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon)),
       );
     }
     return Container(
       height: 160,
       decoration: BoxDecoration(
-        color: const Color(0xfff3d8c2),
+        color: AppColors.productHeroGradientStart,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.outlineVariant, width: 1.5),
       ),

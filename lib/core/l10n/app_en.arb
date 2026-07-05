@@ -46,6 +46,28 @@
   "chooseArchive": "From backup",
   "chooseDevice": "From device",
   "webStorageWarning": "Photos are stored in limited space. Backup recommended.",
+  "photoStorageFullError": "Not enough storage to save the photo. Back up and remove old photos to free space.",
+  "detailRoutineLabel": "Routine",
+  "detailFrequencyLabel": "Frequency",
+  "scheduleProductsOnDay": "Products on {day} ({count})",
+  "@scheduleProductsOnDay": {
+    "placeholders": {
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleNotUsedOnDay": "Not used in the {slot} on {day} ({count})",
+  "@scheduleNotUsedOnDay": {
+    "placeholders": {
+      "slot": {},
+      "day": {},
+      "count": {}
+    }
+  },
+  "scheduleViewByDays": "By day",
+  "scheduleViewByProducts": "By product",
+  "slotMorningInline": "morning",
+  "slotEveningInline": "evening",
   "genericError": "Error: {error}",
   "@genericError": {
     "placeholders": {
@@ -415,11 +437,6 @@
   "mergeAllResolved": "All conflicts resolved",
   "mergeClickFinish": "Press \"Finish\" to apply the merge",
   "mergeSuccess": "Merge completed successfully",
-  "premiumTitle": "Cloud Backup, Coming Soon",
-  "premiumDescWeb": "Enter an activation key to enable automatic backup and restore across devices",
-  "premiumDescAndroid": "This feature is available in the web version only",
-  "premiumKeyLabel": "Activation key",
-  "premiumActivate": "Activate",
   "skinLogNotesHint": "Notes about your skin today...",
   "skinLogAddPhotoLabel": "Add a photo",
   "skinLogTakePhoto": "Take a photo",
@@ -619,30 +636,8 @@
   "collectionOnShelf": "On shelf",
   "collectionInRoutines": "In routines",
   "collectionToCheck": "To check",
-  "collectionProBanner": "Try PRO to track shelf life",
   "collectionSortByCategory": "By category",
   "collectionCountSuffix": "products",
-  "lifecycleTitle": "Lifecycle",
-  "lifecycleOpenedDate": "Opened on",
-  "lifecycleNotOpened": "Not opened yet",
-  "lifecycleSetOpenedDate": "Set opened date",
-  "lifecyclePao": "PAO {months} months",
-  "@lifecyclePao": {
-    "placeholders": {
-      "months": {}
-    }
-  },
-  "lifecycleMonthsLeft": "{months} months left",
-  "@lifecycleMonthsLeft": {
-    "placeholders": {
-      "months": {}
-    }
-  },
-  "lifecycleExpired": "Expired",
-  "lifecycleNotify": "Expiry reminder",
-  "lifecycleInUse": "In use",
-  "lifecycleFinished": "Finished it",
-  "lifecycleDiscarded": "Discarded",
   "detailIngredients": "Key ingredients",
   "collectionTabInUse": "In use",
   "collectionTabSealed": "Sealed",
@@ -660,29 +655,13 @@
   "collectionArchiveBadge": "Archived",
   "collectionSealedEmpty": "No sealed products",
   "collectionArchiveEmpty": "Archive is empty",
-  "homeAttentionCount": "{count} products to finish soon",
-  "@homeAttentionCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "homeAttentionNone": "You may have a few things on your shelf worth checking on",
   "settingsAccountFree": "Free account",
   "settingsAccountPro": "Glow PRO subscriber",
-  "settingsProTitle": "Upgrade to Glow PRO",
-  "settingsProSubtitle": "Progress tracking, shelf management, expiry & PAO",
   "settingsDemoTitle": "Demo mode",
   "settingsDemoDesc": "Switch between the free and Glow PRO experience to see how the screens change.",
   "settingsDemoFree": "Free",
   "settingsDemoMilestone": "Milestone day (day 7)",
   "settingsDemoMilestoneDesc": "Shows the conversion moment in the streak banner",
-  "streakMilestoneTitle": "A full week of consistency! 🎉",
-  "streakMilestoneSub": "The perfect time to capture your starting point",
-  "streakPitchTitle": "Want to see if it works?",
-  "streakPitchSub": "Take a 'before' photo, compare in two weeks",
-  "streakPitchCta": "Try",
   "productSelV3Title": "Which products do you have?",
   "productSelV3Subtitle": "Add the products you have. We'll sort them into steps and build your routine.",
   "productSelV3SearchTab": "Search",

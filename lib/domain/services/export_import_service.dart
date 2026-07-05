@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
+import '../entities/category_override.dart';
 import '../entities/collection_item.dart';
 import '../entities/day_record.dart';
 import '../entities/muted_conflict.dart';
@@ -112,11 +113,16 @@ class MergeSession {
       }
     }
 
+    // Muted conflicts use the same guarded pattern as every other entity:
+    // archive adds mutes the device doesn't have, but never overwrites (and in
+    // particular never un-mutes) a local record. UC-17.
     final Map<String, MutedConflict> mergedMuted = {
       for (final m in currentData.mutedConflicts) m.id: m,
     };
     for (final m in archiveData.mutedConflicts) {
-      mergedMuted[m.id] = m;
+      if (_resolutions[m.id] == true || !mergedMuted.containsKey(m.id)) {
+        mergedMuted[m.id] = m;
+      }
     }
 
     final Map<String, CollectionItem> mergedCollectionItems = {
@@ -126,6 +132,16 @@ class MergeSession {
       if (_resolutions[c.id] == true ||
           !mergedCollectionItems.containsKey(c.id)) {
         mergedCollectionItems[c.id] = c;
+      }
+    }
+
+    final Map<String, CategoryOverride> mergedCategoryOverrides = {
+      for (final o in currentData.categoryOverrides) o.id: o,
+    };
+    for (final o in archiveData.categoryOverrides) {
+      if (_resolutions[o.id] == true ||
+          !mergedCategoryOverrides.containsKey(o.id)) {
+        mergedCategoryOverrides[o.id] = o;
       }
     }
 
@@ -141,6 +157,7 @@ class MergeSession {
       skinLogs: mergedSkinLogs.values.toList(),
       mutedConflicts: mergedMuted.values.toList(),
       collectionItems: mergedCollectionItems.values.toList(),
+      categoryOverrides: mergedCategoryOverrides.values.toList(),
     );
 
     await _userRepo.replaceAllData(merged);
@@ -166,7 +183,7 @@ class ExportImportService {
     final manifest = jsonEncode({
       'exportVersion': '1',
       'exportDate': DateTime.now().toIso8601String(),
-      'appVersion': '1.0.0',
+      'appVersion': export.appVersion,
       'contentVersion': export.masterContentVersion,
     });
     final manifestBytes = utf8.encode(manifest);
