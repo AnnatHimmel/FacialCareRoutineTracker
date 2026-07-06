@@ -13,7 +13,7 @@ description: Systematic bug fixing and code modification with design-first appro
 ## Phase 0: DESIGN REFERENCE
 
 The design truth for this project (do NOT create a separate SRS):
-- `docs/skincare-tracker-prd.md` — authoritative requirements (UC-1…UC-21; PRD governs on conflict)
+- `doc/skincare-tracker-prd.md` — authoritative requirements (UC-1…UC-21; PRD governs on conflict)
 - `doc/ARCHITECTURE.md` — components, contracts, single-source-of-truth rules
 - `doc/FUNCTIONALITY.md` — features, inputs/outputs, edge cases
 - `doc/DECISIONS.md` — prior decisions constraining the fix

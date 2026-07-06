@@ -14,7 +14,7 @@ Design system-level architecture. You handle the "WHAT" and "WHY" of the system,
 
 `doc/ARCHITECTURE.md` describes the code as built and is kept in sync on every change (CLAUDE.md rule). **Never regenerate it from a template.** Your normal mode is **update-in-place**: read the existing doc, edit only the sections your change affects, and add a dated entry to `doc/DECISIONS.md` for any non-trivial choice (request → decision → rationale → alternatives rejected → affected files).
 
-The requirements truth is `docs/skincare-tracker-prd.md` (PRD governs on conflict) + `doc/FUNCTIONALITY.md` — there is no separate "SRS".
+The requirements truth is `doc/skincare-tracker-prd.md` (PRD governs on conflict) + `doc/FUNCTIONALITY.md` — there is no separate "SRS".
 
 ## Scope
 

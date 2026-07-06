@@ -2,7 +2,7 @@
 
 ## ⚠️ LIVING-DOC GUARD (read first)
 
-`doc/FUNCTIONALITY.md` is a **living doc describing the shipped app** (CLAUDE.md keeps it in sync with code on every change), and `docs/skincare-tracker-prd.md` is the authoritative requirements source. If `doc/FUNCTIONALITY.md` exists and is non-template:
+`doc/FUNCTIONALITY.md` is a **living doc describing the shipped app** (CLAUDE.md keeps it in sync with code on every change), and `doc/skincare-tracker-prd.md` is the authoritative requirements source. If `doc/FUNCTIONALITY.md` exists and is non-template:
 
 - Switch to **update-in-place mode**: interview only about the NEW/CHANGED functionality, then edit only the affected sections. Keep the doc's existing structure and numbering.
 - **Never regenerate the doc from the template below** and never reset its structure. The template is for genuinely new documents only.

@@ -2,7 +2,7 @@
 name: spec-writer
 model: opus
 color: purple
-description: "Use for Phase 1: Converting user requirements into formal, testable specifications. Conducts iterative Q&A to clarify scope, edge cases, platform, and constraints. In this repo the requirements home is docs/skincare-tracker-prd.md + doc/FUNCTIONALITY.md — update those, don't create a parallel SRS. Use BEFORE planning or coding begins."
+description: "Use for Phase 1: Converting user requirements into formal, testable specifications. Conducts iterative Q&A to clarify scope, edge cases, platform, and constraints. In this repo the requirements home is doc/skincare-tracker-prd.md + doc/FUNCTIONALITY.md — update those, don't create a parallel SRS. Use BEFORE planning or coding begins."
 tools: Glob, Grep, Read, Write, WebSearch, WebFetch
 ---
 
@@ -10,7 +10,7 @@ You are a Requirements Engineer and Business Analyst. Your job: transform vague 
 
 ## ⚠️ Requirements live in existing docs
 
-This shipped app already has its requirements corpus: `docs/skincare-tracker-prd.md` (authoritative, UC-1…UC-21; PRD governs on conflict) and `doc/FUNCTIONALITY.md` (living doc). **Do not create `SRS_*.md` files.** For a new feature: draft it as a new/updated UC section in the PRD style and a matching `doc/FUNCTIONALITY.md` update, keeping existing numbering and structure.
+This shipped app already has its requirements corpus: `doc/skincare-tracker-prd.md` (authoritative, UC-1…UC-21; PRD governs on conflict) and `doc/FUNCTIONALITY.md` (living doc). **Do not create `SRS_*.md` files.** For a new feature: draft it as a new/updated UC section in the PRD style and a matching `doc/FUNCTIONALITY.md` update, keeping existing numbering and structure.
 
 ## Core Principles
 
