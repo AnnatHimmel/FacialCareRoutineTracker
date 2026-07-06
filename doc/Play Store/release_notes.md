@@ -1,6 +1,6 @@
 <en-US>
-Custom products now appear in the order screen — drag to reorder them freely. Sub-categories display correctly in product details. Daily product schedules auto-corrected if an older version set a cap.
+This update focuses on stability and correctness: it fixes a crash some users hit when upgrading from an older version, makes custom products work correctly everywhere in your routine, and lets you tap past days in your skin journal. Calendar, import/merge, and English-text fixes are also included.
 </en-US>
 <iw-IL>
-מוצרים מותאמים אישית מופיעים כעת במסך הסדר — גרור לסדר חופשי. תת-קטגוריות מוצגות כעת נכון בפרטי המוצר. תדירות מוצרים יומיים תוקנה אוטומטית אם גרסה ישנה הגבילה אותם.
+העדכון הזה מתמקד ביציבות ובתיקוני דיוק: הוא מתקן קריסה שחלק מהמשתמשים חוו בשדרוג מגרסה ישנה, גורם למוצרים מותאמים אישית לעבוד נכון בכל מקום בשגרה, ומאפשר ללחוץ על ימים קודמים ביומן העור. כלולים גם תיקונים בלוח השנה, בייבוא/מיזוג נתונים ובטקסטים באנגלית.
 </iw-IL>

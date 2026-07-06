@@ -466,19 +466,18 @@
       ]
     },
     {
-      "id": "sub-pdrn",
+      "id": "sub-niacinamide",
       "name": {
-        "he": "PDRN",
-        "en": "PDRN"
+        "he": "ניאצינמיד",
+        "en": "Niacinamide"
       },
       "categoryId": "cat-serum",
       "order": 13,
       "keywords": [
-        "pdrn",
-        "polynucleotide",
-        "polynucleotides",
-        "salmon dna",
-        "פולינוקלאוטיד"
+        "ניאצינמיד",
+        "niacinamide",
+        "vitamin b3",
+        "nicotinamide"
       ]
     },
     {
@@ -499,18 +498,19 @@
       ]
     },
     {
-      "id": "sub-niacinamide",
+      "id": "sub-pdrn",
       "name": {
-        "he": "ניאצינמיד",
-        "en": "Niacinamide"
+        "he": "PDRN",
+        "en": "PDRN"
       },
       "categoryId": "cat-serum",
       "order": 15,
       "keywords": [
-        "ניאצינמיד",
-        "niacinamide",
-        "vitamin b3",
-        "nicotinamide"
+        "pdrn",
+        "polynucleotide",
+        "polynucleotides",
+        "salmon dna",
+        "פולינוקלאוטיד"
       ]
     },
     {

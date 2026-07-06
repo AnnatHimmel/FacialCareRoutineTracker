@@ -27,7 +27,11 @@
       "mcp__supabase__execute_sql",
       "Bash(git stash *)",
       "Bash(git rm *)",
-      "Skill(code-review)"
+      "Skill(code-review)",
+      "mcp__supabase__list_migrations",
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__get_publishable_keys",
+      "mcp__supabase__get_project_url"
     ],
     "additionalDirectories": [
       "C:\\Workspace\\FacialCareRoutineTracker\\.claude\\skills\\Debug"

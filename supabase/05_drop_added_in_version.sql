@@ -3,16 +3,19 @@
 -- Removes the `added_in_version` column from master_products
 -- and drops it from the get_master_content() RPC response.
 --
--- DEFERRED — run in the Supabase SQL editor at the next app
--- release, AFTER the new app build that no longer requires
--- addedInVersion is live. Running it earlier will soft-degrade
--- existing installed clients to bundled content.
+-- APPLIED to the live project (ddrxzzeplokmkzizailn) during the
+-- 2026-07 release prep. NOTE: this file originally predated the
+-- "add_subcategories_and_product_subcategory" / "add_subcategories_to_
+-- get_master_content" migrations and would have regressed the RPC by
+-- dropping the 'subcategories' key and 'subCategoryId' field if run
+-- as written. The version below is corrected to preserve them — it
+-- reflects what was actually applied.
 --
 -- Safe to re-run (idempotent: CREATE OR REPLACE FUNCTION,
 -- DROP COLUMN IF EXISTS).
 -- ============================================================
 
--- 1) RPC — same as 04_add_barcodes.sql, with 'addedInVersion' removed ────────
+-- 1) RPC — current live function, with 'addedInVersion' removed ────────────
 CREATE OR REPLACE FUNCTION get_master_content()
 RETURNS JSON
 LANGUAGE SQL
@@ -31,6 +34,15 @@ AS $$
       ) ORDER BY c.sort_order), '[]'::json)
       FROM categories c WHERE c.is_active = TRUE
     ),
+    'subcategories', (
+      SELECT COALESCE(json_agg(json_build_object(
+        'id',         s.id,
+        'name',       json_build_object('he', s.name_he, 'en', s.name_en),
+        'categoryId', s.category_id,
+        'order',      s.sort_order
+      ) ORDER BY s.category_id, s.sort_order), '[]'::json)
+      FROM subcategories s WHERE s.is_active = TRUE
+    ),
     'products', (
       SELECT COALESCE(json_agg(json_build_object(
         'id',             p.id,
@@ -39,6 +51,7 @@ AS $$
         'imageAsset',     p.image_url,
         'comment',        json_build_object('he', p.comment_he, 'en', p.comment_en),
         'categoryId',     p.category_id,
+        'subCategoryId',  p.sub_category_id,
         'isDeprecated',   p.is_deprecated,
         'ingredients',    COALESCE(p.ingredients, '[]'::jsonb),
         'barcodes',       COALESCE(p.barcodes, '[]'::jsonb),

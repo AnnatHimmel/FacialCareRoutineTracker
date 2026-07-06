@@ -4,50 +4,54 @@ This document tracks what needs to be done in the Play Console for each release 
 
 ---
 
-## Next release: Sub-category display fix, custom products in order screen & bug fixes
+## Next release: Stability audit — crash-safe upgrades, correctness fixes, no new features
 
-**Version:** `1.5.0+9` (from `1.4.0+8`). Minor bump — custom products now appear in Order Customization screen (new capability), plus several bug fixes.
+**Version:** `1.5.1+10` (from `1.5.0+9`). Patch bump — bug-fix / stability release, no new user-facing features.
 
-### What changed since `1.4.0+8`
-
-New capability:
-- **Custom products in Order Customization screen** — custom (user-added) products now appear alongside master-list products in the drag-to-reorder screen. Previously they were missing from that screen and could not be reordered.
+### What changed since `1.5.0+9`
 
 Bug fixes:
-- **Sub-category shown correctly in product details** — the sub-category dropdown in the product detail/edit sheet was always empty due to a stale offline bundle. Now displays the correct value.
-- **Daily frequency restored for certain products** — one sunscreen product was incorrectly capped at 3×/week in the offline bundle and in any stored schedule derived from it. The bundle is corrected and a one-time startup migration heals existing installations automatically.
-- **Stale offline cache cleared** — cache key bumped so existing devices discard any outdated bundle and load fresh content on next launch.
+- **Crash-risk DB migration fixes** — some users upgrading from older app versions could hit a migration crash (duplicate-column error) on first launch after update. Migration steps are now guarded correctly; verified with a new real-replay migration test harness.
+- **Custom products fully wired into routine logic** — user-added products now correctly appear in the order/reorder chip, in day-level incompatibility warnings, and in default schedules (previously could be missing or inconsistent in some of these paths).
+- **Skin journal — past days now tappable** — day circles for past dates in the weekly adherence card now open that day's skin log; previously only worked from other entry points.
+- **Import/merge (Replace or Merge) data-loss fix** — merging imported data no longer silently drops the user's muted-conflict choices or category overrides.
+- **Update review correctness** — deprecated, previously-selected products are now correctly flagged for review even when a content update doesn't bump the app version.
+- **Correct 6am day boundary in Calendar** — "today" and month-view highlighting now consistently honor the 6am day-boundary rule used elsewhere in the app.
+- **English localization gaps fixed** — a few strings in Schedule Setup and product detail that always showed Hebrew regardless of app language now display correctly in English.
+- **Clearer error when device photo storage is full (Web)** — instead of failing silently, users now see a localized message explaining the photo couldn't be saved.
+- **Export file version stamping fixed** — exported backup archives now record the actual app and content version instead of a placeholder.
+- **Sub-category display order corrected** — "Niacinamide" and "PDRN" sub-categories under Serum now sort in the intended order (content-only fix, synced from Supabase).
 
-Internal / tooling:
-- `flutter analyze` warnings resolved.
-- e2e test runner configuration fixed.
-- Bundled master JSON is now a generated artifact (regenerated from Supabase at every release); `_generated` header added to both bundle files.
+Internal / tooling (not user-visible):
+- Removed all disabled/unused "Pro tier" code (feature was already hidden behind a disabled flag — no visible change).
+- Dead-code and unused-localization-key cleanup; design-token consolidation (visually identical).
+- Admin tooling hardening (loopback bind, input validation) — internal content-management tool, not part of the shipped app.
 
 **No new Android permissions.** No `AndroidManifest.xml` changes.
 
-**No new external network calls.** All changes are local (bundle regeneration is a build-time step, not a runtime call).
+**No new external network calls.** Bundle sync/admin changes are dev-time tooling, not runtime calls from the shipped app.
 
 ---
 
 ### App description update
 
-No change to `doc/Play Store/full_description.md` — custom products were already in the feature list; the Order screen fix is an enhancement to that existing capability, not a new feature.
+No change to `doc/Play Store/full_description.md` or `short_description.md` — no new user-facing features this release, only bug fixes.
 
 ---
 
 ### Screenshots
 
-No screenshot update needed — no visible UI changes on the main screens.
+No screenshot update needed — no visible UI changes on the main screens (fixes are correctness/robustness, not new UI).
 
 ---
 
 ### What's New (250-char limit)
 
 **Hebrew:**
-> תיקוני באגים: תת-קטגוריית המוצר מוצגת כעת בצורה נכונה; מוצרים מותאמים אישית מופיעים כעת במסך התאמת הסדר; תדירות מוצרים הוקפאה בגרסה הישנה — תוקנה אוטומטית.
+> עדכון תיקוני באגים: מניעת קריסות בשדרוג מגרסה ישנה, תיקון מוצרים מותאמים אישית בשגרה ובהתראות, ימים קודמים ביומן העור ניתנים ללחיצה, תיקוני טקסט אנגלי, לוח שנה ויבוא/מיזוג נתונים.
 
 **English (if maintained):**
-> Bug fixes: product sub-category now displays correctly; custom products now appear in the order screen; a product's frequency cap from an older version is auto-corrected on launch.
+> Bug-fix release: fixes crashes on upgrade from older versions, custom products in scheduling & warnings, tappable past skin-journal days, English text gaps, calendar day-boundary, and import/merge fixes.
 
 ---
 
@@ -65,10 +69,10 @@ No screenshot update needed — no visible UI changes on the main screens.
 
 ### Internal checklist before submission
 
-- [ ] `version` in `pubspec.yaml` updated to `1.5.0+9` (versionCode 8 → 9)
+- [ ] `version` in `pubspec.yaml` updated to `1.5.1+10` (versionCode 9 → 10)
 - [ ] Signed with the same keystore (never change the signing key)
 - [ ] `flutter build appbundle --release` completes without errors
-- [ ] Smoke-test: open a product in the detail sheet → sub-category shows correctly; open Order Customization → custom products are present and draggable; prod-007 (Relief Sun) shows 7 days in Schedule Setup after first launch
+- [ ] Smoke-test: upgrade an existing install from `1.5.0+9` (DB migration path) → no crash on first launch; add a custom product → appears in order chip, day warnings, and default schedule; skin journal → tap a past day circle opens that day's log; switch device to English → Schedule Setup and product detail show English text
 - [ ] `doc/Play Store/full_description.md` — no change this release
 - [ ] `doc/Play Store/short_description.md` — no change this release
 - [ ] No Data safety / permissions / privacy-policy actions needed this release
@@ -76,6 +80,12 @@ No screenshot update needed — no visible UI changes on the main screens.
 ---
 
 ## Release history
+
+### Released as `1.5.0+9` — Sub-category display fix, custom products in order screen & bug fixes
+
+Minor bump from `1.4.0+8`. New capability: custom products now appear in Order Customization screen. Bug fixes: sub-category display, one product's frequency cap auto-corrected, stale offline cache cleared. No new permissions, no new network calls, no privacy policy change.
+
+---
 
 ### Released as `1.4.0+8` — Contact us, override order indication & bug fixes
 
