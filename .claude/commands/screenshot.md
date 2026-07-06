@@ -1,5 +1,7 @@
 # /screenshot - Capture UI Screenshot
 
+> **Requires the Playwright MCP plugin** (`mcp__plugin_playwright_playwright__*` tools). If it isn't installed in the current session, this command can only print the installation instructions below — it degrades, it doesn't fail silently. For automated e2e evidence without the plugin, the `test/playwright` suite already saves failure screenshots under `test-results/`.
+
 ## Purpose
 Take a screenshot of the current browser state without loading it into context. Useful for documentation, debugging reference, or manual review when structured validation isn't sufficient.
 

@@ -2,10 +2,6 @@
   "permissions": {
     "allow": [
       "Bash",
-      "Bash(.venv/*)",
-      "Bash(.venv/Scripts/python *)",
-      "Bash(pytest *)",
-      "Bash(python *)",
       "WebSearch",
       "WebFetch",
       "Read",
