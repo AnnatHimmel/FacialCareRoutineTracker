@@ -30,6 +30,13 @@ never hand-edited**. Supabase (`ddrxzzeplokmkzizailn`) is the source of truth. E
 regenerate them so a stale bundle (e.g. missing per-product `subCategoryId`, an outdated frequency)
 can't ship.
 
+**0a. Apply deferred Supabase migrations FIRST.** Before syncing, check `supabase/*.sql` for
+migrations staged for "next release" that haven't been applied to the live project yet (e.g.
+`05_drop_added_in_version.sql`). Verify against the live schema via the Supabase MCP tools
+(`list_migrations`, `list_tables`) — the repo's SQL files are snapshots and may lag the live
+schema. If a staged migration is pending, apply it (with user confirmation) **before** running
+the sync — otherwise the drift guard below happily passes a bundle generated from the old schema.
+
 ```bash
 SUPABASE_URL="https://ddrxzzeplokmkzizailn.supabase.co" \
 SUPABASE_ANON_KEY="<anon/publishable key>" \
@@ -194,53 +201,14 @@ If no update is needed, state that explicitly and move on.
 
 ## Phase 4: Version Bump
 
-### Classify
+**Invoke the `bump-version` skill** — it owns the classification (major/minor/patch), the
+proposal format, the STOP-for-user-confirmation step, and the application to `pubspec.yaml`.
+Do not re-implement its logic here; feed it the change analysis from Phase 1.
 
-| Signal | Bump |
-|---|---|
-| Data schema incompatibility, feature removal, BREAKING CHANGE | MAJOR |
-| New screen added, new user capability, additive DB migration | MINOR |
-| Bug fix, UI tweak, refactor, test, docs, dependency update | PATCH |
-
-Tie-break: if uncertain between MINOR and PATCH, ask — did a user gain a new capability? Yes → MINOR. No → PATCH.
-
-### Compute
-
-Parse `version: major.minor.patch+buildNumber` from `pubspec.yaml`.
-
-```
-PATCH:  major.minor.(patch+1)+(buildNumber+1)
-MINOR:  major.(minor+1).0+(buildNumber+1)
-MAJOR:  (major+1).0.0+(buildNumber+1)
-```
-
-### Present to user — STOP and wait for confirmation
-
-```
-Current version:  1.1.0+4
-Last bump commit: abc1234 — "..."
-Commits since:    N
-
-Changes classified:
-  • <commit message>  → MINOR/PATCH/MAJOR
-  ...
-
-Highest signal: MINOR
-Proposed version: 1.2.0+5
-
-Apply? (yes / or specify: major / minor / patch)
-```
-
-Do not touch pubspec.yaml until the user responds with "yes" (or a level override).
-
-If the user specifies a different level, recalculate and confirm once more before applying.
-
-### Apply (after confirmation only)
-
-1. Read `pubspec.yaml`
-2. Find the line matching `^version: .*`
-3. Replace it with the confirmed new version string
-4. Verify the change by re-reading that line
+Release-specific reminders on top of what bump-version does:
+- The `+buildNumber` is the Android `versionCode` and must be **strictly increasing** — Play
+  Console rejects a reused or lower versionCode.
+- Do not touch `pubspec.yaml` until the user confirms the proposed version.
 
 ---
 

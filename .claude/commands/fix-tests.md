@@ -6,11 +6,11 @@ Run all Flutter unit tests, automatically fix **test bugs** (the test code itsel
 ## Agents Used
 | Phase | Agent | Job |
 |-------|-------|-----|
-| Run tests | `test-runner` | Execute `flutter test`, return raw output |
+| Run tests | `test-runner` | Execute `flutter analyze` + `flutter test`, return raw output |
 | Classify failures | `test-analyst` | Determine CODE_BUG vs TEST_BUG for each failure |
 | Fix bad tests | `test-writer` | Rewrite incorrect test(s) so they correctly capture the requirement |
 | Re-verify | `test-runner` | Re-run after test fixes to confirm green |
-| Fix code bugs | (blocked by user approval) | `/Fix-Code` per approved bug |
+| Fix code bugs | (blocked by user approval) | `/fix-code` per approved bug |
 
 ---
 
@@ -65,7 +65,7 @@ Run all Flutter unit tests, automatically fix **test bugs** (the test code itsel
 │                               │                │             │
 │                               ▼                ▼             │
 │                        PHASE 6: Fix        🛑 STOP           │
-│                        via /Fix-Code       Report only       │
+│                        via /fix-code       Report only       │
 │                                                              │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -79,21 +79,21 @@ Run all Flutter unit tests, automatically fix **test bugs** (the test code itsel
 Spawn `test-runner` agent with this exact prompt:
 
 ```
-This is a Flutter project. Run ALL unit tests using:
+Run static analysis and ALL Dart unit tests:
 
+  flutter analyze
   flutter test --reporter expanded
 
 Capture the full output. Report:
+- flutter analyze: clean / list of issues
 - Total tests: [N]
 - Passed: [N]
 - Failed: [N]
 - Skipped: [N]
 - For each failure: test name, file path, line number, exact error message, stack trace excerpt
-
-Do NOT run Python or pytest. Do NOT use .venv. This is Flutter only.
 ```
 
-If ALL tests pass → print success summary and STOP (do not continue to Phase 2).
+If analyze is clean and ALL tests pass → print success summary and STOP (do not continue to Phase 2). Analyzer issues introduced by recent changes are treated like failures (classified in Phase 2).
 
 ---
 
@@ -229,7 +229,7 @@ If `CODE_BUGS[]` is non-empty, generate the following report and present it to t
 
 ---
 
-**Next Step**: Reply **"fix"** or **"fix all"** to apply the code fixes above via /Fix-Code.
+**Next Step**: Reply **"fix"** or **"fix all"** to apply the code fixes above via /fix-code.
 Reply **"skip"** or **"skip #N"** to leave specific bugs unfixed.
 ```
 
@@ -239,7 +239,7 @@ Reply **"skip"** or **"skip #N"** to leave specific bugs unfixed.
 
 When the user approves (replies "fix", "fix all", "yes", "go ahead", or approves specific bug numbers):
 
-For each approved bug, invoke `/Fix-Code` with a self-contained prompt containing:
+For each approved bug, invoke `/fix-code` with a self-contained prompt containing:
 - The exact bug location (file, line, function)
 - The expected behavior (from the test)
 - The actual behavior (from the analyst)
@@ -272,3 +272,4 @@ Final result:    ✅ [N] passing / ❌ [N] still failing
 - If `test-analyst` cannot confidently classify a failure (ambiguous), treat it as **CODE_BUG** (safer — report rather than silently change code).
 - If a test-writer fix causes a previously passing test to fail, revert it and include that test in the code bug report instead.
 - Run the full suite (not just changed files) in Phase 4 to catch regressions.
+- **Green unit tests ≠ fully verified.** Per CLAUDE.md, if the applied fixes touched screens, flows, selection, scheduling, or ordering, the Playwright e2e suite must also run before the change is declared done — see /verify-gate.

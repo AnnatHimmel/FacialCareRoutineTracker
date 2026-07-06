@@ -1,224 +1,35 @@
 # /2a-Architect - System Architecture Design
 
+## ⚠️ LIVING-DOC GUARD (read first)
+
+`doc/ARCHITECTURE.md` is a **living doc describing the shipped app** (kept in sync with code per CLAUDE.md). If it exists and is non-template:
+
+- Switch to **update-in-place mode**: design only the delta for the requested change, edit only the affected sections, keep the doc's existing structure/numbering, and add a dated entry to `doc/DECISIONS.md` for non-trivial choices.
+- **Never regenerate the doc from the template below.** The full template is for genuinely new documents only.
+- Respect established invariants: `RoutineService` single source of truth, master vs user data domains, 6:00am day boundary, offline-first, Supabase-first master content.
+
 ## Purpose
-Create comprehensive system architecture from FUNCTIONALITY.md. Loop until architecture is complete and internally consistent.
-
-## Behavior: Architecture Loop Until Perfect
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    ARCHITECTURE LOOP                             │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌──────────────┐     ┌──────────────┐     ┌──────────────┐    │
-│  │    LOAD      │────▶│   DESIGN     │────▶│   VALIDATE   │    │
-│  │ Functionality│     │ Architecture │     │ Completeness │    │
-│  └──────────────┘     └──────────────┘     └──────┬───────┘    │
-│                              ▲                     │             │
-│                              │    GAPS FOUND       │             │
-│                              └─────────────────────┘             │
-│                                          │ ALL VALID             │
-│                                          ▼                       │
-│                              ┌──────────────────────┐           │
-│                              │ Project Type Check   │           │
-│                              └──────────┬───────────┘           │
-│                                         │                        │
-│                         ┌───────────────┼───────────────┐       │
-│                         ▼               ▼               ▼       │
-│                    ┌────────┐     ┌──────────┐    ┌────────┐   │
-│                    │  CLI   │     │ UI/Hybrid│    │  API   │   │
-│                    │        │     │          │    │        │   │
-│                    └────┬───┘     └────┬─────┘    └────┬───┘   │
-│                         │              │               │        │
-│                         │              ▼               │        │
-│                         │     ┌──────────────┐        │        │
-│                         │     │/2b-UI-Design │        │        │
-│                         │     └──────┬───────┘        │        │
-│                         │            │                │        │
-│                         └────────────┼────────────────┘        │
-│                                      ▼                          │
-│                              ┌──────────────┐                   │
-│                              │/3-Workplan   │                   │
-│                              └──────────────┘                   │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
+Create or update system architecture from the functionality description. Prefer delegating the design work to the `architect` agent; this command orchestrates and validates.
 
 ## Prerequisites
-```
-REQUIRED: .\doc\FUNCTIONALITY.md exists with completeness >= 90%
+`doc/FUNCTIONALITY.md` exists and is ≥90% complete. If missing, recommend running `/1-Functionality` first (do not auto-execute).
 
-IF missing:
-    → "No functionality document found. Running /1-Functionality first..."
-    → AUTO-EXECUTE /1-Functionality
-```
+## Process
 
-## Instructions
-
-### Step 1: Load Context
-```
-1. Read .\doc\FUNCTIONALITY.md completely
-2. Extract: Project Type, Core Features, Inputs, Outputs, Constraints
-3. Read CLAUDE.md for project conventions
-```
-
-### Step 2: Design Architecture
-Create `.\doc\ARCHITECTURE.md` with ALL sections:
-
-```markdown
-# System Architecture
-Project: [Name]
-Version: 1.0
-Date: [Date]
-
-## 1. System Overview
-[High-level description of what the system does and why]
-
-### 1.1 Architecture Style
-[Monolith / Microservices / Layered / Event-Driven / etc.]
-
-### 1.2 Key Design Decisions
-| Decision | Rationale | Alternatives Considered |
-|----------|-----------|-------------------------|
-| [Choice] | [Why] | [What else was considered] |
-
-## 2. Component Structure
-
-### 2.1 Component Diagram
-```
-[ASCII diagram of components and their relationships]
-```
-
-### 2.2 Component Descriptions
-| Component | Responsibility | Dependencies |
-|-----------|---------------|--------------|
-| [Name] | [What it does] | [What it needs] |
-
-### 2.3 Interface Contracts
-[For each component, define inputs/outputs/errors]
-
-## 3. Data Architecture
-
-### 3.1 Data Models
-[Define all data structures]
-
-### 3.2 Data Flow
-[How data moves through the system]
-
-### 3.3 Storage Strategy
-[Files / Database / Memory / External]
-
-## 4. Technology Stack
-| Layer | Technology | Justification |
-|-------|------------|---------------|
-| Language | [e.g., Python 3.11+] | [Why] |
-| Framework | [e.g., None/Click/FastAPI] | [Why] |
-| Storage | [e.g., SQLite/Files/Redis] | [Why] |
-| Testing | [e.g., pytest] | [Why] |
-
-## 5. Error Handling Strategy
-| Error Category | Handling Approach | User Feedback |
-|----------------|-------------------|---------------|
-| Input validation | [Approach] | [Message format] |
-| Runtime errors | [Approach] | [Message format] |
-| External failures | [Approach] | [Message format] |
-
-## 6. Security Considerations
-[Authentication, authorization, data protection, input sanitization]
-
-## 7. Performance Considerations
-[Scalability, caching, optimization strategies]
-
-## 8. UI-Relevant Contracts (if UI/Hybrid)
-[API contracts, state management, event handling for UI]
-
-## 9. File Structure
-```
-project/
-├── src/
-│   └── [module structure]
-├── test/
-├── doc/
-└── [other directories]
-```
-
-## 10. Build Order
-[Recommended implementation sequence based on dependencies]
-
-1. [Component A] - Foundation, no dependencies
-2. [Component B] - Depends on A
-3. [Component C] - Depends on A, B
-...
-
-## 11. Risk Assessment
-| Risk | Likelihood | Impact | Mitigation |
-|------|------------|--------|------------|
-| [Risk] | H/M/L | H/M/L | [Strategy] |
-
-## 12. Traceability
-| Functionality Requirement | Architecture Component |
-|--------------------------|------------------------|
-| [Feature from FUNCTIONALITY.md] | [Component that implements it] |
-```
-
-### Step 3: Validate Architecture
-Run validation checklist:
-
-```
-ARCHITECTURE VALIDATION:
-═══════════════════════════════════════════════════════════════
-
-✅/❌ All functionality features mapped to components?
-✅/❌ All components have clear interfaces?
-✅/❌ All data flows defined?
-✅/❌ Technology stack justified?
-✅/❌ Error handling comprehensive?
-✅/❌ Build order is dependency-valid?
-✅/❌ No circular dependencies?
-✅/❌ Security addressed?
-✅/❌ Performance considered?
-
-RESULT: [X/9 checks passed]
-═══════════════════════════════════════════════════════════════
-```
-
-### Step 4: Loop Until Valid
-```
-WHILE validation < 9/9:
-    1. Identify gaps
-    2. Fix architecture document
-    3. Re-validate
-
-WHEN validation = 9/9:
-    → Save ARCHITECTURE.md
-    → Check project type for routing
-```
-
-### Step 5: Auto-Continue Based on Project Type
-```
-CRITICAL - NO QUESTIONS, AUTO-CONTINUE:
-
-IF project_type == 'CLI' OR project_type == 'API':
-    → Display: "Architecture complete. CLI/API project - skipping UI. Continuing to Work Planning..."
-    → AUTO-EXECUTE /3-Workplan
-
-ELSE IF project_type == 'UI' OR project_type == 'Hybrid':
-    → Display: "Architecture complete. UI project - continuing to UI Design..."
-    → AUTO-EXECUTE /2b-UI-Design
-```
-
-## Quality Checklist (Internal)
-
-Before marking complete, verify:
-- [ ] Every feature from FUNCTIONALITY.md appears in traceability
-- [ ] Component interfaces are specific (not vague)
-- [ ] Data models match input/output specs
-- [ ] Build order respects dependencies
-- [ ] No "TBD" or placeholder sections remain
+1. **Load context**: `doc/FUNCTIONALITY.md`, CLAUDE.md, existing `doc/ARCHITECTURE.md`, relevant PRD sections.
+2. **Design** the architecture (or the delta): components & responsibilities, interface contracts, data models & flow, storage strategy, technology choices with rationale, error-handling strategy, security & performance notes, file structure, build order, risks.
+3. **Validate** against this checklist and loop until all pass:
+   - All functionality features mapped to components (traceability)
+   - All components have clear, specific interfaces
+   - All data flows defined; no circular dependencies
+   - Technology choices justified; error handling comprehensive
+   - Build order is dependency-valid; security & performance addressed
+   - No "TBD" or placeholder sections remain
+4. **Save** `doc/ARCHITECTURE.md` (+ `doc/DECISIONS.md` entry in update mode).
+5. **Route by project type — recommend, don't auto-execute**: UI/Hybrid → suggest `/2b-UI-Design`; CLI/API → suggest `/3-Workplan`.
 
 ## Do NOT:
 - Write implementation code
-- Create task lists (that's /3-Workplan)
-- Design UI layouts (that's /2b-UI-Design)
-- Ask permission to continue
-- Leave incomplete sections
+- Create task lists (that's /3-Workplan) or UI layouts (that's /2b-UI-Design)
+- Regenerate or restructure an existing living doc
+- Auto-execute the next phase command
