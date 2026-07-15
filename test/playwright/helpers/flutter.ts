@@ -434,7 +434,12 @@ export async function scanDaySchedule(
 ): Promise<Record<string, DayPlacement>> {
   await scrollScheduleToTop(page);
 
-  const separator = page.getByText(/לא בשימוש/, { exact: false }).first();
+  // The "not used" section header — match both locales. Hebrew: "לא בשימוש …";
+  // English: "Not used in the {slot} on {day} ({count})". Matching only one
+  // language leaves sepStep = -1 in the other, which silently reclassifies
+  // every not-used product as "scheduled".
+  const separator =
+      page.getByText(/לא בשימוש|Not used/, { exact: false }).first();
   const locators = fragments.map((f) => ({ f, loc: textContaining(page, f).first() }));
 
   let sepStep = -1;
