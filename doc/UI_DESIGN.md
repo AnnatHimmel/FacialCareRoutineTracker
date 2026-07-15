@@ -687,7 +687,7 @@ the former inline "reset to recommended" button.
 | Field | Source |
 |-------|--------|
 | Current streak | `StreakResult.currentStreak` |
-| Longest streak | `StreakResult.longestStreak` |
+| Longest streak | `StreakResult.longestStreak` — all-time record from full day-record history; survives current-streak resets |
 | Misses this week | `StreakResult.missesThisWeek` |
 | Grace budget | Always 3; remaining = 3 - missesThisWeek |
 

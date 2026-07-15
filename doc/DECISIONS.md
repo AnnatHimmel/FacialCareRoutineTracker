@@ -8,6 +8,13 @@ Persists architectural and implementation decisions across task contexts. Each a
 
 ## Decisions
 
+### MOD-DEC-STREAK-001: Longest streak is an all-time record recomputed from full history (no persistence)
+**Date**: 2026-07-07
+**Request**: User report — after updating to v10 (1.5.1) both the current streak and the "record" streak showed 0 despite a long history.
+**Decision**: `StreakCalculator.compute` now derives `longestStreak` from a **forward scan of the entire day-record history** (`_allTimeLongestStreak`): Sun–Sat weeks from the oldest record through the week containing effective-yesterday; a week with ≥4 slot-misses breaks the run (contributes 0 days); a week with ≤3 misses adds its scheduled-day count (graced misses included); weeks with no records contribute 0 but do not break a run; the final week is evaluated only through yesterday. `currentStreak` and `missesThisWeek` are unchanged (existing backward walk). Chose pure recomputation over wiring the existing-but-unused `SettingsRepository.getLongestStreak/setLongestStreak` persistence: day records are the durable source of truth (never deleted by normal use), recomputation is trivially cheap at this data size, and a pure function stays exhaustively unit-testable. The `'longest_streak'` SharedPreferences key remains reserved/unused (documented in ARCHITECTURE).
+**Rationale**: The old `longestStreak` was the running max of the *current-streak* backward walk, which stops at the first streak break — so it always equaled `currentStreak` and collapsed to 0 on every reset. The v10 update was coincidental timing: the v9→v10 diff contained no streak/data/migration changes (schema 17 in both); the user's current streak legitimately reset under the UC-13 grace rule (≥4 misses in the current week), and the bug dragged the displayed record down with it. With the fix the true record reappears retroactively from history — no data restoration needed.
+**Affects Files**: `lib/domain/services/streak_calculator.dart`, `test/domain/streak_calculator_test.dart` (new group "longestStreak — all-time record streak (bug fix)"), `doc/{ARCHITECTURE,FUNCTIONALITY,UI_DESIGN}.md`.
+
 ### MOD-DEC-AUDIT-002: Audit Phase 3 — low-severity cleanup & hygiene
 **Date**: 2026-07-06
 **Request**: Complete the deferred Phase 3 of the 2026-07 audit (see MOD-DEC-AUDIT-001 for Phases 1–2).
