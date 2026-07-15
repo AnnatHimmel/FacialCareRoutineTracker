@@ -60,7 +60,7 @@ The Admin authors content at **build time** (bundled data, not a runtime UI). Th
 |--------|--------|-------------|-------|
 | Resolved daily routine | Screen display (S4 Daily Home) | User, on device | Morning + Evening per slot; only products scheduled for today; in effective order |
 | Routine-ready summary | Full-screen confirmation (S17) | User, in-app | Shown every time the auto-sorter builds a routine (mid-onboarding after category approval, add/remove product); product counts + "what we arranged" (auto-adjustments) + "worth noting" (advisories); CTA to the routine |
-| Streak display | Screen display (S10, embedded in S4) | User, on device | Current streak + longest streak; optional weekly-miss budget |
+| Streak display | Screen display (S10, embedded in S4) | User, on device | Current streak + all-time longest streak (the record survives current-streak resets); optional weekly-miss budget |
 | Calendar history | Monthly grid (S6) + day detail (S7) | User, on device | Four completion states: complete / partial / missed / future; colorblind-safe |
 | Skin journal | Chronological photo gallery (S9) | User, on device | Past skin-log photos for visual comparison over time |
 | Product collection / inventory | Screen display (`/collection`) | User, on device | Flat list of owned products (master + custom); status grouping and the PAO meter were removed with the Pro tier (2026-07) |
@@ -94,7 +94,7 @@ The Admin authors content at **build time** (bundled data, not a runtime UI). Th
 
 ### History & Motivation
 6. **Calendar History (UC-11, S6/S7):** Monthly RTL grid showing past days as complete / partial / missed / future. Tap a day for the Day Detail — the routine as it was that day, which items were recorded, and the skin log. Past records are editable.
-7. **Streak Tracking (UC-13, S10):** Continuously computed current streak and longest streak. Slot done = ≥1 product recorded. Complete day = both slots done. Miss = one empty scheduled slot. 3 slot-misses forgiven per Sun–Sat week; 4th resets streak; unused grace does not carry over. Unscheduled slots never count as misses.
+7. **Streak Tracking (UC-13, S10):** Continuously computed current streak and longest streak. Slot done = ≥1 product recorded. Complete day = both slots done. Miss = one empty scheduled slot. 3 slot-misses forgiven per Sun–Sat week; 4th resets streak; unused grace does not carry over. Unscheduled slots never count as misses. Longest streak is the **all-time record**, recomputed from the entire day-record history by scanning forward across past streak breaks (a week with no records at all contributes 0 days but does not break a run) — a current-streak reset never lowers it. (Fixed 2026-07-07: it previously mirrored the current streak and collapsed to 0 on every reset.)
 8. **Skin Log Entry (UC-14, S8):** Per-day optional free-text notes and/or photos (camera or gallery; browser picker on Web). Photos stored locally at bounded resolution (1080 short side, quality 85, applied at capture on both platforms). On Web, a full localStorage (iOS Safari ~5MB) raises `PhotoStorageQuotaException` — surfaced as a localized SnackBar (`photoStorageFullError`), and no orphaned DB row is written.
 9. **Skin Journal (UC-15, S9):** Chronological gallery of past skin-log photos for visual review over time.
 

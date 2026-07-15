@@ -43,10 +43,10 @@ class StreakCalculator {
 
     // Walk backward week by week, starting from the week containing yesterday
     int currentStreak = 0;
-    int longestStreak = 0;
 
     DateTime weekStart = _weekSunday(yesterday);
     bool first = true;
+    final oldestDate = _oldestRecordDate(allRecords, boundary);
 
     for (int weekIdx = 0; weekIdx < 200; weekIdx++) {
       final weekEnd = weekStart.add(const Duration(days: 6));
@@ -68,20 +68,55 @@ class StreakCalculator {
           _scheduledDaysInRange(lookup, weekStart, rangeEnd, boundary);
       currentStreak += contributingDays;
 
-      if (currentStreak > longestStreak) longestStreak = currentStreak;
-
       // If we've gone back before any records exist, stop
-      final oldestDate = _oldestRecordDate(allRecords, boundary);
       if (!weekStart.isAfter(oldestDate)) break;
 
       weekStart = weekStart.subtract(const Duration(days: 7));
     }
+
+    // longestStreak is the ALL-TIME record, not just the running max of the
+    // current (possibly still-open) run above — it must keep counting past
+    // a streak break by scanning the entire history forward, week by week,
+    // from the oldest record through the week containing yesterday.
+    final longestStreak = _allTimeLongestStreak(lookup, allRecords, yesterday, boundary);
 
     return StreakResult(
       currentStreak: currentStreak,
       longestStreak: longestStreak,
       missesThisWeek: missesThisWeek,
     );
+  }
+
+  int _allTimeLongestStreak(
+    Map<String, DayRecord> lookup,
+    List<DayRecord> allRecords,
+    DateTime yesterday,
+    DayBoundaryService boundary,
+  ) {
+    final finalWeekSunday = _weekSunday(yesterday);
+    DateTime weekStart = _weekSunday(_oldestRecordDate(allRecords, boundary));
+
+    int runLength = 0;
+    int longest = 0;
+
+    while (!weekStart.isAfter(finalWeekSunday)) {
+      final isFinalWeek = weekStart.isAtSameMomentAs(finalWeekSunday);
+      final rangeEnd =
+          isFinalWeek ? yesterday : weekStart.add(const Duration(days: 6));
+      final misses = _weekMissesInRange(lookup, weekStart, rangeEnd, boundary);
+
+      if (misses >= 4) {
+        // Grace exhausted — this week breaks the run and contributes 0 days.
+        runLength = 0;
+      } else {
+        runLength += _scheduledDaysInRange(lookup, weekStart, rangeEnd, boundary);
+      }
+      if (runLength > longest) longest = runLength;
+
+      weekStart = weekStart.add(const Duration(days: 7));
+    }
+
+    return longest;
   }
 
   /// Sunday of the Sun-Sat week containing [date].

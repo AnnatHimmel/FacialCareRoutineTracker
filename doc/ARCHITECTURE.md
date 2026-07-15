@@ -159,7 +159,7 @@ to `assets/images/products/<url-basename>`, so every product must ship a matchin
 | **SkinLogFeature (S8, S9)** | Skin log entry (text + photos), chronological journal gallery | PhotoRepository, UserDataRepository |
 | **DataManagementFeature (S11–S16)** | Settings hub, export/import, about/changelog, backup reminder, update review, premium placeholder | ExportImportService, ReconciliationService, SettingsRepository, MasterContentRepo |
 | **RoutineResolver** | Resolves which products are active for a given date + slot; applies 6am boundary, schedule, deprecated state, and effective order | MasterContentRepo, UserDataRepository, DayBoundaryService |
-| **StreakCalculator** | Computes current and longest streak per UC-13 grace rules; reads DayRecords | UserDataRepository, DayBoundaryService |
+| **StreakCalculator** | Computes current streak per UC-13 grace rules (backward walk from yesterday) and the all-time longest streak (forward scan of the entire DayRecord history across streak breaks); reads DayRecords | UserDataRepository, DayBoundaryService |
 | **IncompatibilityChecker** | Evaluates admin-authored rules against user's current selection/schedule; distinguishes daily↔daily from day-dependent clashes; respects muted conflicts | MasterContentRepo, UserDataRepository |
 | **DayBoundaryService** | Pure function: maps a `DateTime` to the effective `LocalDate` (subtracts 1 day if before 06:00) | none |
 | **ReconciliationService** | Detects new products by diffing the current master product-ID set against a persisted snapshot (`SettingsRepository.getKnownProductIds/setKnownProductIds`); identifies deprecated products the user has selected; preserves user data. `acknowledgeUpdate(version, masterProductIds)` persists the snapshot. No longer uses `addedInVersion` semver for new-product detection. | MasterContentRepo, UserDataRepository, SettingsRepository |
@@ -186,8 +186,10 @@ resolve(date: DateTime, slot: Slot) → List<ResolvedProduct>
 
 **StreakCalculator**
 ```
-computeStreak(asOf: DateTime) → StreakResult
-  // StreakResult: {currentStreak, longestStreak, missesThisWeek, graceBudgetRemaining}
+compute(allRecords: List<DayRecord>, asOf: DateTime, boundary: DayBoundaryService) → StreakResult
+  // StreakResult: {currentStreak, longestStreak, missesThisWeek}
+  // longestStreak = ALL-TIME record: forward scan of the full history across
+  // streak breaks — never lowered by a current-streak reset (2026-07-07 fix)
 ```
 
 **IncompatibilityChecker**
@@ -455,7 +457,7 @@ class MutedConflicts extends Table {
 // Key: 'last_export_date'         → ISO date string or null
 // Key: 'last_known_master_version' → content version string
 // Key: 'user_schema_version'      → integer
-// Key: 'longest_streak'           → integer (cached for performance)
+// Key: 'longest_streak'           → integer (RESERVED — declared on SettingsRepository but never wired; longest streak is recomputed from the full DayRecord history on each compute)
 // Key: 'weekly_photo_reminder_dismissed_date' → ISO date string; S4 weekly skin-reminder snoozed for that day
 // Key: 'weekly_photo_reminder_enabled' → bool (default true); master on/off for the S4 weekly skin-reminder
 ```
@@ -501,10 +503,12 @@ User taps S4 (Daily Home)
     ├── IncompatibilityChecker.getConflictsForDay(date)
     │       → checks active conflicts against muted list
     │
-    └── StreakCalculator.computeStreak(asOf: now)
+    └── StreakCalculator.compute(allRecords, asOf: now, boundary)
             → walks DayRecords backwards
             → accumulates slot-misses per Sun-Sat week
             → finds last reset point → current streak
+            → then scans the full history forward across breaks
+              → longest run ever → all-time longest streak
 
 User taps "done" on a product
     │
@@ -597,7 +601,7 @@ User requests Export
 | Master list size (~100 products) | Loaded once at startup into memory; no re-reads during navigation |
 | Daily routine resolution | Pure in-memory computation after initial DB load; resolves in <1ms for ~100 products |
 | Calendar month view | `watchDayRecordsForMonth()` Drift stream returns pre-computed completion states; no per-day lazy loading |
-| Streak computation | Walks DayRecords backward; cached `longestStreak` in SharedPreferences; `currentStreak` computed on S4 open |
+| Streak computation | Pure in-memory computation on S4/welcome open: backward walk for `currentStreak` + one forward scan of all DayRecords for the all-time `longestStreak` (weeks × map lookups — trivial at this data size; no persistence) |
 | Photo compression | `flutter_image_compress` compresses before write (not on display) to cap disk usage |
 | Skin journal gallery | Paginated / lazy-loaded list; photos decoded on scroll, not pre-loaded |
 | Incompatibility check at selection | O(products² × rules) = O(100² × ~20 rules) ≈ trivial; no optimization needed |
@@ -931,7 +935,7 @@ Dependencies flow from foundation to feature. Each step assumes prior steps are 
 | UC-10 Product detail expand | `RoutineItemRow` expanded state; `MasterProduct.imageAsset` + `.comment` |
 | UC-11 Calendar history (S6, S7) | `CalendarFeature`; `DayDetailFeature`; `DayRecord` table; `DayCompletionState` enum |
 | UC-12 Deprecated product warning | `MasterProduct.isDeprecated`; `RoutineItemRow` deprecated variant; `RoutineResolver` |
-| UC-13 Streak tracking (S10) | `StreakCalculator`; `StreakWidget`; `DayRecord` table; `AppSettings.longestStreak` |
+| UC-13 Streak tracking (S10) | `StreakCalculator`; `StreakWidget`; `DayRecord` table (longest streak recomputed from full history — `AppSettings.longestStreak` key is reserved, unused) |
 | UC-14 Skin log entry (S8) | `SkinLogEntryFeature`; `PhotoRepository`; `SkinLogEntry` table |
 | UC-15 Skin journal (S9) | `SkinJournalFeature`; `PhotoRepository.listAll()`; paginated gallery |
 | UC-16 Export | `ExportImportService.exportToArchive()`; `PhotoRepository`; `share_plus` |
