@@ -4,7 +4,84 @@ This document tracks what needs to be done in the Play Console for each release 
 
 ---
 
-## Next release: Stability audit — crash-safe upgrades, correctness fixes, no new features
+## Next release: Order-override sync fix for products added from My Products/shelf
+
+**Version:** `1.5.3+12` (from `1.5.2+11`). Patch bump — single bug fix, no new user-facing features.
+
+### What changed since `1.5.2+11`
+
+Bug fix:
+- **Shelf-added products now respect manual order overrides** — selecting a product from the My Products/shelf screen while a manual order override was active used to silently append it to the end of the routine instead of placing it in its correct admin-sorted position. Toggling a product on from My Products now behaves identically to the guided add-product flow.
+
+Internal / tooling (not user-visible):
+- Added a marketing brief doc for external collaborators (`doc/marketing-brief.md`) — not shipped in the app.
+
+**No new Android permissions.** No `AndroidManifest.xml` changes.
+
+**No new external network calls.**
+
+---
+
+### App description update
+
+No change to `doc/Play Store/full_description.md` or `short_description.md` — bug fix only, no new user-facing features.
+
+---
+
+### Screenshots
+
+No screenshot update needed — no visible UI changes (fix is correctness, not new UI).
+
+---
+
+### What's New (250-char limit)
+
+**Hebrew:**
+> תיקון באג: מוצרים שנוספו מתוך "המוצרים שלי" ממוקמים כעת במיקום הנכון בסדר השגרה, גם כאשר קיים סידור ידני מותאם אישית.
+
+**English (if maintained):**
+> Bug fix: products added from My Products now land in their correct routine order, even when a manual order override is active.
+
+---
+
+### Data safety section
+
+**No change required.** No new data types, recipients, or network calls.
+
+---
+
+### Privacy policy
+
+**No change required.** No new data flows.
+
+---
+
+### Internal checklist before submission
+
+- [ ] `version` in `pubspec.yaml` updated to `1.5.3+12` (versionCode 11 → 12)
+- [ ] Signed with the same keystore (never change the signing key)
+- [ ] `flutter build appbundle --release` completes without errors
+- [ ] Smoke-test: with a manual order override active, add a new product from My Products/shelf → it appears at its admin-sorted position, not appended at the end
+- [ ] `doc/Play Store/full_description.md` — no change this release
+- [ ] `doc/Play Store/short_description.md` — no change this release
+- [ ] No Data safety / permissions / privacy-policy actions needed this release
+
+---
+
+## Release history
+
+### Released as `1.5.2+11` — All-time longest streak fix
+
+Patch bump from `1.5.1+10`. Bug fix only, no new user-facing features.
+
+- **Longest streak is now a true all-time record** — previously it always equaled the current streak and collapsed to 0 on every grace-period reset (UC-13). It's now recomputed from the full day-record history on every read, so a past record correctly reappears even after a reset.
+- Internal: bilingual fix for the e2e "not used" schedule-separator helper (test tooling only).
+
+No new permissions, no new network calls, no privacy policy change.
+
+---
+
+### Released as `1.5.1+10` — Stability audit — crash-safe upgrades, correctness fixes, no new features
 
 **Version:** `1.5.1+10` (from `1.5.0+9`). Patch bump — bug-fix / stability release, no new user-facing features.
 
