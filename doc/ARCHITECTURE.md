@@ -236,6 +236,15 @@ manualOrderChangesForSlot({master, slot}) → Future<ManualOrderChanges>
 // Product mutations (named params)
 addProduct({master, productId: String, slot: Slot}) → Future<int>
   // returns the product's 0-based index in the admin-sorted slot routine
+syncProductIntoOrderOverrides({master, productId: String, slot: Slot}) → Future<void>
+  // Inserts productId into any existing global/per-day order override at its
+  // admin-sorted position. A manual override wins for every id it lists, so a
+  // product missing from it sorts after everything the override DOES list
+  // (RoutineResolver) — i.e. it silently falls to the end. addProduct() calls
+  // this internally; any OTHER selection path (e.g. the My Products/shelf
+  // toggle in ProductSelectionScreen) must call it explicitly after selecting
+  // a product, or newly-added products appear appended at the end of the
+  // routine instead of in the correct slot position.
 removeProduct({productId: String, slot: Slot}) → Future<void>
 fixProblems({master, slot: Slot}) → Future<RoutineFixResult>
   // RoutineFixResult: {applied, inverse, changeDescriptions, anyPartial}

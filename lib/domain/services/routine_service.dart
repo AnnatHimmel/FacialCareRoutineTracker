@@ -603,15 +603,50 @@ class RoutineService {
 
     final index = selectedProducts.indexWhere((p) => p.id == productId);
 
-    // Insert the new product into any existing order overrides at its
-    // admin-sorted position, so the daily home screen respects the placement
-    // the user was shown on the "where it goes" step.
+    await syncProductIntoOrderOverrides(
+      master: master,
+      productId: productId,
+      slot: slot,
+      mergedProducts: mergedProducts,
+      product: product,
+    );
+
+    return index < 0 ? 0 : index;
+  }
+
+  // ── syncProductIntoOrderOverrides ───────────────────────────────────────────
+
+  /// Inserts [productId] into any existing order overrides (global + per-day)
+  /// for [slot] at its admin-sorted position, so a newly-selected product is
+  /// placed correctly instead of implicitly falling to the end — a manual
+  /// order override wins over the admin order for every id it lists, so any
+  /// product missing from it sorts after everything the override does list
+  /// (see [RoutineResolver.resolve]). Every selection path (the guided
+  /// add-product flow AND direct shelf toggles) must call this after
+  /// selecting a product for the placement to stay correct.
+  Future<void> syncProductIntoOrderOverrides({
+    required MasterContent master,
+    required String productId,
+    required Slot slot,
+    List<MasterProduct>? mergedProducts,
+    MasterProduct? product,
+  }) async {
+    final products = mergedProducts ?? await allProducts(master);
+    final target = product ?? products.firstWhereOrNull((p) => p.id == productId);
+    if (target == null) return;
+
+    final cmp = ProductSorter.adminComparator(
+      categories: master.categories,
+      subcategories: master.subcategories,
+      slot: slot,
+    );
+
     List<String> insertAtAdminPosition(List<String> existingIds) {
       if (existingIds.contains(productId)) return existingIds;
       int insertAt = 0;
       for (int i = 0; i < existingIds.length; i++) {
-        final existing = mergedProducts.firstWhereOrNull((p) => p.id == existingIds[i]);
-        if (existing != null && cmp(existing, product) <= 0) insertAt = i + 1;
+        final existing = products.firstWhereOrNull((p) => p.id == existingIds[i]);
+        if (existing != null && cmp(existing, target) <= 0) insertAt = i + 1;
       }
       return [...existingIds.sublist(0, insertAt), productId, ...existingIds.sublist(insertAt)];
     }
@@ -632,8 +667,6 @@ class RoutineService {
         orderedIds: insertAtAdminPosition(perDay.orderedProductIds),
       );
     }
-
-    return index < 0 ? 0 : index;
   }
 
   // ── removeProduct ────────────────────────────────────────────────────────────

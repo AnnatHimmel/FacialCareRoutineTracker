@@ -8,6 +8,13 @@ Persists architectural and implementation decisions across task contexts. Each a
 
 ## Decisions
 
+### MOD-DEC-SHELF-ORDER-001: My Products/shelf additions must sync into existing order overrides
+**Date**: 2026-08-02
+**Request**: User report — adding new products from "my shelf" (the My Products tab / `ProductSelectionScreen` in browse mode) always appended them to the end of the morning routine instead of placing them in the correct admin-sorted position.
+**Decision**: Root cause: `ProductSelectionScreen._setSlot` selected products via a direct `upsertSelection` call and never touched order overrides, unlike the guided add-product flow (`AddProductFlowScreen`) which goes through `RoutineService.addProduct` — the only path that inserted a newly-selected product into any existing global/per-day order override at its admin-sorted position. Without that sync, `RoutineResolver.resolve` sorts any product missing from an active override AFTER every id the override DOES list, so it silently falls to the end. Extracted the insertion logic from `addProduct` into a new public `RoutineService.syncProductIntoOrderOverrides({master, productId, slot})`; `addProduct` now calls it internally, and `ProductSelectionScreen._setSlot` calls it directly after selecting a product (required threading `MasterContent master` through `_toggleProduct`/`_setTiming`/`_setSlot`/`_buildBrowse`/`_buildGuided`).
+**Rationale**: Reusing the existing, already-tested insertion algorithm (rather than duplicating it in the UI layer) keeps the two selection paths (guided flow, shelf toggle) behaviorally identical with one source of truth. Test-first: a widget test with a pre-seeded global order override confirmed the shelf path never called `upsertOrderOverride` (RED), then verified the fix inserts at the correct position (GREEN).
+**Affects Files**: `lib/domain/services/routine_service.dart` (new `syncProductIntoOrderOverrides`, `addProduct` refactored to call it), `lib/features/setup/product_selection_screen.dart` (`master` threaded through the selection call chain; `_setSlot` calls the sync), `test/features/setup/product_selection_screen_test.dart` (new group + `_FakeUDR.watchOrderOverride` fixed to return `null` instead of throwing), `doc/ARCHITECTURE.md`.
+
 ### MOD-DEC-STREAK-001: Longest streak is an all-time record recomputed from full history (no persistence)
 **Date**: 2026-07-07
 **Request**: User report — after updating to v10 (1.5.1) both the current streak and the "record" streak showed 0 despite a long history.

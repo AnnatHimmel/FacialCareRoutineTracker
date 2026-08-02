@@ -12,6 +12,7 @@ import '../../domain/entities/product_selection.dart';
 import '../../domain/entities/sub_category.dart';
 import '../../domain/entities/weekday_schedule.dart';
 import '../../domain/enums/slot.dart';
+import '../../domain/repositories/master_content_repository.dart';
 import '../../domain/services/category_helpers.dart';
 import '../../domain/services/conflict_resolver.dart';
 import '../../domain/services/routine_service.dart';
@@ -174,6 +175,7 @@ class _ProductSelectionScreenState
 
   Future<void> _toggleProduct(
     MasterProduct product,
+    MasterContent master,
     Map<String, Set<Slot>> selMap,
     List<ProductSelection> morningSelections,
     List<ProductSelection> eveningSelections, {
@@ -188,13 +190,13 @@ class _ProductSelectionScreenState
     } else {
       if (filterSlot != null && product.configForSlot(filterSlot) != null) {
         final list = filterSlot == Slot.morning ? morningSelections : eveningSelections;
-        await _setSlot(product, filterSlot, true, list);
+        await _setSlot(product, master, filterSlot, true, list);
       } else {
         if (product.morningConfig != null) {
-          await _setSlot(product, Slot.morning, true, morningSelections);
+          await _setSlot(product, master, Slot.morning, true, morningSelections);
         }
         if (product.eveningConfig != null) {
-          await _setSlot(product, Slot.evening, true, eveningSelections);
+          await _setSlot(product, master, Slot.evening, true, eveningSelections);
         }
       }
     }
@@ -202,6 +204,7 @@ class _ProductSelectionScreenState
 
   Future<void> _setTiming(
     MasterProduct product,
+    MasterContent master,
     Slot slot,
     bool enabled,
     List<ProductSelection> morningSelections,
@@ -212,12 +215,13 @@ class _ProductSelectionScreenState
       await scheduler.removeProduct(productId: product.id, slot: slot);
     } else {
       final list = slot == Slot.morning ? morningSelections : eveningSelections;
-      await _setSlot(product, slot, true, list);
+      await _setSlot(product, master, slot, true, list);
     }
   }
 
   Future<void> _setSlot(
     MasterProduct product,
+    MasterContent master,
     Slot slot,
     bool isSelected,
     List<ProductSelection> existing,
@@ -254,6 +258,14 @@ class _ProductSelectionScreenState
       // this call a product selected mid-session would show conflicts until
       // the next app restart.
       await _resolveSlotConflicts(scheduler, product.id, slot);
+      // Place the product correctly if a manual order override is active —
+      // otherwise it silently falls to the end of the routine (the override
+      // wins for every id it lists; anything missing sorts after all of them).
+      await scheduler.syncProductIntoOrderOverrides(
+        master: master,
+        productId: product.id,
+        slot: slot,
+      );
     }
   }
 
@@ -441,10 +453,10 @@ class _ProductSelectionScreenState
         final allProducts = allProductsAsync.valueOrNull ?? const <MasterProduct>[];
 
         if (widget.isTabDestination) {
-          return _buildBrowse(context, allProducts, categories,
+          return _buildBrowse(context, master, allProducts, categories,
               master.subcategories, selMap, morning, evening, l);
         }
-        return _buildGuided(context, allProducts, categories,
+        return _buildGuided(context, master, allProducts, categories,
             master.subcategories, selMap, morning, evening, l);
       },
     );
@@ -469,6 +481,7 @@ class _ProductSelectionScreenState
 
   Widget _buildBrowse(
     BuildContext context,
+    MasterContent master,
     List<MasterProduct> allProducts,
     List<Category> categories,
     List<SubCategory> subcategories,
@@ -577,10 +590,10 @@ class _ProductSelectionScreenState
                       selectedInCat: selectedInCat,
                       catUsage: _getCatUsage(cat.id, l),
                       onToggle: (p) async {
-                        _track(_toggleProduct(p, selMap, morning, evening));
+                        _track(_toggleProduct(p, master, selMap, morning, evening));
                       },
                       onTimingChange: (p, slot, enabled) async {
-                        _track(_setTiming(p, slot, enabled, morning, evening));
+                        _track(_setTiming(p, master, slot, enabled, morning, evening));
                       },
                       onEdit: (p) => _editCustomProduct(context, p),
                       onOpenDetail: (p) => _openProductDetail(context, p),
@@ -598,6 +611,7 @@ class _ProductSelectionScreenState
 
   Widget _buildGuided(
     BuildContext context,
+    MasterContent master,
     List<MasterProduct> allProducts,
     List<Category> categories,
     List<SubCategory> subcategories,
@@ -681,7 +695,7 @@ class _ProductSelectionScreenState
                   products: searchResults ?? popularProducts,
                   isSearchResult: searchResults != null,
                   selMap: selMap,
-                  onToggle: (p) async { _track(_toggleProduct(p, selMap, morning, evening)); },
+                  onToggle: (p) async { _track(_toggleProduct(p, master, selMap, morning, evening)); },
                   onAddCustom: () => showModalBottomSheet<void>(
                     context: context,
                     isScrollControlled: true,

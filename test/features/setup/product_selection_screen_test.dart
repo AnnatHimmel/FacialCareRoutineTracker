@@ -70,11 +70,9 @@ class _FakeUDR implements UserDataRepository {
   @override Future<void> upsertSchedule(WeekdaySchedule s) =>
       throw UnimplementedError();
   @override Stream<OrderOverride?> watchOrderOverride(Slot s) =>
-      throw UnimplementedError();
-  @override Future<void> upsertOrderOverride(OrderOverride o) =>
-      throw UnimplementedError();
-  @override Future<void> deleteOrderOverride(Slot s) =>
-      throw UnimplementedError();
+      Stream.value(null);
+  @override Future<void> upsertOrderOverride(OrderOverride o) async {}
+  @override Future<void> deleteOrderOverride(Slot s) async {}
 
   @override
   Stream<List<OrderOverride>> watchPerDayOrderOverrides(Slot slot) => Stream.value([]);
@@ -788,6 +786,7 @@ void main() {
   });
 
   _bug1Tests();
+  _orderSyncTests();
 }
 
 // ── Bug 1 — _resolveSlotConflicts must not write rows for other products ──
@@ -877,6 +876,185 @@ class _ConflictResolvingUDR implements UserDataRepository {
       Stream.value([]);
   @override Future<void> upsertCategoryOverride(CategoryOverride o) async {}
   @override Future<void> deleteCategoryOverride(String productId) async {}
+}
+
+// ── Order-override sync — Bug: shelf additions land at the end of the routine ──
+
+// A UDR that pre-seeds selections + an existing global order override and
+// captures every upsertOrderOverride call, so the test can assert whether (and
+// where) a newly-selected product gets synced into the override.
+class _OrderSyncUDR implements UserDataRepository {
+  final Map<Slot, List<ProductSelection>> selections;
+  final OrderOverride? globalOverride;
+  final List<OrderOverride> orderOverridesWritten = [];
+
+  _OrderSyncUDR({required this.selections, this.globalOverride});
+
+  @override
+  Stream<List<ProductSelection>> watchSelections(Slot slot) =>
+      Stream.value(selections[slot] ?? []);
+
+  @override
+  Stream<List<MutedConflict>> watchMutedConflicts() => Stream.value([]);
+
+  @override
+  Future<void> upsertSelection(ProductSelection s) async {}
+
+  @override Future<void> muteConflict(MutedConflict m) async {}
+  @override Future<void> unmuteConflict(String ruleId) async {}
+  @override Stream<List<UserCustomProduct>> watchCustomProducts() =>
+      Stream.value([]);
+  @override Future<void> upsertCustomProduct(UserCustomProduct p) async {}
+  @override Future<void> deleteCustomProduct(String id) async {}
+  @override Stream<List<CollectionItem>> watchCollectionItems() =>
+      throw UnimplementedError();
+  @override Future<void> upsertCollectionItem(CollectionItem item) =>
+      throw UnimplementedError();
+  @override Future<void> deleteCollectionItem(String id) =>
+      throw UnimplementedError();
+  @override Stream<WeekdaySchedule?> watchSchedule(String p, Slot s) =>
+      throw UnimplementedError();
+  @override Stream<List<WeekdaySchedule>> watchAllSchedules() =>
+      Stream.value([]);
+  @override Future<void> upsertSchedule(WeekdaySchedule s) async {}
+  @override Stream<OrderOverride?> watchOrderOverride(Slot s) =>
+      Stream.value(s == Slot.morning ? globalOverride : null);
+  @override
+  Future<void> upsertOrderOverride(OrderOverride o) async =>
+      orderOverridesWritten.add(o);
+  @override Future<void> deleteOrderOverride(Slot s) async {}
+  @override Stream<List<OrderOverride>> watchPerDayOrderOverrides(Slot slot) =>
+      Stream.value([]);
+  @override Future<OrderOverride?> getEffectiveOrderOverride(
+          Slot slot, int weekday) async =>
+      null;
+  @override Future<void> deletePerDayOrderOverride(
+          Slot slot, int weekday) async {}
+  @override Stream<DayRecord?> watchDayRecord(String d, Slot s) =>
+      throw UnimplementedError();
+  @override Future<DayRecord> snapshotAndGetDayRecord(
+          String d, Slot s, List<String> ids, String v) =>
+      throw UnimplementedError();
+  @override Future<void> updateDayRecord(DayRecord r) =>
+      throw UnimplementedError();
+  @override Stream<List<DayRecord>> watchDayRecordsForMonth(String ym) =>
+      throw UnimplementedError();
+  @override Stream<List<DayRecord>> watchAllDayRecords() =>
+      throw UnimplementedError();
+  @override Stream<SkinLogEntry?> watchSkinLog(String d) =>
+      throw UnimplementedError();
+  @override Future<void> upsertSkinLog(SkinLogEntry e) =>
+      throw UnimplementedError();
+  @override Stream<List<SkinLogEntry>> watchAllSkinLogs() =>
+      throw UnimplementedError();
+  @override Future<UserDataExport> exportAllData() =>
+      throw UnimplementedError();
+  @override Future<void> replaceAllData(UserDataExport e) =>
+      throw UnimplementedError();
+  @override Future<void> clearRoutineData() async {}
+  @override Stream<List<CategoryOverride>> watchCategoryOverrides() =>
+      Stream.value([]);
+  @override Future<void> upsertCategoryOverride(CategoryOverride o) async {}
+  @override Future<void> deleteCategoryOverride(String productId) async {}
+}
+
+void _orderSyncTests() {
+  group('ProductSelectionScreen — new product synced into existing order override', () {
+    testWidgets(
+        'selecting a new product inserts it into the existing global order '
+        'override at its admin-sorted position instead of leaving it to '
+        'fall to the end', (tester) async {
+      const catId = 'cat-serum';
+      const cat = Category(id: catId, name: 'סרום', order: 5);
+
+      // p1 (slot order 1) and p2 (slot order 3) are already selected and
+      // are the entire existing manual order override. p3 (slot order 2) is
+      // the new product being added from the shelf — it must land BETWEEN
+      // p1 and p2, not be appended after p2.
+      const p1 = MasterProduct(
+        id: 'p1',
+        name: 'Product One',
+        categoryId: catId,
+        isDeprecated: false,
+        morningConfig: SlotConfig(order: 1, frequencyRule: DailyRule()),
+      );
+      const p2 = MasterProduct(
+        id: 'p2',
+        name: 'Product Two',
+        categoryId: catId,
+        isDeprecated: false,
+        morningConfig: SlotConfig(order: 3, frequencyRule: DailyRule()),
+      );
+      const p3 = MasterProduct(
+        id: 'p3',
+        name: 'Product Three',
+        categoryId: catId,
+        isDeprecated: false,
+        morningConfig: SlotConfig(order: 2, frequencyRule: DailyRule()),
+      );
+
+      final t = DateTime(2025);
+      final sel1 = ProductSelection(
+          id: 's1', productId: 'p1', slot: Slot.morning,
+          isSelected: true, lastModified: t);
+      final sel2 = ProductSelection(
+          id: 's2', productId: 'p2', slot: Slot.morning,
+          isSelected: true, lastModified: t);
+
+      final udr = _OrderSyncUDR(
+        selections: {
+          Slot.morning: [sel1, sel2],
+          Slot.evening: [],
+        },
+        globalOverride: OrderOverride(
+          id: 'order-global-morning',
+          slot: Slot.morning,
+          weekday: null,
+          orderedProductIds: const ['p1', 'p2'],
+          lastModified: t,
+        ),
+      );
+
+      const master = MasterContent(
+        products: [p1, p2, p3],
+        categories: [cat],
+        subcategories: [],
+        rules: [],
+        manifest: MasterListManifest(
+          contentVersion: '1.0.0',
+          appVersion: '1.0.0',
+          changelog: [],
+        ),
+      );
+
+      await tester.pumpWidget(
+          _wrap(master: master, udr: udr, isTabDestination: true));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('browse_row_p3')),
+          matching: find.byType(GestureDetector),
+        ).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        udr.orderOverridesWritten,
+        isNotEmpty,
+        reason: 'a newly-selected product must be synced into the existing '
+            'order override, not silently left to fall to the end at '
+            'read time',
+      );
+      final latest = udr.orderOverridesWritten.last;
+      expect(
+        latest.orderedProductIds,
+        ['p1', 'p3', 'p2'],
+        reason: 'p3 (admin slot order 2) must be inserted between p1 (order '
+            '1) and p2 (order 3)',
+      );
+    });
+  });
 }
 
 void _bug1Tests() {
