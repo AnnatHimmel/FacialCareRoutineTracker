@@ -4,17 +4,14 @@ This document tracks what needs to be done in the Play Console for each release 
 
 ---
 
-## Next release: Order-override sync fix for products added from My Products/shelf
+## Next release: Order-override sync fix for custom products & barcode-scanned products
 
-**Version:** `1.5.3+12` (from `1.5.2+11`). Patch bump — single bug fix, no new user-facing features.
+**Version:** `1.5.4+13` (from `1.5.3+12`). Patch bump — single bug fix, no new user-facing features.
 
-### What changed since `1.5.2+11`
+### What changed since `1.5.3+12`
 
 Bug fix:
-- **Shelf-added products now respect manual order overrides** — selecting a product from the My Products/shelf screen while a manual order override was active used to silently append it to the end of the routine instead of placing it in its correct admin-sorted position. Toggling a product on from My Products now behaves identically to the guided add-product flow.
-
-Internal / tooling (not user-visible):
-- Added a marketing brief doc for external collaborators (`doc/marketing-brief.md`) — not shipped in the app.
+- **Custom products and barcode-scanned products now respect manual order overrides** — creating (or editing) a custom product with a slot enabled, or adding a product by scanning its barcode, while a manual order override was active, used to silently append it to the end of the routine (past SPF) instead of placing it in its correct admin-sorted position. Both flows now behave identically to the My Products/shelf toggle fix shipped in `1.5.3+12`.
 
 **No new Android permissions.** No `AndroidManifest.xml` changes.
 
@@ -37,10 +34,10 @@ No screenshot update needed — no visible UI changes (fix is correctness, not n
 ### What's New (250-char limit)
 
 **Hebrew:**
-> תיקון באג: מוצרים שנוספו מתוך "המוצרים שלי" ממוקמים כעת במיקום הנכון בסדר השגרה, גם כאשר קיים סידור ידני מותאם אישית.
+> תיקון באג: מוצרים מותאמים אישית ומוצרים שנסרקו בבר-קוד ממוקמים כעת במיקום הנכון בשגרה, גם כאשר קיים סידור ידני מותאם אישית.
 
 **English (if maintained):**
-> Bug fix: products added from My Products now land in their correct routine order, even when a manual order override is active.
+> Bug fix: custom and barcode-scanned products now land in their correct routine order, even when a manual order override is active.
 
 ---
 
@@ -58,10 +55,10 @@ No screenshot update needed — no visible UI changes (fix is correctness, not n
 
 ### Internal checklist before submission
 
-- [ ] `version` in `pubspec.yaml` updated to `1.5.3+12` (versionCode 11 → 12)
+- [ ] `version` in `pubspec.yaml` updated to `1.5.4+13` (versionCode 12 → 13)
 - [ ] Signed with the same keystore (never change the signing key)
 - [ ] `flutter build appbundle --release` completes without errors
-- [ ] Smoke-test: with a manual order override active, add a new product from My Products/shelf → it appears at its admin-sorted position, not appended at the end
+- [ ] Smoke-test: with a manual order override active, (a) create a custom product selected into a slot, and (b) scan a barcode to add a product → both appear at their admin-sorted position, not appended at the end
 - [ ] `doc/Play Store/full_description.md` — no change this release
 - [ ] `doc/Play Store/short_description.md` — no change this release
 - [ ] No Data safety / permissions / privacy-policy actions needed this release
@@ -69,6 +66,15 @@ No screenshot update needed — no visible UI changes (fix is correctness, not n
 ---
 
 ## Release history
+
+### Released as `1.5.3+12` — Order-override sync fix for products added from My Products/shelf
+
+Patch bump from `1.5.2+11`. Bug fix only, no new user-facing features.
+
+- **Shelf-added products now respect manual order overrides** — selecting a product from the My Products/shelf screen while a manual order override was active used to silently append it to the end of the routine instead of placing it in its correct admin-sorted position. Toggling a product on from My Products now behaves identically to the guided add-product flow.
+- Internal: added a marketing brief doc for external collaborators (`doc/marketing-brief.md`) — not shipped in the app.
+
+No new permissions, no new network calls, no privacy policy change.
 
 ### Released as `1.5.2+11` — All-time longest streak fix
 
