@@ -302,6 +302,30 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
       ));
     }
 
+    // Place the product correctly if a manual order override is active for a
+    // newly-selected slot — otherwise it silently falls to the end of the
+    // routine, past everything the override lists. Mirrors the shelf-toggle
+    // flow in product_selection_screen.dart.
+    final master = ref.read(masterContentProvider).valueOrNull;
+    if (master != null) {
+      if (product.morningConfig != null && !alreadyMorning) {
+        await scheduler.syncProductIntoOrderOverrides(
+          master: master,
+          productId: product.id,
+          slot: Slot.morning,
+          product: product,
+        );
+      }
+      if (product.eveningConfig != null && !alreadyEvening) {
+        await scheduler.syncProductIntoOrderOverrides(
+          master: master,
+          productId: product.id,
+          slot: Slot.evening,
+          product: product,
+        );
+      }
+    }
+
     if (!mounted) return;
     if (widget.onClose != null) {
       widget.onClose!();

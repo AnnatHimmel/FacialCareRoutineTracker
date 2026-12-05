@@ -859,6 +859,33 @@ class _AddCustomProductSheetState
         await _seedSpreadSchedule(scheduler, id, inMorning, inEvening);
       }
 
+      // Place the product correctly if a manual order override is active for
+      // a selected slot — otherwise it silently falls to the end of the
+      // routine, past everything the override lists (SPF included). Mirrors
+      // the shelf-toggle flow in product_selection_screen.dart.
+      final master = ref.read(masterContentProvider).valueOrNull;
+      if (master != null) {
+        // Pass the just-saved product explicitly rather than relying on
+        // watchCustomProducts() to have re-emitted with it already.
+        final masterProduct = product.toMasterProduct();
+        if (inMorning) {
+          await scheduler.syncProductIntoOrderOverrides(
+            master: master,
+            productId: id,
+            slot: Slot.morning,
+            product: masterProduct,
+          );
+        }
+        if (inEvening) {
+          await scheduler.syncProductIntoOrderOverrides(
+            master: master,
+            productId: id,
+            slot: Slot.evening,
+            product: masterProduct,
+          );
+        }
+      }
+
       if (!mounted) return;
       // After a routine-affecting save, run the auto-sorter and show its
       // "routine ready" summary (which then hands off to the shelf). A brand-new

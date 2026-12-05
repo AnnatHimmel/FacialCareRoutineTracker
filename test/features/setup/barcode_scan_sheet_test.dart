@@ -53,6 +53,11 @@ class _TrackingLookupService extends BarcodeProductLookupService {
 class _CapturingUDR implements UserDataRepository {
   final Map<Slot, List<ProductSelection>> _initial;
   final List<ProductSelection> captured = [];
+  final List<OrderOverride> orderOverridesUpserted = [];
+
+  /// Pre-existing global order override per slot, as if the user had already
+  /// manually reordered their routine on this device.
+  final Map<Slot, OrderOverride?> initialOverrides = {};
 
   _CapturingUDR([Map<Slot, List<ProductSelection>>? initial])
       : _initial = initial ?? {};
@@ -76,8 +81,10 @@ class _CapturingUDR implements UserDataRepository {
   @override Stream<WeekdaySchedule?> watchSchedule(String p, Slot s) => throw UnimplementedError();
   @override Stream<List<WeekdaySchedule>> watchAllSchedules() => throw UnimplementedError();
   @override Future<void> upsertSchedule(WeekdaySchedule s) => throw UnimplementedError();
-  @override Stream<OrderOverride?> watchOrderOverride(Slot s) => throw UnimplementedError();
-  @override Future<void> upsertOrderOverride(OrderOverride o) => throw UnimplementedError();
+  @override Stream<OrderOverride?> watchOrderOverride(Slot s) =>
+      Stream.value(initialOverrides[s]);
+  @override Future<void> upsertOrderOverride(OrderOverride o) async =>
+      orderOverridesUpserted.add(o);
   @override Future<void> deleteOrderOverride(Slot s) => throw UnimplementedError();
 
   @override
@@ -472,6 +479,59 @@ void main() {
 
       expect(udr.captured.length, 1);
       expect(udr.captured.first.slot, Slot.morning);
+    });
+
+    testWidgets(
+        'scanning a product syncs it into an existing order override at its '
+        'admin-sorted position (not left dangling at the end)',
+        (tester) async {
+      // Given: the global morning order override already lists a product
+      // whose admin order (9) is LATER than the scanned product's (1) — as
+      // if the user had manually arranged their routine on this device
+      // before scanning in a new item.
+      const laterProduct = MasterProduct(
+        id: 'prod-after',
+        name: 'Later Product',
+        categoryId: 'cat-toner',
+        isDeprecated: false,
+        morningConfig: SlotConfig(order: 9, frequencyRule: DailyRule()),
+      );
+      final udr = _CapturingUDR();
+      udr.initialOverrides[Slot.morning] = OrderOverride(
+        id: 'order-global-morning',
+        slot: Slot.morning,
+        weekday: null,
+        orderedProductIds: const ['prod-after'],
+        lastModified: DateTime(2025),
+      );
+      final lookup = _TrackingLookupService();
+
+      await tester.pumpWidget(_wrap(
+        master: _contentWith([_morningProduct, laterProduct]),
+        lookup: lookup,
+        udr: udr,
+        testBarcode: _matchingBarcode,
+      ));
+      await tester.pumpAndSettle();
+
+      // When: the user scans and adds the (earlier-ordered) morning product.
+      await tester.tap(find.text('הוסיפי לשגרה'));
+      await tester.pumpAndSettle();
+
+      // Then: it's inserted into the existing override BEFORE the later
+      // product, never left out (which would make it sort after everything
+      // the override lists).
+      expect(udr.captured, isNotEmpty);
+      final morningUpdates =
+          udr.orderOverridesUpserted.where((o) => o.slot == Slot.morning);
+      expect(morningUpdates, isNotEmpty,
+          reason: 'adding a scanned product must sync it into the existing '
+              'morning order override, not leave it for the resolver to '
+              'push to the end');
+      expect(morningUpdates.last.orderedProductIds,
+          ['prod-morning', 'prod-after'],
+          reason: 'the scanned product (admin order 1) must sort before '
+              'the existing override entry (admin order 9)');
     });
 
     testWidgets(
