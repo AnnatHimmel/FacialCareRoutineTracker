@@ -241,10 +241,12 @@ syncProductIntoOrderOverrides({master, productId: String, slot: Slot}) → Futur
   // admin-sorted position. A manual override wins for every id it lists, so a
   // product missing from it sorts after everything the override DOES list
   // (RoutineResolver) — i.e. it silently falls to the end. addProduct() calls
-  // this internally; any OTHER selection path (e.g. the My Products/shelf
-  // toggle in ProductSelectionScreen) must call it explicitly after selecting
-  // a product, or newly-added products appear appended at the end of the
-  // routine instead of in the correct slot position.
+  // this internally; every OTHER selection path must call it explicitly after
+  // selecting a product, or newly-added products appear appended at the end
+  // of the routine instead of in the correct slot position. Callers today:
+  // ProductSelectionScreen (shelf toggle), AddCustomProductSheet (new/edited
+  // custom product), BarcodeScanSheet (scanned master-product match). The
+  // latter two were missing this call until 2026-12-05 — see DECISIONS.md.
 removeProduct({productId: String, slot: Slot}) → Future<void>
 fixProblems({master, slot: Slot}) → Future<RoutineFixResult>
   // RoutineFixResult: {applied, inverse, changeDescriptions, anyPartial}

@@ -7,6 +7,7 @@ import 'package:skincare_tracker/domain/entities/category.dart';
 import 'package:skincare_tracker/domain/entities/collection_item.dart';
 import 'package:skincare_tracker/domain/entities/day_record.dart';
 import 'package:skincare_tracker/domain/entities/master_list_manifest.dart';
+import 'package:skincare_tracker/domain/entities/master_product.dart';
 import 'package:skincare_tracker/domain/entities/muted_conflict.dart';
 import 'package:skincare_tracker/domain/entities/order_override.dart';
 import 'package:skincare_tracker/domain/entities/product_selection.dart';
@@ -38,6 +39,11 @@ class _FakeUDR implements UserDataRepository {
   final List<ProductSelection> selectionsUpserted = [];
   final List<WeekdaySchedule> schedulesUpserted = [];
   final List<UserCustomProduct> customUpserted = [];
+  final List<OrderOverride> orderOverridesUpserted = [];
+
+  /// Pre-existing global order override per slot, as if the user had already
+  /// manually reordered their routine on this device.
+  final Map<Slot, OrderOverride?> initialOverrides = {};
 
   @override
   Stream<List<ProductSelection>> watchSelections(Slot slot) =>
@@ -68,9 +74,9 @@ class _FakeUDR implements UserDataRepository {
   @override Stream<List<WeekdaySchedule>> watchAllSchedules() =>
       Stream.value([]);
   @override Stream<OrderOverride?> watchOrderOverride(Slot s) =>
-      Stream.value(null);
-  @override Future<void> upsertOrderOverride(OrderOverride o) =>
-      throw UnimplementedError();
+      Stream.value(initialOverrides[s]);
+  @override Future<void> upsertOrderOverride(OrderOverride o) async =>
+      orderOverridesUpserted.add(o);
   @override Future<void> deleteOrderOverride(Slot s) =>
       throw UnimplementedError();
   @override Stream<List<OrderOverride>> watchPerDayOrderOverrides(Slot slot) =>
@@ -959,6 +965,80 @@ void main() {
           reason: 'Moisturizer should default to morning');
       expect(udr.customUpserted.single.inEvening, isTrue,
           reason: 'Moisturizer should default to evening');
+    });
+
+    testWidgets(
+        'new custom product syncs into an existing order override at its '
+        'admin-sorted position (not left dangling at the end, past SPF)',
+        (tester) async {
+      // Given: SPF is already in the user's manually-ordered global override
+      // for both slots (e.g. dragged there, or synced from a prior addition).
+      const spfProduct = MasterProduct(
+        id: 'prod-spf',
+        name: 'Daily SPF 50',
+        categoryId: 'cat-spf',
+        isDeprecated: false,
+        morningConfig: SlotConfig(order: 1, frequencyRule: DailyRule()),
+      );
+      final udr = _FakeUDR();
+      udr.initialOverrides[Slot.morning] = OrderOverride(
+        id: 'order-global-morning',
+        slot: Slot.morning,
+        weekday: null,
+        orderedProductIds: const ['prod-spf'],
+        lastModified: DateTime.now(),
+      );
+
+      const master = MasterContent(
+        products: [spfProduct],
+        categories: [moisturizerCat, spfCat],
+        subcategories: [moisturizerSub],
+        rules: [],
+        manifest: MasterListManifest(
+          contentVersion: '1.0.0',
+          appVersion: '1.0.0',
+          changelog: [],
+        ),
+      );
+
+      await tester.pumpWidget(_wrap(
+        master: master,
+        udr: udr,
+        classifier: moisturizerClassifier(),
+      ));
+      await tester.pumpAndSettle();
+
+      // When: the user adds a moisturizer cream (selects both slots by default)
+      // and saves.
+      await tester.enterText(
+          find.byType(TextField).first, 'Daily Moisturizer Cream');
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('הוספה למדף'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('הוספה למדף'));
+      await tester.pumpAndSettle();
+
+      // Then: the new product was inserted into the existing morning order
+      // override at its correct admin position (moisturizer, order 6, before
+      // SPF, order 9) — never left out, which would make it sort after SPF.
+      expect(udr.customUpserted, isNotEmpty);
+      final newId = udr.customUpserted.single.id;
+
+      final morningUpdates =
+          udr.orderOverridesUpserted.where((o) => o.slot == Slot.morning);
+      expect(morningUpdates, isNotEmpty,
+          reason: 'saving a new product must sync it into the existing '
+              'morning order override, not leave it for the resolver to '
+              'push to the end');
+      final morningUpdate = morningUpdates.last;
+      expect(morningUpdate.orderedProductIds, [newId, 'prod-spf'],
+          reason: 'moisturizer (admin order 6) must sort before SPF '
+              '(admin order 9), matching "SPF always last"');
     });
 
     testWidgets(

@@ -1,6 +1,6 @@
 <en-US>
-This update focuses on stability and correctness: it fixes a crash some users hit when upgrading from an older version, makes custom products work correctly everywhere in your routine, and lets you tap past days in your skin journal. Calendar, import/merge, and English-text fixes are also included.
+Products you add from My Products now land exactly where they belong in your routine order — even when you've set a manual order override. No more newly added products getting stuck at the end.
 </en-US>
 <iw-IL>
-העדכון הזה מתמקד ביציבות ובתיקוני דיוק: הוא מתקן קריסה שחלק מהמשתמשים חוו בשדרוג מגרסה ישנה, גורם למוצרים מותאמים אישית לעבוד נכון בכל מקום בשגרה, ומאפשר ללחוץ על ימים קודמים ביומן העור. כלולים גם תיקונים בלוח השנה, בייבוא/מיזוג נתונים ובטקסטים באנגלית.
+מוצרים שמוסיפים דרך "המוצרים שלי" ממוקמים כעת בדיוק במקום הנכון בסדר השגרה - גם כשקיים סידור ידני מותאם אישית. מוצרים חדשים כבר לא "נתקעים" בסוף הרשימה.
 </iw-IL>
