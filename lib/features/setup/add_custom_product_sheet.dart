@@ -99,7 +99,15 @@ class _AddCustomProductSheetState
   bool _saving = false;
   // View-mode state (set when viewProduct != null)
   bool _readOnly = false;
+
+  /// The full stored product behind [AddCustomProductSheet.viewProduct], loaded
+  /// asynchronously. Read it through [_storedProduct].
   UserCustomProduct? _loadedCustomProduct;
+
+  /// The stored product being edited, whichever way the sheet was opened
+  /// (`initialProduct`, or `viewProduct` + pencil). Null for a new product.
+  UserCustomProduct? get _storedProduct =>
+      widget.initialProduct ?? _loadedCustomProduct;
 
   /// Candidate image URLs surfaced by the scan (may be several). When more than
   /// one is present and no local photo has been picked, the user chooses one
@@ -158,19 +166,8 @@ class _AddCustomProductSheetState
         widget.prefillFromScan == null;
     final p = widget.initialProduct;
     if (p != null) {
-      _nameController.text = p.name;
-      _brandController.text = p.brand ?? '';
-      _ingredientsController.text = p.ingredients ?? '';
-      _categoryId = p.categoryId;
-      _subCategoryId = p.subCategoryId;
-      _categoryManuallyChosen = true; // editing: respect the saved category
-      _frequencyTouched = true; // editing: respect the saved frequency
       // comment is loaded after locale is available — deferred to didChangeDependencies
-      _inMorning = p.inMorning;
-      _inEvening = p.inEvening;
-      _isDaily = p.isDaily;
-      _maxTimesPerWeek = p.maxTimesPerWeek ?? 3;
-      if (p.photoKey != null) _loadInitialPhoto(p.photoKey!);
+      _fillFromStoredProduct(p);
     } else if (widget.viewProduct != null) {
       _readOnly = true;
       final vp = widget.viewProduct!;
@@ -226,6 +223,23 @@ class _AddCustomProductSheetState
       // Defer classification until the classifier + master content are ready.
       WidgetsBinding.instance.addPostFrameCallback((_) => _classifyName());
     }
+  }
+
+  /// Fills the form from the full stored product. The comment is not included:
+  /// it depends on the locale, which is not available in [initState].
+  void _fillFromStoredProduct(UserCustomProduct p) {
+    _nameController.text = p.name;
+    _brandController.text = p.brand ?? '';
+    _ingredientsController.text = p.ingredients ?? '';
+    _categoryId = p.categoryId;
+    _subCategoryId = p.subCategoryId;
+    _categoryManuallyChosen = true; // editing: respect the saved category
+    _frequencyTouched = true; // editing: respect the saved frequency
+    _inMorning = p.inMorning;
+    _inEvening = p.inEvening;
+    _isDaily = p.isDaily;
+    _maxTimesPerWeek = p.maxTimesPerWeek ?? 3;
+    if (p.photoKey != null) _loadInitialPhoto(p.photoKey!);
   }
 
   /// Runs the on-device classifier against the current name and, unless the user
@@ -388,7 +402,10 @@ class _AddCustomProductSheetState
 
   Future<void> _loadInitialPhoto(String photoKey) async {
     final bytes = await ref.read(photoRepositoryProvider).readPhoto(photoKey);
-    if (mounted && bytes != null) setState(() => _photoBytes = bytes);
+    // A photo the user picked or removed meanwhile wins over the stored one.
+    if (mounted && bytes != null && !_photoChanged) {
+      setState(() => _photoBytes = bytes);
+    }
   }
 
   /// Loads the full [UserCustomProduct] for the custom-product view-mode so the
@@ -402,15 +419,23 @@ class _AddCustomProductSheetState
     setState(() => _loadedCustomProduct = custom);
   }
 
-  /// Switches from view mode to edit mode for a custom product.
-  void _enableEdit() {
+  /// Switches from view mode to edit mode for a custom product. Waits for the
+  /// stored product first: [MasterProduct] carries only part of it (no per-locale
+  /// comments, no frequency when the product is in no slot), so editing from the
+  /// view data alone would drop fields on save.
+  Future<void> _enableEdit() async {
     if (!widget.isUserProduct) return;
-    if (_loadedCustomProduct != null) {
-      final locale = AppLocalizations.of(context)!.localeName;
-      final result = _loadedCustomProduct!.commentForLocale(locale);
-      if (result != null) _commentController.text = result.$1;
-    }
-    setState(() => _readOnly = false);
+    if (_loadedCustomProduct == null) await _loadCustomProduct();
+    if (!mounted || !_readOnly) return;
+    final stored = _loadedCustomProduct;
+    setState(() {
+      if (stored != null) {
+        _fillFromStoredProduct(stored);
+        final locale = AppLocalizations.of(context)!.localeName;
+        _commentController.text = stored.commentForLocale(locale)?.$1 ?? '';
+      }
+      _readOnly = false;
+    });
   }
 
   bool _commentLoaded = false;
@@ -754,9 +779,8 @@ class _AddCustomProductSheetState
       final brandText = _brandController.text.trim();
       final locale = AppLocalizations.of(context)!.localeName;
       final commentText = _commentController.text.trim();
-      final baseComment = widget.initialProduct?.comment ??
-          _loadedCustomProduct?.comment;
-      final existingComment = Map<String, String>.from(baseComment ?? {});
+      final stored = _storedProduct;
+      final existingComment = Map<String, String>.from(stored?.comment ?? {});
       if (commentText.isNotEmpty) {
         existingComment[locale] = commentText;
       } else {
@@ -767,11 +791,15 @@ class _AddCustomProductSheetState
           (widget.isUserProduct ? widget.viewProduct?.id : null) ??
           _uuid.v4();
 
-      String? photoKey = _isEditing ? widget.initialProduct!.photoKey : null;
+      String? photoKey =
+          stored != null ? stored.photoKey : _viewProductPhotoKey;
       String photoSource = 'unchanged';
       if (_photoBytes != null && (_photoChanged || !_isEditing)) {
         photoKey = 'custom_product_$id';
         await ref.read(photoRepositoryProvider).savePhoto(photoKey, _photoBytes!);
+        // The key is the same after a replacement, so drop the cached bytes or
+        // every thumbnail keeps showing the old photo.
+        ref.invalidate(userPhotoProvider(photoKey));
         photoSource = 'local bytes';
       } else if (_selectedImageUrl != null && !_isEditing) {
         // A scanned remote image was kept — reuse the bytes already cached for
@@ -824,14 +852,17 @@ class _AddCustomProductSheetState
       final scheduler = ref.read(routineServiceProvider);
       await scheduler.upsertCustomProduct(product);
 
+      // Slots the product is actually used in after this save.
+      final bool morningActive;
+      final bool eveningActive;
       if (_isEditing) {
-        final morningSelections =
-            ref.read(selectionsProvider(Slot.morning)).valueOrNull ?? [];
-        final eveningSelections =
-            ref.read(selectionsProvider(Slot.evening)).valueOrNull ?? [];
-        await _updateSlot(scheduler, id, Slot.morning, inMorning, morningSelections);
-        await _updateSlot(scheduler, id, Slot.evening, inEvening, eveningSelections);
+        morningActive = await _updateSlot(
+            scheduler, id, Slot.morning, inMorning, stored?.inMorning);
+        eveningActive = await _updateSlot(
+            scheduler, id, Slot.evening, inEvening, stored?.inEvening);
       } else {
+        morningActive = inMorning;
+        eveningActive = inEvening;
         if (inMorning) {
           await scheduler.upsertSelection(ProductSelection(
             id: _uuid.v4(),
@@ -856,7 +887,7 @@ class _AddCustomProductSheetState
       // no scheduled days. Seed a spread default for each selected slot so the
       // product actually appears in the routine on sensible, well-spaced days.
       if (!_isDaily) {
-        await _seedSpreadSchedule(scheduler, id, inMorning, inEvening);
+        await _seedSpreadSchedule(scheduler, id, morningActive, eveningActive);
       }
 
       // Place the product correctly if a manual order override is active for
@@ -868,7 +899,7 @@ class _AddCustomProductSheetState
         // Pass the just-saved product explicitly rather than relying on
         // watchCustomProducts() to have re-emitted with it already.
         final masterProduct = product.toMasterProduct();
-        if (inMorning) {
+        if (morningActive) {
           await scheduler.syncProductIntoOrderOverrides(
             master: master,
             productId: id,
@@ -876,7 +907,7 @@ class _AddCustomProductSheetState
             product: masterProduct,
           );
         }
-        if (inEvening) {
+        if (eveningActive) {
           await scheduler.syncProductIntoOrderOverrides(
             master: master,
             productId: id,
@@ -900,15 +931,36 @@ class _AddCustomProductSheetState
     }
   }
 
-  Future<void> _updateSlot(
+  /// Photo key carried by the read-only view data. Fallback for the rare case
+  /// where the stored product could not be found, so its photo is not dropped.
+  String? get _viewProductPhotoKey {
+    const prefix = 'user_photo:';
+    final asset = widget.viewProduct?.imageAsset;
+    return asset != null && asset.startsWith(prefix)
+        ? asset.substring(prefix.length)
+        : null;
+  }
+
+  /// Applies the form's choice for [slot] to the product's selection and returns
+  /// whether the product is in use in that slot afterwards.
+  ///
+  /// When the choice equals [storedChoice] the user did not touch it, so the
+  /// selection is left alone: a slot switched off on the shelf must not come
+  /// back because something else was edited. Rows are read from the service, not
+  /// from a provider that may not have loaded yet on the calling screen.
+  Future<bool> _updateSlot(
     RoutineService scheduler,
     String productId,
     Slot slot,
     bool shouldBeSelected,
-    List<ProductSelection> existing,
+    bool? storedChoice,
   ) async {
-    final matches =
-        existing.where((s) => s.productId == productId && s.slot == slot).toList();
+    final matches = (await scheduler.watchSelections(slot).first)
+        .where((s) => s.productId == productId)
+        .toList();
+    if (shouldBeSelected == storedChoice) {
+      return matches.any((s) => s.isSelected);
+    }
     if (matches.isNotEmpty) {
       for (final match in matches) {
         await scheduler.upsertSelection(
@@ -924,6 +976,7 @@ class _AddCustomProductSheetState
         lastModified: DateTime.now(),
       ));
     }
+    return shouldBeSelected;
   }
 
   /// Seeds an evenly-spread [WeekdaySchedule] for a capped product on each
@@ -938,8 +991,9 @@ class _AddCustomProductSheetState
     final days = spreadWeekdays(_maxTimesPerWeek);
     if (days.isEmpty) return;
 
-    final existing =
-        ref.read(allSchedulesProvider).valueOrNull ?? const [];
+    // Read through the service: allSchedulesProvider may not have loaded on the
+    // calling screen, and an empty answer would add a second schedule row.
+    final existing = await scheduler.watchAllSchedules().first;
 
     Future<void> seed(Slot slot) async {
       final already = existing
