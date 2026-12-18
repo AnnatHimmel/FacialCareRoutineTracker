@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for Codex in this repository.
+Guidance for Claude Code and Codex in this repository. `CLAUDE.md` imports this file; edit only this one.
 
 ## Project Overview
 
@@ -68,6 +68,14 @@ Every release uses the same keystore with strictly increasing `versionCode` (`+N
 ### Documentation sync (part of "done")
 After any feature/behavior/architecture change, update the affected living docs — a change is not complete until they reflect it:
 `doc/ARCHITECTURE.md` (components/contracts) · `doc/DECISIONS.md` (dated decision entry) · `doc/FUNCTIONALITY.md` (features/edge cases) · `doc/UI_DESIGN.md` (screens S1–S16). Update in place; never regenerate from templates.
+
+### Shared by Claude Code and Codex
+Skills, commands and agents live only in `.claude/skills/`, `.claude/commands/` and `.claude/agents/`. `.agents/skills/` and `.codex/agents/` hold generated pointers to them: never edit those. After adding, renaming or removing a source, or changing its description, run `dart scripts/sync_codex_config.dart` (`flutter test` fails when the pointers are out of date).
+
+Codex, when reading the shared files: "Claude" means you and `CLAUDE.md` means this file; `/name` is the skill of that name; a named agent is the one in `.codex/agents/`; ignore the `model` and `tools` fields and use your own equivalent for any Claude-only tool. Run `flutter` commands one at a time: two at once crashed in Codex's sandbox.
+
+### Codex tasks open in "The Glow Protocol"
+When Annat asks to open, start or hand over a Codex task, it belongs to the Codex project **The Glow Protocol**. Codex assigns a task to a project by its working folder, and that project's main folder is this repository: always start the task with the repository root (`C:\Workspace\FacialCareRoutineTracker`) as its working folder, never a scratch folder, a worktree, another project or the project's second folder (OneDrive, `ChatGPT\The Glow Protocol`). From there Codex loads this guide, the shared skills and the agents. Tell the task which skill or agent role to use when one fits, and give Annat its link (`codex://threads/<id>`). When starting it from Claude Code, pass `--model gpt-6-astra` while the installed `codex` CLI rejects the default model (seen with 0.154.0).
 
 ## Domain Notes
 

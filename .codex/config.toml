@@ -3,6 +3,24 @@ inherit = "core"
 
 [shell_environment_policy.set]
 CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"
+# Codex's sandbox runs as a different Windows user, so Git refuses the Flutter SDK checkout
+# ("dubious ownership"). Trust only that folder, only inside Codex's shell.
+GIT_CONFIG_COUNT = "1"
+GIT_CONFIG_KEY_0 = "safe.directory"
+GIT_CONFIG_VALUE_0 = "C:/Workspace/utilities/flutter"
+# Flutter and Dart keep settings in %APPDATA%, which the sandbox cannot write; use a separate folder.
+APPDATA = 'C:\Users\annat\AppData\Local\CodexSandboxAppData'
+# Same for the Dart analysis server's cache (normally %LOCALAPPDATA%\.dartServer).
+ANALYZER_STATE_LOCATION_OVERRIDE = 'C:\Users\annat\AppData\Local\CodexSandboxAppData\dartServer'
+
+# Caches Flutter and Dart write outside the repository. Nothing else is opened.
+[sandbox_workspace_write]
+writable_roots = [
+  'C:\Workspace\utilities\flutter\bin\cache',
+  'C:\Users\annat\AppData\Local\Pub\Cache',
+  'C:\Users\annat\AppData\Local\Dart',
+  'C:\Users\annat\AppData\Local\CodexSandboxAppData',
+]
 
 [mcp_servers.supabase]
 url = "https://mcp.supabase.com/mcp"

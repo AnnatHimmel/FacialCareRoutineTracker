@@ -869,7 +869,10 @@ skincare_tracker/
 │
 ├── pubspec.yaml
 ├── analysis_options.yaml
-└── CLAUDE.md
+├── AGENTS.md                           # Guide for Claude Code and Codex
+├── CLAUDE.md                           # Imports AGENTS.md
+├── .claude/                            # Skills, commands and agents (sources)
+└── .agents/, .codex/                   # Codex config; generated pointers to .claude/
 ```
 
 ---
