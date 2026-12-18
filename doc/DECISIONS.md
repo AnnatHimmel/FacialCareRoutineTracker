@@ -8,6 +8,16 @@ Persists architectural and implementation decisions across task contexts. Each a
 
 ## Decisions
 
+### MOD-DEC-TOOL-001: Claude Code and Codex Share One Set of Instructions
+**Date**: 2026-12-18
+**Request**: Let Codex work on the same repository without duplicating the agents, guides and skills.
+**Finding**: `.agents/skills/`, `.codex/agents/` and `AGENTS.md` were full copies that differed from the Claude files only in naming, so every edit had to be made twice.
+**Decision**: `AGENTS.md` is the single guide and `CLAUDE.md` imports it. Skills, commands and agents live only in `.claude/`; `scripts/sync_codex_config.dart` generates short Codex pointers to them, which repeat only the name and description Codex needs for discovery. The project commands (such as `verify-gate`) are now available in Codex too, as skills.
+**Rationale**: Symlinks are off in this Git checkout (`core.symlinks=false`), and Codex has no import syntax, so a pointer that tells it which file to read is the portable reference.
+**Codex project**: "The Glow Protocol" (a ChatGPT project shown in the Codex app) has this repository as its first folder and is trusted to load `.codex/`; its second folder is an empty OneDrive one. The order matters because Codex groups tasks by working folder. Codex tasks for this app are always started from the repository root.
+**Codex sandbox**: `.codex/config.toml` lets Codex trust the Flutter SDK checkout, gives it its own `%APPDATA%` and Dart analyzer cache, and opens only the Flutter, Pub and Dart cache folders for writing. Without it every `flutter` command fails there. Taken from HaKupa, minus its Firebase folders.
+**Affects Files**: `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.codex/agents/`, `.codex/config.toml`, `scripts/sync_codex_config.dart`, `test/core/config/codex_config_test.dart`.
+
 ### MOD-DEC-PROD-001: 12 Products Added to the Master List
 **Date**: 2026-12-18
 **Status**: Applied to the live Supabase project on 2026-12-18; bundle regenerated.
