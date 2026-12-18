@@ -17,6 +17,7 @@ import '../../data/repositories_impl/user_data_repository_impl.dart';
 import '../../domain/entities/category_override.dart';
 import '../../domain/entities/collection_item.dart';
 import '../../domain/entities/master_product.dart';
+import '../../domain/entities/product_merge.dart';
 import '../../domain/entities/muted_conflict.dart';
 import '../../domain/entities/weekday_schedule.dart';
 import '../../domain/services/schedule_days.dart';
@@ -533,3 +534,18 @@ final dayWarningsProvider =
         master: await masterFuture, slot: p.slot, weekday: p.weekday);
   },
 );
+
+final productMatchSuggestionsProvider =
+    StreamProvider<List<ProductMatchSuggestion>>((ref) async* {
+      final masterFuture = ref.watch(masterContentProvider.future);
+      final service = ref.watch(routineServiceProvider);
+      yield* service.watchMatchSuggestions(master: await masterFuture);
+    });
+final productMergesProvider = StreamProvider(
+  (ref) => ref.watch(routineServiceProvider).watchProductMerges(),
+);
+final mergedProductCleanupProvider = FutureProvider<void>((ref) async {
+  await ref
+      .watch(routineServiceProvider)
+      .cleanupMergedProducts(photos: ref.watch(photoRepositoryProvider));
+});

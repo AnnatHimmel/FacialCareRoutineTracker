@@ -11,6 +11,7 @@ import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/product_thumb.dart';
 import '../setup/add_custom_product_sheet.dart';
+import 'product_merge_sheet.dart';
 
 // Stateless since the Pro-tier removal — no local state remains.
 class CollectionScreen extends ConsumerWidget {
@@ -25,12 +26,17 @@ class CollectionScreen extends ConsumerWidget {
     final eveningSelections =
         ref.watch(selectionsProvider(Slot.evening)).valueOrNull ?? [];
     final masterAsync = ref.watch(masterContentProvider);
-    final allProductsList = ref.watch(allProductsProvider).valueOrNull ?? const <MasterProduct>[];
+    final allProductsList =
+        ref.watch(allProductsProvider).valueOrNull ?? const <MasterProduct>[];
 
     final selectedIds = {
       ...morningSelections.where((s) => s.isSelected).map((s) => s.productId),
       ...eveningSelections.where((s) => s.isSelected).map((s) => s.productId),
     };
+    final shelfIds = (ref.watch(collectionItemsProvider).valueOrNull ?? [])
+        .where((item) => item.id.startsWith('merge-shelf-'))
+        .map((item) => item.productId)
+        .toSet();
 
     return masterAsync.when(
       loading: () => Scaffold(
@@ -45,8 +51,13 @@ class CollectionScreen extends ConsumerWidget {
       ),
       data: (master) {
         final allDisplayProducts = allProductsList
-            .where((p) => !p.isDeprecated &&
-                (selectedIds.contains(p.id) || p.editable))
+            .where(
+              (p) =>
+                  !p.isDeprecated &&
+                  (selectedIds.contains(p.id) ||
+                      shelfIds.contains(p.id) ||
+                      p.editable),
+            )
             .toList();
 
         final catById = {for (final c in master.categories) c.id: c};
@@ -67,26 +78,32 @@ class CollectionScreen extends ConsumerWidget {
           backgroundColor: AppColors.surface,
           appBar: GlowAppBar(title: l.navCollection),
           floatingActionButton: FloatingActionButton.extended(
-                  onPressed: () => context.push('/products'),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 4,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9999),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 22),
-                  label: Text(
-                    l.collectionAddRemoveProduct,
-                    style: GoogleFonts.quicksand(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
+            onPressed: () => context.push('/products'),
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            elevation: 4,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(9999),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 22),
+            label: Text(
+              l.collectionAddRemoveProduct,
+              style: GoogleFonts.quicksand(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+          ),
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           body: CustomScrollView(
             slivers: [
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: ProductMatchCards(),
+                ),
+              ),
               // ── Week Glance entry card (always visible) ──────────────────
               const SliverToBoxAdapter(
                 child: Padding(
@@ -194,14 +211,14 @@ class _FreeProductSliver extends StatelessWidget {
                   product: product,
                   categoryLabel: categoryLabel(product),
                   onTap: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => AddCustomProductSheet(
-                  viewProduct: product,
-                  isUserProduct: product.editable,
-                ),
-              ),
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => AddCustomProductSheet(
+                      viewProduct: product,
+                      isUserProduct: product.editable,
+                    ),
+                  ),
                 ),
               );
             }),

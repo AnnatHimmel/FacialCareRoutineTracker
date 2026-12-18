@@ -1,3 +1,9 @@
+import 'dart:convert';
+import '../entities/product_merge.dart';
+import '../entities/user_data_export.dart';
+import '../repositories/photo_repository.dart';
+import 'product_merge_engine.dart';
+import 'product_name_matcher.dart';
 import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
@@ -136,8 +142,7 @@ class RoutineService {
     MasterProduct p,
     Slot slot,
     List<WeekdaySchedule> schedules,
-  ) =>
-      sd.effectiveDays(p, slot, schedules);
+  ) => sd.effectiveDays(p, slot, schedules);
 
   /// Default placement when a product is first added / has no row:
   /// DailyRule → {0..6}; WeeklyMaxRule → evenly spread N days.
@@ -152,8 +157,7 @@ class RoutineService {
   Stream<List<ProductSelection>> watchSelections(Slot slot) =>
       _repo.watchSelections(slot);
 
-  Future<void> upsertSelection(ProductSelection s) =>
-      _repo.upsertSelection(s);
+  Future<void> upsertSelection(ProductSelection s) => _repo.upsertSelection(s);
 
   Stream<WeekdaySchedule?> watchSchedule(String productId, Slot slot) =>
       _repo.watchSchedule(productId, slot);
@@ -161,8 +165,7 @@ class RoutineService {
   Stream<List<WeekdaySchedule>> watchAllSchedules() =>
       _repo.watchAllSchedules();
 
-  Future<void> upsertSchedule(WeekdaySchedule s) =>
-      _repo.upsertSchedule(s);
+  Future<void> upsertSchedule(WeekdaySchedule s) => _repo.upsertSchedule(s);
 
   Stream<OrderOverride?> watchOrderOverride(Slot slot) =>
       _repo.watchOrderOverride(slot);
@@ -184,6 +187,233 @@ class RoutineService {
 
   // ── master+custom merge ──────────────────────────────────────────────────────
 
+  ProductMergeRepository get _mergeRepo => _repo as ProductMergeRepository;
+  Stream<List<ProductMerge>> watchProductMerges() =>
+      _repo is ProductMergeRepository
+      ? _mergeRepo.watchProductMerges()
+      : Stream.value(const []);
+
+  Stream<List<ProductMatchSuggestion>> watchMatchSuggestions({
+    required MasterContent master,
+  }) => _repo is ProductMergeRepository
+      ? _mergeRepo.watchProductMatchDecisions().asyncMap(
+          (_) => matchSuggestions(master: master),
+        )
+      : Stream.value(const []);
+
+  Future<List<ProductMatchSuggestion>> matchSuggestions({
+    required MasterContent master,
+  }) async {
+    final data = await _repo.exportAllData();
+    final fingerprint = _matchFingerprint(master);
+    final result = <ProductMatchSuggestion>[];
+    for (final custom in data.customProducts.where((p) => !p.isDeprecated)) {
+      for (final product in master.products.where((p) => !p.isDeprecated)) {
+        if (data.productMatchDecisions.any(
+          (d) =>
+              d.customProductId == custom.id &&
+              d.masterProductId == product.id &&
+              (d.differentProduct || d.contentFingerprint == fingerprint),
+        )) {
+          continue;
+        }
+        if (!const ProductNameMatcher().isMatch(
+          customName: custom.name,
+          masterName: product.name,
+          customBrand: custom.brand,
+          masterBrand: product.brand,
+        )) {
+          continue;
+        }
+        if (!ProductMergeEngine.preview(
+          data,
+          master,
+          custom.id,
+          product.id,
+        ).canMerge) {
+          continue;
+        }
+        result.add(ProductMatchSuggestion(custom, product));
+      }
+    }
+    return result;
+  }
+
+  static String _matchFingerprint(MasterContent master) => jsonEncode({
+    'version': master.manifest.contentVersion,
+    'products': master.products
+        .map(
+          (p) => [
+            p.id,
+            p.name,
+            p.brand,
+            p.imageAsset,
+            p.categoryId,
+            p.subCategoryId,
+            p.comment,
+            p.commentEn,
+            p.ingredients,
+            p.barcodes,
+            p.isDeprecated,
+            for (final slot in Slot.values)
+              [
+                p.configForSlot(slot)?.order,
+                switch (p.configForSlot(slot)?.frequencyRule) {
+                  WeeklyMaxRule(:final maxPerWeek) => maxPerWeek,
+                  DailyRule() => 'daily',
+                  null => null,
+                },
+              ],
+          ],
+        )
+        .toList(),
+  });
+
+  Future<void> answerProductMatch({
+    required String customProductId,
+    required String masterProductId,
+    required bool differentProduct,
+    required MasterContent master,
+  }) => _mergeRepo.transformProductData(
+    (data) => data.copyWith(
+      productMatchDecisions: [
+        ...data.productMatchDecisions.where(
+          (d) =>
+              d.customProductId != customProductId ||
+              d.masterProductId != masterProductId,
+        ),
+        ProductMatchDecision(
+          customProductId: customProductId,
+          masterProductId: masterProductId,
+          differentProduct: differentProduct,
+          contentFingerprint: _matchFingerprint(master),
+        ),
+      ],
+    ),
+  );
+
+  Future<List<MasterProduct>> eligibleMergeProducts({
+    required MasterContent master,
+    required String customProductId,
+  }) async {
+    final data = await _repo.exportAllData();
+    return master.products
+        .where(
+          (p) => ProductMergeEngine.preview(
+            data,
+            master,
+            customProductId,
+            p.id,
+          ).canMerge,
+        )
+        .toList();
+  }
+
+  Future<ProductMergePreview> previewProductMerge({
+    required MasterContent master,
+    required String customProductId,
+    required String masterProductId,
+  }) async => ProductMergeEngine.preview(
+    await _repo.exportAllData(),
+    master,
+    customProductId,
+    masterProductId,
+  );
+
+  Future<void> mergeCustomProduct({
+    required MasterContent master,
+    required String customProductId,
+    required String masterProductId,
+    bool confirmRemovedSlots = false,
+    DateTime? now,
+  }) => _mergeRepo.transformProductData(
+    (data) => ProductMergeEngine.merge(
+      data,
+      master,
+      customProductId,
+      masterProductId,
+      confirmRemovedSlots,
+      now ?? DateTime.now(),
+    ),
+  );
+
+  Future<void> undoProductMerge({
+    required String customProductId,
+    DateTime? now,
+  }) => _mergeRepo.transformProductData(
+    (data) =>
+        ProductMergeEngine.undo(data, customProductId, now ?? DateTime.now()),
+  );
+
+  Future<void> cleanupMergedProducts({
+    required PhotoRepository photos,
+    DateTime? now,
+  }) async {
+    if (_repo is! ProductMergeRepository) return;
+    final clock = now ?? DateTime.now();
+    Set<String> expired(UserDataExport data) {
+      final hidden = data.customProducts
+          .where((p) => p.isDeprecated)
+          .map((p) => p.id)
+          .toSet();
+      final referenced = data.referencedProductIds;
+      return data.productMerges
+          .where(
+            (m) =>
+                ProductMergeEngine.expired(m, clock) &&
+                hidden.contains(m.customProductId) &&
+                !referenced.contains(m.customProductId),
+          )
+          .map((m) => m.customProductId)
+          .toSet();
+    }
+
+    final current = await _mergeRepo.watchProductMerges().first;
+    if (current.any((m) => ProductMergeEngine.expired(m, clock))) {
+      await _mergeRepo.transformProductData(
+        (data) {
+          final ids = expired(data);
+          return data.copyWith(
+            customProducts: data.customProducts
+                .where((p) => !ids.contains(p.id))
+                .toList(),
+            productMerges: data.productMerges
+                .where((m) => !ids.contains(m.customProductId))
+                .toList(),
+          );
+        },
+        deletedPhotoKeys: (data) {
+          final ids = expired(data);
+          final retained = {
+            for (final p in data.customProducts.where(
+              (p) => !ids.contains(p.id),
+            ))
+              p.photoKey,
+            for (final log in data.skinLogs) ...log.photoPaths,
+          };
+          return data.customProducts
+              .where(
+                (p) =>
+                    ids.contains(p.id) &&
+                    p.photoKey != null &&
+                    !retained.contains(p.photoKey),
+              )
+              .map((p) => p.photoKey!)
+              .toSet()
+              .toList();
+        },
+      );
+    }
+    for (final key in await _mergeRepo.pendingPhotoDeletions()) {
+      final data = await _repo.exportAllData();
+      if (!data.customProducts.any((p) => p.photoKey == key) &&
+          !data.skinLogs.any((l) => l.photoPaths.contains(key))) {
+        await photos.deletePhoto(key);
+      }
+      await _mergeRepo.completePhotoDeletion(key);
+    }
+  }
+
   /// Returns master products followed by all custom products (as MasterProduct).
   /// Custom entries have [MasterProduct.editable] == true.
   Future<List<MasterProduct>> allProducts(MasterContent master) async {
@@ -195,7 +425,11 @@ class RoutineService {
   /// custom product list changes.
   Stream<List<MasterProduct>> watchAllProducts(MasterContent master) =>
       _repo.watchCustomProducts().map(
-            (customs) => [...master.products, ...customs.map((c) => c.toMasterProduct())]);
+        (customs) => [
+          ...master.products,
+          ...customs.map((c) => c.toMasterProduct()),
+        ],
+      );
 
   // ── custom product CRUD pass-throughs ────────────────────────────────────────
 
@@ -203,13 +437,14 @@ class RoutineService {
       _repo.watchCustomProducts();
 
   Future<UserCustomProduct?> getCustomProduct(String id) async =>
-      (await _repo.watchCustomProducts().first).firstWhereOrNull((p) => p.id == id);
+      (await _repo.watchCustomProducts().first).firstWhereOrNull(
+        (p) => p.id == id,
+      );
 
   Future<void> upsertCustomProduct(UserCustomProduct p) =>
       _repo.upsertCustomProduct(p);
 
-  Future<void> deleteCustomProduct(String id) =>
-      _repo.deleteCustomProduct(id);
+  Future<void> deleteCustomProduct(String id) => _repo.deleteCustomProduct(id);
 
   // ── orderForDay ─────────────────────────────────────────────────────────────
 
@@ -303,16 +538,18 @@ class RoutineService {
     // Exclude products whose schedule for this slot was explicitly cleared to
     // empty (mirrors the Order screen's _sortedProducts filter).
     bool isExcluded(String id) => schedules.any(
-          (s) => s.productId == id && s.slot == slot && s.weekdays.isEmpty,
-        );
+      (s) => s.productId == id && s.slot == slot && s.weekdays.isEmpty,
+    );
 
     final mergedProducts = await allProducts(master);
     final products = mergedProducts
-        .where((p) =>
-            !p.isDeprecated &&
-            selectedIds.contains(p.id) &&
-            p.configForSlot(slot) != null &&
-            !isExcluded(p.id))
+        .where(
+          (p) =>
+              !p.isDeprecated &&
+              selectedIds.contains(p.id) &&
+              p.configForSlot(slot) != null &&
+              !isExcluded(p.id),
+        )
         .toList();
 
     final adminCmp = ProductSorter.adminComparator(
@@ -411,11 +648,9 @@ class RoutineService {
           : const <int>{};
       final totalUses = activeDaysSet.length + otherDaysSet.length;
       if (totalUses > rule.maxPerWeek) {
-        overused.add(OveruseEntry(
-          product: p,
-          count: totalUses,
-          cap: rule.maxPerWeek,
-        ));
+        overused.add(
+          OveruseEntry(product: p, count: totalUses, cap: rule.maxPerWeek),
+        );
       }
     }
 
@@ -426,8 +661,9 @@ class RoutineService {
       final activeDaysSet = effectiveDays(p, slot, schedules);
       if (activeDaysSet.isNotEmpty) continue;
       final hasOtherSlot = p.configForSlot(otherSlot) != null;
-      final otherDaysCount =
-          hasOtherSlot ? effectiveDays(p, otherSlot, schedules).length : 0;
+      final otherDaysCount = hasOtherSlot
+          ? effectiveDays(p, otherSlot, schedules).length
+          : 0;
       if (otherDaysCount == 0) zeroDayCount++;
     }
 
@@ -452,8 +688,9 @@ class RoutineService {
     final schedules = await _repo.watchAllSchedules().first;
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
-    final overrideMaps =
-        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
+    final overrideMaps = categoryOverrideMaps(
+      await _repo.watchCategoryOverrides().first,
+    );
 
     // Build selected non-deprecated products for each slot
     Set<String> selectedIds(List<ProductSelection> sels) =>
@@ -462,10 +699,12 @@ class RoutineService {
     final mergedProducts = await allProducts(master);
     List<MasterProduct> slotProductsFor(Slot s, Set<String> ids) =>
         mergedProducts
-            .where((p) =>
-                !p.isDeprecated &&
-                ids.contains(p.id) &&
-                p.configForSlot(s) != null)
+            .where(
+              (p) =>
+                  !p.isDeprecated &&
+                  ids.contains(p.id) &&
+                  p.configForSlot(s) != null,
+            )
             .toList();
 
     final morningIds = selectedIds(morningSelections);
@@ -473,10 +712,10 @@ class RoutineService {
     final morningProducts = slotProductsFor(Slot.morning, morningIds);
     final eveningProducts = slotProductsFor(Slot.evening, eveningIds);
 
-    final slotProds =
-        slot == Slot.morning ? morningProducts : eveningProducts;
-    final otherSlotProds =
-        slot == Slot.morning ? eveningProducts : morningProducts;
+    final slotProds = slot == Slot.morning ? morningProducts : eveningProducts;
+    final otherSlotProds = slot == Slot.morning
+        ? eveningProducts
+        : morningProducts;
 
     return warningsForDayFrom(
       master: master,
@@ -493,24 +732,27 @@ class RoutineService {
 
   // ── weekGlance ──────────────────────────────────────────────────────────────
 
-  Future<WeekGlance> weekGlance({
-    required MasterContent master,
-  }) async {
+  Future<WeekGlance> weekGlance({required MasterContent master}) async {
     final morningSelections = await _repo.watchSelections(Slot.morning).first;
     final eveningSelections = await _repo.watchSelections(Slot.evening).first;
     final schedules = await _repo.watchAllSchedules().first;
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
     // Fetch category overrides so Week Glance sorts identically to Daily Home.
-    final overrideMaps =
-        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
+    final overrideMaps = categoryOverrideMaps(
+      await _repo.watchCategoryOverrides().first,
+    );
 
     // Deliberate: the week matrix shows ONE row order per slot for the whole
     // week, so only the global override applies here. Per-day overrides are
     // honored by the per-day surfaces (orderForDay / dailyRoutineProvider);
     // they cannot be represented in a single product×day matrix.
-    final morningOrderOverride = await _repo.watchOrderOverride(Slot.morning).first;
-    final eveningOrderOverride = await _repo.watchOrderOverride(Slot.evening).first;
+    final morningOrderOverride = await _repo
+        .watchOrderOverride(Slot.morning)
+        .first;
+    final eveningOrderOverride = await _repo
+        .watchOrderOverride(Slot.evening)
+        .first;
 
     final mergedProducts = await allProducts(master);
     return const WeekGlanceBuilder().build(
@@ -544,22 +786,24 @@ class RoutineService {
 
     // Upsert selection
     final existingSelections = await _repo.watchSelections(slot).first;
-    final existingSel =
-        existingSelections.where((s) => s.productId == productId).firstOrNull;
+    final existingSel = existingSelections
+        .where((s) => s.productId == productId)
+        .firstOrNull;
 
     if (existingSel != null) {
-      await _repo.upsertSelection(existingSel.copyWith(
-        isSelected: true,
-        lastModified: DateTime.now(),
-      ));
+      await _repo.upsertSelection(
+        existingSel.copyWith(isSelected: true, lastModified: DateTime.now()),
+      );
     } else {
-      await _repo.upsertSelection(ProductSelection(
-        id: _uuid.v4(),
-        productId: productId,
-        slot: slot,
-        isSelected: true,
-        lastModified: DateTime.now(),
-      ));
+      await _repo.upsertSelection(
+        ProductSelection(
+          id: _uuid.v4(),
+          productId: productId,
+          slot: slot,
+          isSelected: true,
+          lastModified: DateTime.now(),
+        ),
+      );
     }
 
     // Write default schedule only for WeeklyMaxRule products (DailyRule has
@@ -573,13 +817,15 @@ class RoutineService {
 
     if (existingRow == null && rule is WeeklyMaxRule) {
       final defaultDays = _spreadN7(rule.maxPerWeek);
-      await _repo.upsertSchedule(WeekdaySchedule(
-        id: _uuid.v4(),
-        productId: productId,
-        slot: slot,
-        weekdays: defaultDays,
-        lastModified: DateTime.now(),
-      ));
+      await _repo.upsertSchedule(
+        WeekdaySchedule(
+          id: _uuid.v4(),
+          productId: productId,
+          slot: slot,
+          weekdays: defaultDays,
+          lastModified: DateTime.now(),
+        ),
+      );
     }
 
     // Return admin-sorted index (custom products not in master list → 0)
@@ -590,8 +836,9 @@ class RoutineService {
         .map((s) => s.productId)
         .toSet();
     final selectedProducts = mergedProducts
-        .where((p) =>
-            selectedIds.contains(p.id) && p.configForSlot(slot) != null)
+        .where(
+          (p) => selectedIds.contains(p.id) && p.configForSlot(slot) != null,
+        )
         .toList();
 
     final cmp = ProductSorter.adminComparator(
@@ -632,7 +879,8 @@ class RoutineService {
     MasterProduct? product,
   }) async {
     final products = mergedProducts ?? await allProducts(master);
-    final target = product ?? products.firstWhereOrNull((p) => p.id == productId);
+    final target =
+        product ?? products.firstWhereOrNull((p) => p.id == productId);
     if (target == null) return;
 
     final cmp = ProductSorter.adminComparator(
@@ -645,10 +893,16 @@ class RoutineService {
       if (existingIds.contains(productId)) return existingIds;
       int insertAt = 0;
       for (int i = 0; i < existingIds.length; i++) {
-        final existing = products.firstWhereOrNull((p) => p.id == existingIds[i]);
+        final existing = products.firstWhereOrNull(
+          (p) => p.id == existingIds[i],
+        );
         if (existing != null && cmp(existing, target) <= 0) insertAt = i + 1;
       }
-      return [...existingIds.sublist(0, insertAt), productId, ...existingIds.sublist(insertAt)];
+      return [
+        ...existingIds.sublist(0, insertAt),
+        productId,
+        ...existingIds.sublist(insertAt),
+      ];
     }
 
     final globalOverride = await _repo.watchOrderOverride(slot).first;
@@ -678,13 +932,13 @@ class RoutineService {
   }) async {
     // Deselect all matching rows (defensive against duplicate DB records)
     final existingSelections = await _repo.watchSelections(slot).first;
-    final matches =
-        existingSelections.where((s) => s.productId == productId).toList();
+    final matches = existingSelections
+        .where((s) => s.productId == productId)
+        .toList();
     for (final match in matches) {
-      await _repo.upsertSelection(match.copyWith(
-        isSelected: false,
-        lastModified: DateTime.now(),
-      ));
+      await _repo.upsertSelection(
+        match.copyWith(isSelected: false, lastModified: DateTime.now()),
+      );
     }
 
     // Clear schedule (write empty weekdays)
@@ -693,10 +947,9 @@ class RoutineService {
         .where((s) => s.productId == productId && s.slot == slot)
         .firstOrNull;
     if (existingRow != null) {
-      await _repo.upsertSchedule(existingRow.copyWith(
-        weekdays: const {},
-        lastModified: DateTime.now(),
-      ));
+      await _repo.upsertSchedule(
+        existingRow.copyWith(weekdays: const {}, lastModified: DateTime.now()),
+      );
     }
 
     // Strip product from order overrides for this slot
@@ -722,9 +975,28 @@ class RoutineService {
           await _repo.deletePerDayOrderOverride(slot, perDay.weekday!);
         } else {
           await setOrder(
-              slot: slot, weekday: perDay.weekday, orderedIds: updated);
+            slot: slot,
+            weekday: perDay.weekday,
+            orderedIds: updated,
+          );
         }
       }
+    }
+    if (_repo is ProductMergeRepository) {
+      await _mergeRepo.transformProductData(
+        (data) =>
+            data.selections.any((s) => s.productId == productId && s.isSelected)
+            ? data
+            : data.copyWith(
+                collectionItems: data.collectionItems
+                    .where(
+                      (c) =>
+                          c.productId != productId ||
+                          !c.id.startsWith('merge-shelf-'),
+                    )
+                    .toList(),
+              ),
+      );
     }
   }
 
@@ -741,15 +1013,18 @@ class RoutineService {
         .firstOrNull;
     if (existing != null) {
       await _repo.upsertSchedule(
-          existing.copyWith(weekdays: days, lastModified: DateTime.now()));
+        existing.copyWith(weekdays: days, lastModified: DateTime.now()),
+      );
     } else {
-      await _repo.upsertSchedule(WeekdaySchedule(
-        id: _uuid.v4(),
-        productId: productId,
-        slot: slot,
-        weekdays: days,
-        lastModified: DateTime.now(),
-      ));
+      await _repo.upsertSchedule(
+        WeekdaySchedule(
+          id: _uuid.v4(),
+          productId: productId,
+          slot: slot,
+          weekdays: days,
+          lastModified: DateTime.now(),
+        ),
+      );
     }
   }
 
@@ -789,24 +1064,31 @@ class RoutineService {
   // ── applyMutationsPersisting ─────────────────────────────────────────────────
 
   /// Applies [mutations] to the repo (used for Undo, replaying inverse).
-  Future<void> applyMutationsPersisting(List<ScheduleMutation> mutations) async {
+  Future<void> applyMutationsPersisting(
+    List<ScheduleMutation> mutations,
+  ) async {
     final schedules = await _repo.watchAllSchedules().first;
     for (final m in mutations) {
-      final existing =
-          schedules.where((s) => s.productId == m.productId && s.slot == m.slot).firstOrNull;
+      final existing = schedules
+          .where((s) => s.productId == m.productId && s.slot == m.slot)
+          .firstOrNull;
       if (existing != null) {
-        await _repo.upsertSchedule(existing.copyWith(
-          weekdays: Set<int>.from(m.days),
-          lastModified: DateTime.now(),
-        ));
+        await _repo.upsertSchedule(
+          existing.copyWith(
+            weekdays: Set<int>.from(m.days),
+            lastModified: DateTime.now(),
+          ),
+        );
       } else {
-        await _repo.upsertSchedule(WeekdaySchedule(
-          id: _uuid.v4(),
-          productId: m.productId,
-          slot: m.slot,
-          weekdays: Set<int>.from(m.days),
-          lastModified: DateTime.now(),
-        ));
+        await _repo.upsertSchedule(
+          WeekdaySchedule(
+            id: _uuid.v4(),
+            productId: m.productId,
+            slot: m.slot,
+            weekdays: Set<int>.from(m.days),
+            lastModified: DateTime.now(),
+          ),
+        );
       }
     }
   }
@@ -825,8 +1107,9 @@ class RoutineService {
     var schedules = await _repo.watchAllSchedules().first;
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
-    final overrideMaps =
-        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
+    final overrideMaps = categoryOverrideMaps(
+      await _repo.watchCategoryOverrides().first,
+    );
 
     final mergedProducts = await allProducts(master);
 
@@ -834,10 +1117,12 @@ class RoutineService {
         sels.where((s) => s.isSelected).map((s) => s.productId).toSet();
 
     List<MasterProduct> slotProducts(Slot s, Set<String> ids) => mergedProducts
-        .where((p) =>
-            !p.isDeprecated &&
-            ids.contains(p.id) &&
-            p.configForSlot(s) != null)
+        .where(
+          (p) =>
+              !p.isDeprecated &&
+              ids.contains(p.id) &&
+              p.configForSlot(s) != null,
+        )
         .toList();
 
     final morningIds = selectedIds(morningSelections);
@@ -908,7 +1193,8 @@ class RoutineService {
     bool anyPartial = false;
 
     for (final conflict in active) {
-      final inMorning = morningProducts.any((p) => p.id == conflict.productA.id) &&
+      final inMorning =
+          morningProducts.any((p) => p.id == conflict.productA.id) &&
           morningProducts.any((p) => p.id == conflict.productB.id);
       final conflictSlot = inMorning ? Slot.morning : Slot.evening;
 
@@ -926,8 +1212,9 @@ class RoutineService {
       // a mutation), we must write an explicit suppression row. Otherwise the
       // product remains active on all days via its default-to-all-7 behaviour.
       final supplemented = List<ScheduleMutation>.from(resolution.mutations);
-      final mutatedIds =
-          supplemented.map((m) => '${m.productId}|${m.slot.name}').toSet();
+      final mutatedIds = supplemented
+          .map((m) => '${m.productId}|${m.slot.name}')
+          .toSet();
 
       // The resolver assigns no days to the yielder when anchor took them all.
       // Detect: a product is involved (productA or productB) in this conflict
@@ -937,7 +1224,8 @@ class RoutineService {
         final key = '${p.id}|${conflictSlot.name}';
         if (mutatedIds.contains(key)) continue;
         final hasRow = schedules.any(
-            (s) => s.productId == p.id && s.slot == conflictSlot);
+          (s) => s.productId == p.id && s.slot == conflictSlot,
+        );
         if (hasRow) continue;
         // Check if this product would still be active on all 7 days (DailyRule, no row)
         final rule = p.configForSlot(conflictSlot)?.frequencyRule;
@@ -949,17 +1237,21 @@ class RoutineService {
             ? conflict.productB
             : conflict.productA;
         final partnerKey = '${partner.id}|${conflictSlot.name}';
-        final partnerCleared = supplemented
-            .any((m) => '${m.productId}|${m.slot.name}' == partnerKey && m.days.isEmpty);
+        final partnerCleared = supplemented.any(
+          (m) =>
+              '${m.productId}|${m.slot.name}' == partnerKey && m.days.isEmpty,
+        );
         if (partnerCleared) continue;
         // Day-separation: the yielder has no remaining days after the anchor
         // claimed them all. Write an explicit suppression row so the DailyRule
         // default (all-7) doesn't keep it active.
-        supplemented.add(ScheduleMutation(
-          productId: p.id,
-          slot: conflictSlot,
-          days: const <int>{},
-        ));
+        supplemented.add(
+          ScheduleMutation(
+            productId: p.id,
+            slot: conflictSlot,
+            days: const <int>{},
+          ),
+        );
       }
 
       // Build inverse from actual repo state BEFORE applying mutations.
@@ -971,11 +1263,15 @@ class RoutineService {
         final priorRow = schedules
             .where((s) => s.productId == m.productId && s.slot == m.slot)
             .firstOrNull;
-        trueInverse.add(ScheduleMutation(
-          productId: m.productId,
-          slot: m.slot,
-          days: priorRow != null ? Set<int>.from(priorRow.weekdays) : const <int>{},
-        ));
+        trueInverse.add(
+          ScheduleMutation(
+            productId: m.productId,
+            slot: m.slot,
+            days: priorRow != null
+                ? Set<int>.from(priorRow.weekdays)
+                : const <int>{},
+          ),
+        );
       }
 
       // Capture EFFECTIVE before-days (daily-with-no-row counts as 7, not 0)
@@ -984,8 +1280,11 @@ class RoutineService {
       for (final m in supplemented) {
         final p = mergedProducts.where((p) => p.id == m.productId).firstOrNull;
         if (p == null) continue;
-        beforeDaysByKey['${m.productId}|${m.slot.name}'] =
-            sd.effectiveDays(p, m.slot, schedules);
+        beforeDaysByKey['${m.productId}|${m.slot.name}'] = sd.effectiveDays(
+          p,
+          m.slot,
+          schedules,
+        );
       }
 
       // Persist mutations, updating local snapshot
@@ -1002,8 +1301,9 @@ class RoutineService {
           lastModified: DateTime.now(),
         );
         await _repo.upsertSchedule(updated);
-        final idx = schedules
-            .indexWhere((s) => s.productId == m.productId && s.slot == m.slot);
+        final idx = schedules.indexWhere(
+          (s) => s.productId == m.productId && s.slot == m.slot,
+        );
         if (idx >= 0) {
           schedules = [...schedules]..[idx] = updated;
         } else {
@@ -1030,9 +1330,12 @@ class RoutineService {
             beforeDaysByKey['${m.productId}|${m.slot.name}'] ?? const <int>{};
         final after = m.days;
         if (before.isNotEmpty && after.isEmpty) {
-          final otherSlot =
-              m.slot == Slot.morning ? Slot.evening : Slot.morning;
-          final p = mergedProducts.where((p) => p.id == m.productId).firstOrNull;
+          final otherSlot = m.slot == Slot.morning
+              ? Slot.evening
+              : Slot.morning;
+          final p = mergedProducts
+              .where((p) => p.id == m.productId)
+              .firstOrNull;
           if (p?.configForSlot(otherSlot) != null) movedSlot = true;
         }
         beforeTotal += before.length;
@@ -1041,14 +1344,16 @@ class RoutineService {
       final kind = movedSlot
           ? RoutineChangeKind.movedSlot
           : afterTotal < beforeTotal
-              ? RoutineChangeKind.reducedFrequency
-              : RoutineChangeKind.movedDays;
-      allChanges.add(RoutineChange(
-        slot: conflictSlot,
-        kind: kind,
-        he: resolution.description,
-        en: resolution.descriptionEn ?? resolution.description,
-      ));
+          ? RoutineChangeKind.reducedFrequency
+          : RoutineChangeKind.movedDays;
+      allChanges.add(
+        RoutineChange(
+          slot: conflictSlot,
+          kind: kind,
+          he: resolution.description,
+          en: resolution.descriptionEn ?? resolution.description,
+        ),
+      );
     }
 
     return RoutineFixResult(
@@ -1071,10 +1376,7 @@ class RoutineService {
   Future<RoutineBuildSummary> buildRoutineSummary({
     required MasterContent master,
   }) async {
-    final fix = await fixProblems(
-      master: master,
-      slot: Slot.morning,
-    );
+    final fix = await fixProblems(master: master, slot: Slot.morning);
 
     final morningSelections = await _repo.watchSelections(Slot.morning).first;
     final eveningSelections = await _repo.watchSelections(Slot.evening).first;
@@ -1098,16 +1400,18 @@ class RoutineService {
     final schedules = await _repo.watchAllSchedules().first;
     final mutedConflicts = await _repo.watchMutedConflicts().first;
     final mutedRuleIds = mutedConflicts.map((m) => m.ruleId).toSet();
-    final overrideMaps =
-        categoryOverrideMaps(await _repo.watchCategoryOverrides().first);
+    final overrideMaps = categoryOverrideMaps(
+      await _repo.watchCategoryOverrides().first,
+    );
 
-    List<MasterProduct> slotProducts(Slot s, Set<String> ids) =>
-        mergedProducts
-            .where((p) =>
-                !p.isDeprecated &&
-                ids.contains(p.id) &&
-                p.configForSlot(s) != null)
-            .toList();
+    List<MasterProduct> slotProducts(Slot s, Set<String> ids) => mergedProducts
+        .where(
+          (p) =>
+              !p.isDeprecated &&
+              ids.contains(p.id) &&
+              p.configForSlot(s) != null,
+        )
+        .toList();
 
     final conflicts = IncompatibilityChecker().getConflictsForDay(
       morningProducts: slotProducts(Slot.morning, morningIds),
@@ -1131,11 +1435,13 @@ class RoutineService {
       if (!seen.add(key)) continue;
       final slot = _advisorySlot(c, schedules);
       if (slot == null) continue;
-      advisories.add(RoutineAdvisory(
-        slot: slot,
-        he: c.reason ?? '',
-        en: c.reasonEn ?? c.reason ?? '',
-      ));
+      advisories.add(
+        RoutineAdvisory(
+          slot: slot,
+          he: c.reason ?? '',
+          en: c.reasonEn ?? c.reason ?? '',
+        ),
+      );
     }
 
     return RoutineBuildSummary(
@@ -1152,8 +1458,9 @@ class RoutineService {
   Slot? _advisorySlot(ConflictInfo c, List<WeekdaySchedule> schedules) {
     final a = c.productA;
     final b = c.productB;
-    Set<int> days(MasterProduct p, Slot s) =>
-        p.configForSlot(s) != null ? sd.effectiveDays(p, s, schedules) : <int>{};
+    Set<int> days(MasterProduct p, Slot s) => p.configForSlot(s) != null
+        ? sd.effectiveDays(p, s, schedules)
+        : <int>{};
 
     if (c.scope == RuleScope.withinSlot) {
       for (final s in const [Slot.morning, Slot.evening]) {
@@ -1185,13 +1492,15 @@ class RoutineService {
     final id = weekday == null
         ? 'order-global-${slot.name}'
         : 'order-day-${slot.name}-$weekday';
-    await _repo.upsertOrderOverride(OrderOverride(
-      id: id,
-      slot: slot,
-      weekday: weekday,
-      orderedProductIds: orderedIds,
-      lastModified: DateTime.now(),
-    ));
+    await _repo.upsertOrderOverride(
+      OrderOverride(
+        id: id,
+        slot: slot,
+        weekday: weekday,
+        orderedProductIds: orderedIds,
+        lastModified: DateTime.now(),
+      ),
+    );
   }
 
   Future<void> resetOrder({required Slot slot, int? weekday}) async {
@@ -1273,10 +1582,12 @@ class RoutineService {
 
     final mergedProducts = await allProducts(master);
     List<MasterProduct> slotProducts(Slot s, Set<String> ids) => mergedProducts
-        .where((p) =>
-            !p.isDeprecated &&
-            ids.contains(p.id) &&
-            p.configForSlot(s) != null)
+        .where(
+          (p) =>
+              !p.isDeprecated &&
+              ids.contains(p.id) &&
+              p.configForSlot(s) != null,
+        )
         .toList();
 
     final morningIds = selectedIds(morningSelections);

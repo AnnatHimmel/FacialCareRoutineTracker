@@ -953,6 +953,58 @@ Will be replaced post-v1.0 with a key-entry form + cloud backup controls.
 
 ---
 
+### S1b / S14 extension — Custom-to-master merge (UC-24)
+
+**Purpose and placement:** Shelf (`CollectionScreen`) shows eligible-match cards above its existing product list, including custom products outside all slots. Update Review (S14) reuses these cards before unrelated new products and excludes suggested master IDs from unrelated-new rows. Custom details add **Replace with master-list product** below Edit. Master details add a persistent **Undo merge** card and last eligible date. Existing navigation, update continuation and backup actions remain available.
+
+**Wireframe (logical reading order; mirrored in Hebrew):**
+```text
+Shelf / Update review
+  Possible match: [custom image] Brand / Name
+  [Review match] or [Choose match (N)]
+Comparison sheet
+  Is this the same product?
+  [Your image, brand, name] [Master image, brand, name]
+  Master image/name/category/ingredients/comment replace yours.
+  Your photo and notes are not carried over.
+  [Complete selectable notes] [Copy notes]
+  [If relevant: leaves Morning / Evening]
+  [ ] I understand it will leave the named slot(s).
+  [Same product] [Different product] [Not now]
+Master details
+  Merged from: custom name
+  Undo available through: localized last eligible date
+  [Undo merge]
+```
+
+| Component | Data and interaction | Testable appearance |
+|-----------|----------------------|---------------------|
+| Match card | `routineServiceProvider.matchSuggestions`; one candidate opens comparison, several open chooser | `GlowCard`, 28px radius, `AppColors.surfaceLow`, `AppColors.glow`, 16px padding; `AppTypography.headlineMd` / `AppColors.primary`; body `bodyMd` / `onSurface` |
+| Candidate / manual chooser | Automatic candidates or searchable active master catalogue from `masterContentProvider`; eligibility via `eligibleMergeProducts`; choose one or none | Scrollable sheet, 32px top radius, `AppColors.surface`, 20px side padding, 16px gaps, 52px `ProductThumb`, 16px input radius; names wrap |
+| Pair comparison | Preview supplies custom/master data and unsupported occupied slots; visible before answering | Two equal-width columns, 12px gap, 64px images, `labelMd` labels and `bodyMd` names; stack at large text scales if needed; photographs never mirror |
+| Disclosure / notes | Explain master metadata/category precedence, loss of own photo/notes and category correction; selectable notes plus **Copy notes** | `AppTypography.bodyMd`, `AppColors.onSurface`; full notes in `GlowCard` using `surfaceLow`; no truncation; Copy shows localized Notes copied feedback in a screen-reader live region |
+| Slot confirmation | Names every occupied slot absent from master; explicit checkbox before confirmation | `SoftWarningBanner`; unchecked checkbox; **Same product** disabled until acknowledged; no offer if master supports none of the occupied slots |
+| Answers | Same invokes `mergeCustomProduct`; Different / Not now invoke `answerProductMatch` | Pill `FilledButton` primary action; secondary `TextButton`s; minimum 48px touch height; writing disables actions and shows progress |
+| Undo | RoutineService supplies active merge metadata/expiry; `undoProductMerge` restores | `GlowCard` with `AppColors.surfaceLow`; date `labelMd`; separately named action per retained copy when several target this master |
+
+**Interactions and states:**
+- Only explicit merge-shelf- ownership exposes an unselected master; legacy lifecycle rows alone do not. Shelf-only replacements retain this marker after copy expiry. Normal shelf removal clears it once both slots are off, preserving legacy lifecycle details.
+- Manual replacement remains available after **Different product**, searches names/brands without automatic matcher restrictions, and lists eligible non-deprecated masters. A custom product with no occupied slots can target any active master. No eligible results shows a localized explanation and close action.
+- Candidate selection only opens comparison. **Same product** is the final explicit confirmation after all disclosures and any slot-loss acknowledgement. Success closes the sheet, refreshes Shelf, shows master details and offers Undo in success feedback. The detail Undo action remains independently of the snackbar.
+- **Different product** remembers the pair indefinitely. **Not now** persists deferral for the current master-content revision, never ordinary relaunch. The multiple-candidate chooser offers none/not-now without merging.
+- Undo states the localized last eligible date supplied using `DayBoundaryService` and the 06:00 boundary. After expiry the action disappears. Successful Undo refreshes Shelf and returns to custom details. Multiple retained copies get separate named Undo controls.
+- Inline loading leaves Shelf usable. No suggestions means no match card. Empty search retains search/close. Missing images use the existing thumbnail fallback. A stale/ineligible preview explains why confirmation is unavailable.
+- Double submission is prevented. Failure keeps the current sheet/detail and data visible, announces a localized live-region error and permits retry. Merge/undo success uses localized snackbars and refreshed content.
+- Normal over-cap and incompatibility feedback is recalculated after success, stays advisory, preserves weekdays and retains muted conflicts. Merged copies never appear in Shelf, product selection, routines or suggestions; retained metadata is used only for Undo context.
+
+**Existing controls and backup conflicts:** Preserve the original Edit product pill and transparent sheet, adding button semantics only. Conflict cards show product names and localized Custom product / Product merge / Match answer labels instead of technical entity keys.
+
+**RTL and accessibility:** All strings use Hebrew and English ARB entries, including dates, slots and errors. Reading/focus order follows ambient direction, custom then master. Latin brand/name spans use natural bidi; images never mirror. Added chevrons choose left/right from ambient direction and set `textDirection: TextDirection.ltr`. Stable localized accessible names include **Review match**, **Choose match**, **Search master products**, **Copy notes**, **Same product**, **Different product**, **Not now**, **Undo merge**; repeated controls include product names. Checkbox semantics announce slots and checked state. Keyboard/screen-reader navigation and safe-area scrolling expose all actions at 200% text scale.
+
+**Traceability:** UC-24 suggestion, manual selection, advance disclosure, confirmation, deferral and Undo; UC-4b and §15.6 warnings; UC-18 update review; NFR-M8 atomicity. Layout is an implementation choice authorized by the UC-24 brief, not an added capability.
+
+---
+
 ## 4. User Flows
 
 ### 4.1 Primary Flow: First-Time Setup → Daily Use

@@ -440,6 +440,9 @@ class _ProductSelectionScreenState
     final eveningAsync = ref.watch(selectionsProvider(Slot.evening));
 
     final allProductsAsync = ref.watch(allProductsProvider);
+    final mergeShelfIds = (ref.watch(collectionItemsProvider).valueOrNull ?? [])
+        .where((item) => item.id.startsWith('merge-shelf-'))
+        .map((item) => item.productId);
 
     final body = masterAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -448,6 +451,10 @@ class _ProductSelectionScreenState
         final morning = morningAsync.valueOrNull ?? [];
         final evening = eveningAsync.valueOrNull ?? [];
         final selMap = _buildSelMap(morning, evening);
+        // Shelf-only merged products remain removable using the normal toggle.
+        for (final id in mergeShelfIds) {
+          selMap.putIfAbsent(id, () => <Slot>{});
+        }
         final categories = [...master.categories]
           ..sort((a, b) => a.order.compareTo(b.order));
         final allProducts = allProductsAsync.valueOrNull ?? const <MasterProduct>[];

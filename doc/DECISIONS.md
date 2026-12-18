@@ -515,3 +515,29 @@ The routine-summary CTA change applies only to the onboarding in-tree summary (`
 **Rationale**: The ordering logic itself (`ProductSorter`, `RoutineResolver`, `syncProductIntoOrderOverrides`) was correct and already covered by `addProduct()`'s tests; the gap was purely two UI call sites not honoring the documented contract. Fixing it at the call site (rather than, say, defaulting missing ids to admin order in the resolver) preserves the existing, intentional semantics: a manual override is meant to win for everything it lists, and the fix is to keep every newly-selected product correctly listed in it.
 **Alternatives Rejected**: Changing `RoutineResolver` to fall back to admin order for ids missing from the override (would silently change behavior for any other legitimate reason an id might be absent, and masks the real bug instead of fixing the two call sites that skip the documented contract).
 **Affects Files**: `lib/features/setup/add_custom_product_sheet.dart` (`_save`), `lib/features/setup/barcode_scan_sheet.dart` (`_addMasterProduct`), `test/features/setup/add_custom_product_sheet_test.dart`, `test/features/setup/barcode_scan_sheet_test.dart`.
+
+#### MOD-DEC-UC24-001: Reversible custom-to-master identity merge
+**Date**: 2026-12-19
+**Request**: Implement UC-24 without changing schedules, ordering, history, or normal custom-product retention.
+**Decision**: Use a separate merged-copy marker and versioned, scoped before/after images. RoutineService owns merge, Undo, matching decisions and expiration; repository transactions enclose all database changes. Preserve original historical completion counts when duplicate references collapse. Match names locally with strength and brand guards; scope Not now to the master-content fingerprint.
+**Rationale**: Undo must restore migrated data while preserving unrelated later activity. A distinct marker protects normally removed products from expiration. Completion counts preserve historical percentages even when two product identities become one.
+**Alternatives rejected**: Whole-database Undo snapshots, cleanup based on isDeprecated, network matching, and recalculating historical ratios from deduplicated lists.
+**Affected areas**: RoutineService, user-data repository and schema, export/import, matching, calendar statistics, and UC-24 screens. Implementation contract: ARCHITECTURE.md §3.0.1.
+
+#### MOD-DEC-UC24-002: Shared comparison sheet and persistent Undo
+**Date**: 2026-12-19
+**Decision**: Present matching suggestions on the Shelf and Update Review, using one scrollable comparison sheet. Custom details offer a searchable manual replacement action; master details retain Undo with its last available date. Show both images, brands and names, explain the master metadata replacement, and provide selectable notes with Copy before confirmation. Require an unchecked acknowledgement when a used slot will be removed.
+**Rationale**: Existing destinations keep discovery and reversal near the products. Explicit slot acknowledgement makes the only schedule-loss case visible before the transaction. Different product and Not now remain separate choices.
+**Affected areas**: doc/UI_DESIGN.md UC-24 extension; collection details, update review and localized merge components. Hebrew RTL, Hebrew masculine and English use the existing Radiant Dew tokens and localized accessible labels.
+
+#### MOD-DEC-UC24-003: Retain shelf ownership and dependent Undo
+**Date**: 2026-12-19
+**Decision**: Preserve every distinct lifecycle row while deduplicating shelf product IDs. For every shelf-only replacement, persist explicit merge-shelf- sealed/unopened ownership with the existing 12-month default. Legacy lifecycle rows alone never grant shelf ownership; normal removal clears explicit ownership once both slots are off. Never add a routine slot merely to keep a shelf item visible. Dependent merges into one master are unwound and replayed during out-of-order Undo, retaining their original expiration dates. Custom snapshots include only their own source product.
+**Rationale**: A replacement must survive cleanup on the shelf, distinct bottles must not lose lifecycle data, and Undo of one copy must not consume another copy or retain unrelated personal notes.
+
+
+#### MOD-DEC-UC24-004: Safe backup identities and bounded Undo storage
+**Date**: 2026-12-19
+**Decision**: Resolve each custom product and merge marker together. Normalize imported source references through retained merges and extend Undo provenance. Missing legacy customProducts means preserve local products/photos; explicit empty means replace. Reactivate referenced hidden copies on legacy replacement. Cleanup requires expiration, a deprecated marked copy and no remaining references. Use changed-row snapshots with sparse master-reference provenance and linear indexed ordering. Make v18 additions resumable and historical completion fields nullable.
+**Rationale**: Old archives cannot replace data they never contained. Cleanup must not turn inconsistent references into permanent loss. Sparse provenance keeps Undo exact without copying unrelated history.
+**UI**: Preserve Edit appearance, announce copied notes, localize conflict names, and distinguish explicit merge shelf ownership from legacy lifecycle data.

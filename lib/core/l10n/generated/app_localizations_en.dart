@@ -1930,4 +1930,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsContactUsCannotSend => 'Could not open email app';
+
+  @override
+  String get uc24SameProduct => 'Same product';
+
+  @override
+  String get uc24DifferentProduct => 'Different product';
+
+  @override
+  String get uc24NotNow => 'Not now';
+
+  @override
+  String get uc24CopyNotes => 'Copy notes';
+
+  @override
+  String get uc24ReviewMatch => 'Review match';
+
+  @override
+  String get uc24UndoMerge => 'Undo merge';
+
+  @override
+  String get uc24ReplacementNotice =>
+      'The master list\'s image, name, category, sub-category, ingredients and comment will replace yours. Your category correction, photo and notes are not carried over. You can undo for 30 days.';
+
+  @override
+  String uc24SlotLossAcknowledge(String slots) {
+    return 'I understand this product will leave: $slots.';
+  }
+
+  @override
+  String get uc24SearchMasterProducts => 'Search master products';
+
+  @override
+  String get uc24ReplaceProduct => 'Replace with master-list product';
+
+  @override
+  String get uc24MatchTitle => 'Is this the same product?';
+
+  @override
+  String get uc24PossibleMatch => 'Possible match';
+
+  @override
+  String get uc24YourProduct => 'Your product';
+
+  @override
+  String get uc24MasterProduct => 'Master-list product';
+
+  @override
+  String get uc24NoEligibleProducts =>
+      'No eligible master products. The replacement must support at least one of your active slots.';
+
+  @override
+  String get uc24MergeSuccess =>
+      'Product merged. Your routine and history are preserved.';
+
+  @override
+  String get uc24UndoSuccess =>
+      'Merge undone. Your custom product is restored.';
+
+  @override
+  String uc24UndoThrough(String date) {
+    return 'Undo available through $date (until 6:00am the next morning).';
+  }
+
+  @override
+  String uc24MergedFrom(String name) {
+    return 'Merged from $name';
+  }
+
+  @override
+  String uc24ChooseMatch(int count) {
+    return 'Choose a match ($count)';
+  }
+
+  @override
+  String get uc24NoneMatch => 'None of these';
+
+  @override
+  String get uc24Close => 'Close';
+
+  @override
+  String get uc24NotesCopied => 'Notes copied';
+
+  @override
+  String get uc24OperationFailed =>
+      'The change could not be completed. Please try again.';
+
+  @override
+  String uc24LeavingSlots(String slots) {
+    return 'This product will leave: $slots.';
+  }
+
+  @override
+  String get uc24BackupCustomProduct => 'Custom product';
+
+  @override
+  String get uc24BackupProductMerge => 'Product merge and Undo';
+
+  @override
+  String get uc24BackupMatchAnswer => 'Product match answer';
 }

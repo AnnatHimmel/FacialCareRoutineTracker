@@ -14,6 +14,7 @@ class UserCustomProduct {
   final bool isDaily;
   final int? maxTimesPerWeek;
   final DateTime lastModified;
+
   /// User-authored notes per locale code, e.g. {"he": "...", "en": "..."}.
   final Map<String, String>? comment;
   final String? ingredients;
@@ -36,6 +37,41 @@ class UserCustomProduct {
     this.isDeprecated = false,
   });
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'brand': brand,
+    'name': name,
+    'photoKey': photoKey,
+    'categoryId': categoryId,
+    'subCategoryId': subCategoryId,
+    'inMorning': inMorning,
+    'inEvening': inEvening,
+    'isDaily': isDaily,
+    'maxTimesPerWeek': maxTimesPerWeek,
+    'lastModified': lastModified.toIso8601String(),
+    'comment': comment,
+    'ingredients': ingredients,
+    'isDeprecated': isDeprecated,
+  };
+  factory UserCustomProduct.fromJson(Map<String, dynamic> j) =>
+      UserCustomProduct(
+        id: j['id'] as String,
+        brand: j['brand'] as String?,
+        name: j['name'] as String,
+        photoKey: j['photoKey'] as String?,
+        categoryId: j['categoryId'] as String,
+        subCategoryId: j['subCategoryId'] as String?,
+        inMorning: j['inMorning'] as bool,
+        inEvening: j['inEvening'] as bool,
+        isDaily: j['isDaily'] as bool,
+        maxTimesPerWeek: j['maxTimesPerWeek'] as int?,
+        lastModified: DateTime.parse(j['lastModified'] as String),
+        comment: (j['comment'] as Map<String, dynamic>?)
+            ?.cast<String, String>(),
+        ingredients: j['ingredients'] as String?,
+        isDeprecated: j['isDeprecated'] as bool? ?? false,
+      );
+
   /// Returns (text, sourceLocale) for the requested locale.
   /// sourceLocale is null when the text is in the requested locale,
   /// or the actual locale code when returning a fallback.
@@ -55,7 +91,8 @@ class UserCustomProduct {
         : WeeklyMaxRule(maxTimesPerWeek ?? 3) as FrequencyRule;
 
     // Split comma-separated INCI string into a trimmed list, dropping empties.
-    final ingredientsList = ingredients
+    final ingredientsList =
+        ingredients
             ?.split(',')
             .map((s) => s.trim())
             .where((s) => s.isNotEmpty)
@@ -86,8 +123,12 @@ class UserCustomProduct {
       commentEn: enComment,
       categoryId: categoryId,
       subCategoryId: subCategoryId,
-      morningConfig: inMorning ? SlotConfig(order: 999, frequencyRule: rule) : null,
-      eveningConfig: inEvening ? SlotConfig(order: 999, frequencyRule: rule) : null,
+      morningConfig: inMorning
+          ? SlotConfig(order: 999, frequencyRule: rule)
+          : null,
+      eveningConfig: inEvening
+          ? SlotConfig(order: 999, frequencyRule: rule)
+          : null,
       isDeprecated: isDeprecated,
       ingredients: ingredientsList,
       editable: true,
@@ -109,23 +150,24 @@ class UserCustomProduct {
     Map<String, String>? comment,
     Object? ingredients = _sentinel,
     bool? isDeprecated,
-  }) =>
-      UserCustomProduct(
-        id: id ?? this.id,
-        brand: brand == _sentinel ? this.brand : brand as String?,
-        name: name ?? this.name,
-        photoKey: photoKey ?? this.photoKey,
-        categoryId: categoryId ?? this.categoryId,
-        subCategoryId: subCategoryId ?? this.subCategoryId,
-        inMorning: inMorning ?? this.inMorning,
-        inEvening: inEvening ?? this.inEvening,
-        isDaily: isDaily ?? this.isDaily,
-        maxTimesPerWeek: maxTimesPerWeek ?? this.maxTimesPerWeek,
-        lastModified: lastModified ?? this.lastModified,
-        comment: comment ?? this.comment,
-        ingredients: ingredients == _sentinel ? this.ingredients : ingredients as String?,
-        isDeprecated: isDeprecated ?? this.isDeprecated,
-      );
+  }) => UserCustomProduct(
+    id: id ?? this.id,
+    brand: brand == _sentinel ? this.brand : brand as String?,
+    name: name ?? this.name,
+    photoKey: photoKey ?? this.photoKey,
+    categoryId: categoryId ?? this.categoryId,
+    subCategoryId: subCategoryId ?? this.subCategoryId,
+    inMorning: inMorning ?? this.inMorning,
+    inEvening: inEvening ?? this.inEvening,
+    isDaily: isDaily ?? this.isDaily,
+    maxTimesPerWeek: maxTimesPerWeek ?? this.maxTimesPerWeek,
+    lastModified: lastModified ?? this.lastModified,
+    comment: comment ?? this.comment,
+    ingredients: ingredients == _sentinel
+        ? this.ingredients
+        : ingredients as String?,
+    isDeprecated: isDeprecated ?? this.isDeprecated,
+  );
 }
 
 const _sentinel = Object();

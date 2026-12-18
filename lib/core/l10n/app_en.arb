@@ -1084,5 +1084,68 @@
   "settingsContactUsMessageHint": "Write your message here...",
   "settingsContactUsSend": "Send",
   "settingsContactUsCannotSend": "Could not open email app",
-  "commonDone": "Done"
+  "commonDone": "Done",
+  "uc24SameProduct": "Same product",
+  "uc24DifferentProduct": "Different product",
+  "uc24NotNow": "Not now",
+  "uc24CopyNotes": "Copy notes",
+  "uc24ReviewMatch": "Review match",
+  "uc24UndoMerge": "Undo merge",
+  "uc24ReplacementNotice": "The master list's image, name, category, sub-category, ingredients and comment will replace yours. Your category correction, photo and notes are not carried over. You can undo for 30 days.",
+  "uc24SlotLossAcknowledge": "I understand this product will leave: {slots}.",
+  "uc24SearchMasterProducts": "Search master products",
+  "uc24ReplaceProduct": "Replace with master-list product",
+  "uc24MatchTitle": "Is this the same product?",
+  "uc24PossibleMatch": "Possible match",
+  "uc24YourProduct": "Your product",
+  "uc24MasterProduct": "Master-list product",
+  "uc24NoEligibleProducts": "No eligible master products. The replacement must support at least one of your active slots.",
+  "uc24MergeSuccess": "Product merged. Your routine and history are preserved.",
+  "uc24UndoSuccess": "Merge undone. Your custom product is restored.",
+  "uc24UndoThrough": "Undo available through {date} (until 6:00am the next morning).",
+  "uc24MergedFrom": "Merged from {name}",
+  "uc24ChooseMatch": "Choose a match ({count})",
+  "uc24NoneMatch": "None of these",
+  "uc24Close": "Close",
+  "uc24NotesCopied": "Notes copied",
+  "uc24OperationFailed": "The change could not be completed. Please try again.",
+  "uc24LeavingSlots": "This product will leave: {slots}.",
+  "@uc24SlotLossAcknowledge": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24LeavingSlots": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24UndoThrough": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24MergedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24ChooseMatch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uc24BackupCustomProduct": "Custom product",
+  "uc24BackupProductMerge": "Product merge and Undo",
+  "uc24BackupMatchAnswer": "Product match answer"
 }

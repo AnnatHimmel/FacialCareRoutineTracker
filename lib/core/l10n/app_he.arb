@@ -1026,5 +1026,68 @@
   "settingsContactUsSheetTitle": "יצירת קשר",
   "settingsContactUsMessageHint": "כתבי את הודעתך כאן...",
   "settingsContactUsSend": "שלחי",
-  "settingsContactUsCannotSend": "לא ניתן לפתוח את אפליקציית המייל"
+  "settingsContactUsCannotSend": "לא ניתן לפתוח את אפליקציית המייל",
+  "uc24SameProduct": "זה אותו מוצר",
+  "uc24DifferentProduct": "זה מוצר אחר",
+  "uc24NotNow": "לא עכשיו",
+  "uc24CopyNotes": "העתקת ההערות",
+  "uc24ReviewMatch": "בדיקת ההתאמה",
+  "uc24UndoMerge": "ביטול המיזוג",
+  "uc24ReplacementNotice": "התמונה, השם, הקטגוריה, תת־הקטגוריה, הרכיבים וההערה יוחלפו בנתוני הרשימה הראשית. תיקון הקטגוריה, התמונה וההערות האישיות שלך לא יועברו. אפשר לבטל את המיזוג במשך 30 יום.",
+  "uc24SlotLossAcknowledge": "ברור לי שהמוצר יוסר מזמן השגרה: {slots}.",
+  "uc24SearchMasterProducts": "חיפוש ברשימת המוצרים הראשית",
+  "uc24ReplaceProduct": "החלפה במוצר מהרשימה הראשית",
+  "uc24MatchTitle": "האם זה אותו מוצר?",
+  "uc24PossibleMatch": "התאמה אפשרית",
+  "uc24YourProduct": "המוצר שלך",
+  "uc24MasterProduct": "המוצר ברשימה הראשית",
+  "uc24NoEligibleProducts": "אין מוצרים מתאימים ברשימה הראשית. המוצר החלופי צריך לתמוך לפחות באחד מזמני השגרה הפעילים שלך.",
+  "uc24MergeSuccess": "המוצר מוזג. השגרה וההיסטוריה שלך נשמרו.",
+  "uc24UndoSuccess": "המיזוג בוטל. המוצר האישי שלך שוחזר.",
+  "uc24UndoThrough": "אפשר לבטל עד {date} (עד 6:00 בבוקר למחרת).",
+  "uc24MergedFrom": "מוזג מהמוצר {name}",
+  "uc24ChooseMatch": "בחירת התאמה ({count})",
+  "uc24NoneMatch": "אף אחד מאלה",
+  "uc24Close": "סגירה",
+  "uc24NotesCopied": "ההערות הועתקו",
+  "uc24OperationFailed": "לא ניתן להשלים את השינוי. אפשר לנסות שוב.",
+  "uc24LeavingSlots": "המוצר יוסר מזמן השגרה: {slots}.",
+  "@uc24SlotLossAcknowledge": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24LeavingSlots": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24UndoThrough": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24MergedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24ChooseMatch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uc24BackupCustomProduct": "מוצר אישי",
+  "uc24BackupProductMerge": "מיזוג מוצר וביטולו",
+  "uc24BackupMatchAnswer": "תשובה להתאמת מוצר"
 }

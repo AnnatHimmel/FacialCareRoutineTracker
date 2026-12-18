@@ -117,3 +117,42 @@ None.
 - `flutter test`: **385/385 passing**
 - All 35 Phase 1 WORKPLAN.md tasks: **Completed**
 - All 8 Phase 2 items: **Completed**
+
+---
+
+## UC-24 execution progress (2026-12-19)
+
+This appendix supersedes historical verification claims above. All work remains in the authorized uc24-merge worktree on feature/uc24-merge-custom-product. No push, live Supabase change, application version bump or release.
+
+### Final-review corrections
+
+- A1: Custom product and merge marker resolve together in either direction. Cleanup requires deprecated + marked + expired + no references.
+- A2: Imported pre-merge references normalize to retained masters with completion preservation and exact imported-history Undo provenance, including existing rows and saved-position collisions.
+- A3: Absent legacy customProducts preserves local products/photos; referenced hidden copies reactivate and lose markers. Explicit empty lists still replace.
+- A4: Undo maps later usage/orders in existing rows correctly and preserves independent master references.
+- A5/A6: Historical completion columns default to null; migration tests cover versions 1-17 and five interrupted v18 states. Schema additions are idempotent.
+- A7: Version-2 changed-row snapshots and indexed restoration replace whole-table retention and quadratic ordering. A 3,000-record regression checks bounded metadata growth and exact restoration.
+- B1-B3: Short active tokens are exact, brand spacing normalizes, Hebrew packaging units are ignored. Pure name-spacing equivalence remains supported.
+- C1-C5: Explicit removable merge shelf ownership, accessible copy feedback, restored Edit appearance, localized named backup conflicts and corrected catalogue documentation comment.
+- D1-D4: Date comparisons use instants; bounded widget pumps and offline font fixtures; hash-route/semantic-button Playwright flow with required slot-loss acknowledgement; original build:web command restored.
+- E: ARCHITECTURE, DECISIONS, FUNCTIONALITY and UI_DESIGN updated with backup, cleanup, Undo and shelf contracts.
+
+### Verification evidence
+
+Regression tests were run RED in the writable temporary mirror before source fixes. The original worktree build/native-hook files were not deleted or unlocked. Mirror retains package_config.json, .claude and .agents; generated build/native-hook directories and node_modules are excluded. Commands use --no-pub with writable TEMP/TMP.
+
+- PASS: 27 historical/interrupted migration tests.
+- PASS: Focused backend suites (merge, edge cases, warning/cleanup, backup safety and custom backup).
+- PASS: Latest focused matcher/Undo/shelf/copy-feedback run: 40 tests.
+- PASS: Localized conflict labels and original Edit presentation checks.
+- PASS: Localization generation and git diff --check. No platform-generated content changes.
+- PASS: Final flutter analyze --no-pub: no issues (8.0 seconds).
+- PASS: One full flutter test --no-pub --reporter expanded run: 1,040 passed, 0 failed, 0 skipped (57 seconds).
+- PASS: After that run, one extra regression reproduced legacy master lifecycle incorrectly counting as current ownership. The predicate was corrected; all 55 affected merge/Undo/backup/cleanup tests passed, including the new regression, followed by the clean final analysis above. The full suite was not repeated.
+- PASS: flutter build web --no-pub --no-web-resources-cdn (65.1 seconds), using local web resources in the mirror. Existing he_MA fallback warning remains (484 unrelated untranslated entries); new UC-24 keys are populated.
+- PASS (run outside the Codex sandbox, which cannot launch Chromium): flutter analyze clean; full Dart suite 1,041 passed, 0 failed; flutter build web; full Playwright suite 17 passed, including the English and Hebrew merge/Undo flows. The first step of product-merge.spec.ts was corrected there: the "Add manually" card exposes its title and description as one accessible name.
+- NOT APPLICABLE: Admin Jest (admin unchanged).
+
+The user's pre-review external run reported 964 Dart passes / 8 failures and 15 existing Playwright passes / 2 new failures. Those are historical input, not the result of this corrected change.
+
+Final logs are in C:\Users\annat\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\CodexSandboxAppData\Temp: uc24-final-dart.log, uc24-final-analyze.log, uc24-web-build.log and uc24-playwright.log. The later final analysis (8.0 seconds) and 55-test focused run are also recorded in the task tool output.

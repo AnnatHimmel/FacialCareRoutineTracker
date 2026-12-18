@@ -3,6 +3,10 @@ import '../enums/slot.dart';
 
 @immutable
 class DayRecord {
+  final int? completionPlannedCount;
+  final int? completionRecordedCount;
+  int get plannedCount => completionPlannedCount ?? resolvedProductIds.length;
+  int get recordedCount => completionRecordedCount ?? recordedProductIds.length;
   final String id;
   final String date;
   final Slot slot;
@@ -12,6 +16,8 @@ class DayRecord {
   final DateTime lastModified;
 
   const DayRecord({
+    this.completionPlannedCount,
+    this.completionRecordedCount,
     required this.id,
     required this.date,
     required this.slot,
@@ -24,6 +30,8 @@ class DayRecord {
   @override
   bool operator ==(Object other) =>
       other is DayRecord &&
+      other.completionPlannedCount == completionPlannedCount &&
+      other.completionRecordedCount == completionRecordedCount &&
       other.id == id &&
       other.date == date &&
       other.slot == slot &&
@@ -34,16 +42,20 @@ class DayRecord {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        date,
-        slot,
-        Object.hashAll(resolvedProductIds),
-        Object.hashAll(recordedProductIds),
-        resolvedAtMasterVersion,
-        lastModified,
-      );
+    id,
+    date,
+    slot,
+    completionPlannedCount,
+    completionRecordedCount,
+    Object.hashAll(resolvedProductIds),
+    Object.hashAll(recordedProductIds),
+    resolvedAtMasterVersion,
+    lastModified,
+  );
 
   DayRecord copyWith({
+    Object? completionPlannedCount = _unchanged,
+    Object? completionRecordedCount = _unchanged,
     String? id,
     String? date,
     Slot? slot,
@@ -51,17 +63,22 @@ class DayRecord {
     List<String>? recordedProductIds,
     String? resolvedAtMasterVersion,
     DateTime? lastModified,
-  }) =>
-      DayRecord(
-        id: id ?? this.id,
-        date: date ?? this.date,
-        slot: slot ?? this.slot,
-        resolvedProductIds: resolvedProductIds ?? this.resolvedProductIds,
-        recordedProductIds: recordedProductIds ?? this.recordedProductIds,
-        resolvedAtMasterVersion:
-            resolvedAtMasterVersion ?? this.resolvedAtMasterVersion,
-        lastModified: lastModified ?? this.lastModified,
-      );
+  }) => DayRecord(
+    completionPlannedCount: identical(completionPlannedCount, _unchanged)
+        ? this.completionPlannedCount
+        : completionPlannedCount as int?,
+    completionRecordedCount: identical(completionRecordedCount, _unchanged)
+        ? this.completionRecordedCount
+        : completionRecordedCount as int?,
+    id: id ?? this.id,
+    date: date ?? this.date,
+    slot: slot ?? this.slot,
+    resolvedProductIds: resolvedProductIds ?? this.resolvedProductIds,
+    recordedProductIds: recordedProductIds ?? this.recordedProductIds,
+    resolvedAtMasterVersion:
+        resolvedAtMasterVersion ?? this.resolvedAtMasterVersion,
+    lastModified: lastModified ?? this.lastModified,
+  );
 
   static bool _listEqual(List<String> a, List<String> b) {
     if (a.length != b.length) return false;
@@ -71,3 +88,5 @@ class DayRecord {
     return true;
   }
 }
+
+const _unchanged = Object();
