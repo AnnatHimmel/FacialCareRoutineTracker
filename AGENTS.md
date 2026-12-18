@@ -16,7 +16,7 @@ flutter analyze                              # static analysis — must stay cle
 flutter test                                 # Dart unit & widget tests
 cd test/playwright && npx playwright test    # e2e (builds web first; slow first run)
 cd admin && npx jest                         # admin tool tests (when admin/ changed)
-flutter build appbundle --release            # Android release AAB
+flutter build appbundle --release --dart-define-from-file=config/supabase_public.json  # Android release AAB
 dart scripts/sync_from_supabase.dart         # regenerate bundled master JSON (needs SUPABASE_URL/ANON_KEY env)
 ```
 

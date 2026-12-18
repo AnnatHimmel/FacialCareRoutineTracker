@@ -8,6 +8,41 @@ Persists architectural and implementation decisions across task contexts. Each a
 
 ## Decisions
 
+### MOD-DEC-PROD-001: 12 Products Added to the Master List
+**Date**: 2026-12-18
+**Status**: Applied to the live Supabase project on 2026-12-18; bundle regenerated.
+**Request**: Extend the master list with 12 more products.
+**Decision**: `supabase/07_add_products.sql` adds `prod-040` … `prod-051` (45 master products in total). Texts, schedules and images were approved by the admin.
+- Boben Ectoin was skipped: it is already `prod-027`.
+- The Zero Pore Pad, the 12.5% lactic acid serum and Ret-Avit are evening-only, at most twice a week.
+- Ret-Avit (tretinoin) is a prescription medicine, included at the admin's request. Both comments say so and warn about pregnancy and sun exposure; keep those warnings in any later edit.
+- The Shumage cream contains retinol but is filed as a moisturizer, so the retinoid incompatibility rules do not cover it. Its comment mentions the retinol.
+- Vitamin C ingredients follow the published list for KisoCare No.034.
+- The FANKOL and numbuzin images were recreated with an image generator from shop photos; the others are shop or ingredient-database photos. Usage rights were not checked.
+**Impact**: Existing custom products are not converted, so a user can hold both a custom and a master copy of the same item (the merge is specified in PRD UC-24). New slot orders follow the previous maximum, so existing products keep their relative order.
+**Affects Files**: `supabase/07_add_products.sql`, `assets/data/master_products.json`, `assets/images/products/` (12 new), `admin/upload_images.js` (optional product ids; uploads only when run directly), `admin/test/upload_images.test.js`, `test/data/master_products_additions_test.dart`.
+
+### MOD-DEC-SUP-002: Release Builds Take Supabase Settings from a Committed Public File
+**Date**: 2026-12-18
+**Request**: The installed 1.5.4 app did not show a live Supabase change.
+**Finding**: The release-prep steps and the GitHub Pages workflow ran `flutter build` without the Supabase defines, so `SupabaseConfig.url` was empty and the app silently fell back to its bundled JSON.
+**Decision**: `config/supabase_public.json` (project URL + `anon` key only) is committed, and every release build, the Pages deploy and the VS Code launch configurations pass `--dart-define-from-file=config/supabase_public.json`. A missing file fails the build. `credentials.json` stays git-ignored and is for the admin tool only.
+**Rationale**: The `anon` key is public by design (it ships inside every client). On this date RLS was on for every table, with `SELECT` policies only, so the key can read master content and change nothing. Keep it that way: adding any `anon` write policy now exposes the database.
+**Supersedes**: the "not hardcoded" note in MOD-DEC-SUP-001.
+**Affects Files**: `config/supabase_public.json`, `scripts/build_release.ps1`, `.github/workflows/deploy-pages.yml`, `.vscode/launch.json`, `CLAUDE.md`, `AGENTS.md`, the `release-prep` skill, `test/core/config/supabase_build_config_test.dart`.
+
+### MOD-DEC-SORT-002: Serum sub-categories re-ranked to match the curated routine
+**Date**: 2026-12-18
+**Status**: Applied to the live Supabase project on 2026-12-18; bundle regenerated.
+**Request**: The recommended morning order should equal the curated reference order.
+**Decision**:
+1. `supabase/06_serum_priority_order.sql` adds a **Resorcinol** (רזורצינול, `sub-resorcinol`) serum sub-category and re-ranks `cat-serum`: Glutathione → Resorcinol → Vitamin C → Argireline → Tranexamic → Azelaic → Tea tree → Licorice → Peptides → Galactomyces → Bifida → Bakuchiol → Niacinamide → NAD+ → Centella → PDRN (Unclassified stays last). Data only; `ProductSorter` is unchanged.
+2. The ranking is shared by the morning and evening slots, as before. Slot-specific ranks were considered and rejected: they need a schema change and an app release, and the curated evening routine wants the same serum order.
+3. Creams that are applied among the serums (a brightening lotion, a 5% tranexamic acid cream) are filed under `cat-serum` (Resorcinol, Tranexamic acid), not handled by a name-based sorter rule.
+**Rationale**: Categories always sort before sub-categories, so no serum ranking can lift a moisturizer above a serum; filing such products as serums does. Both sub-categories match the products' actives. Resorcinol exists because the lotion's main brighteners (4-butylresorcinol, phenylethyl resorcinol) had no sub-category of their own; it has no classifier keywords, so it is only ever chosen by hand. It was first added as "Brightening" (`sub-brightening`) and renamed the same day, before any product, rule or release used it.
+**Impact**: The recommended order changed for every user without a manual order. Existing manual orders still win. Apps built without the Supabase settings (1.5.4 and the web build of that time) need a new release to pick it up — see MOD-DEC-SUP-002.
+**Affects Files**: `supabase/06_serum_priority_order.sql` (new), `test/domain/services/serum_priority_order_test.dart` (new; applies the SQL's values to the bundle and checks both slots), `doc/skincare-tracker-prd.md` §15.1.
+
 ### MOD-DEC-SHELF-ORDER-001: My Products/shelf additions must sync into existing order overrides
 **Date**: 2026-08-02
 **Request**: User report — adding new products from "my shelf" (the My Products tab / `ProductSelectionScreen` in browse mode) always appended them to the end of the morning routine instead of placing them in the correct admin-sorted position.

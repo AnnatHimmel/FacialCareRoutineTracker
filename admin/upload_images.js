@@ -13,7 +13,8 @@
  *   1. Fill in SUPABASE_URL and SERVICE_ROLE_KEY below
  *   2. cd admin
  *   3. npm install   (first time only)
- *   4. node upload_images.js
+ *   4. node upload_images.js                     (all images)
+ *      node upload_images.js prod-040 prod-041   (only these products)
  */
 
 const axios = require('axios');
@@ -22,7 +23,8 @@ const path  = require('path');
 
 // ── Credentials — edit credentials.json at the project root ────────────────
 const credsPath = path.join(__dirname, '..', 'credentials.json');
-if (!fs.existsSync(credsPath)) {
+const hasCreds  = fs.existsSync(credsPath);
+if (!hasCreds && require.main === module) {
   console.error(
     `Missing ${credsPath}\n` +
     'Create credentials.json at the project root with:\n' +
@@ -30,7 +32,7 @@ if (!fs.existsSync(credsPath)) {
   );
   process.exit(1);
 }
-const creds     = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
+const creds     = hasCreds ? JSON.parse(fs.readFileSync(credsPath, 'utf8')) : {};
 const SUPABASE_URL     = creds.SUPABASE_URL;
 const SERVICE_ROLE_KEY = creds.SUPABASE_SERVICE_ROLE_KEY;
 // ────────────────────────────────────────────────────────────────────────────
@@ -73,7 +75,27 @@ const PRODUCT_IMAGES = [
   { id: 'prod-036', file: 'medicube_pdrn_pink_peptide_serum.jpg' },
   { id: 'prod-037', file: 'the_ordinary_argireline_solution_10.jpg' },
   { id: 'prod-038', file: 'beauty_of_joseon_revive_eye_serum.jpg' },
+  { id: 'prod-040', file: 'fankol_brightening_lotion.jpg' },
+  { id: 'prod-041', file: 'kisocare_vitamin_c_30_serum.jpg' },
+  { id: 'prod-042', file: 'purcell_txa_capsule_cream.jpg' },
+  { id: 'prod-043', file: 'its_skin_li_effector.jpg' },
+  { id: 'prod-044', file: 'kisocare_matrixyl_argirelox_serum.jpg' },
+  { id: 'prod-045', file: 'derma_e_peptides_collagen_serum.jpg' },
+  { id: 'prod-046', file: 'numbuzin_no9_nad_essence.jpg' },
+  { id: 'prod-047', file: 'cos_de_baha_sh_snail_serum.jpg' },
+  { id: 'prod-048', file: 'meditherapy_shumage_cream.jpg' },
+  { id: 'prod-049', file: 'medicube_zero_pore_pad.jpg' },
+  { id: 'prod-050', file: 'cos_de_baha_ls_lactic_serum.jpg' },
+  { id: 'prod-051', file: 'ret_avit_tretinoin_cream.jpg' },
 ];
+
+/** The images to upload: all of them, or only the given product ids. */
+function selectImages(ids) {
+  if (ids.length === 0) return PRODUCT_IMAGES;
+  const unknown = ids.filter((id) => !PRODUCT_IMAGES.some((p) => p.id === id));
+  if (unknown.length > 0) throw new Error(`Unknown product id(s): ${unknown.join(', ')}`);
+  return PRODUCT_IMAGES.filter((p) => ids.includes(p.id));
+}
 
 const headers = {
   Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
@@ -124,11 +146,12 @@ async function run() {
     process.exit(1);
   }
 
-  console.log(`📦 Uploading ${PRODUCT_IMAGES.length} images to Supabase Storage…\n`);
+  const images = selectImages(process.argv.slice(2));
+  console.log(`📦 Uploading ${images.length} images to Supabase Storage…\n`);
 
   let ok = 0, skipped = 0, failed = 0;
 
-  for (const { id, file } of PRODUCT_IMAGES) {
+  for (const { id, file } of images) {
     process.stdout.write(`  ${id}  ${file}  → `);
     try {
       const uploaded = await uploadImage(file);
@@ -148,4 +171,11 @@ async function run() {
   if (failed > 0) process.exit(1);
 }
 
-run();
+if (require.main === module) {
+  run().catch((err) => {
+    console.error(`❌ ${err.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = { PRODUCT_IMAGES, selectImages };

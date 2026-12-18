@@ -270,13 +270,35 @@
       ]
     },
     {
+      "id": "sub-glutathione",
+      "name": {
+        "he": "גלוטתיון",
+        "en": "Glutathione"
+      },
+      "categoryId": "cat-serum",
+      "order": 1,
+      "keywords": [
+        "glutathione",
+        "גלוטתיון"
+      ]
+    },
+    {
+      "id": "sub-resorcinol",
+      "name": {
+        "he": "רזורצינול",
+        "en": "Resorcinol"
+      },
+      "categoryId": "cat-serum",
+      "order": 2
+    },
+    {
       "id": "sub-vitamin-c",
       "name": {
         "he": "ויטמין סי",
         "en": "Vitamin C"
       },
       "categoryId": "cat-serum",
-      "order": 1,
+      "order": 3,
       "keywords": [
         "ויטמין סי",
         "ויטמין c",
@@ -292,46 +314,18 @@
       ]
     },
     {
-      "id": "sub-glutathione",
-      "name": {
-        "he": "גלוטתיון",
-        "en": "Glutathione"
-      },
-      "categoryId": "cat-serum",
-      "order": 2,
-      "keywords": [
-        "glutathione",
-        "גלוטתיון"
-      ]
-    },
-    {
       "id": "sub-argireline",
       "name": {
         "he": "ארגירלין",
         "en": "Argireline"
       },
       "categoryId": "cat-serum",
-      "order": 3,
+      "order": 4,
       "keywords": [
         "argireline",
         "ארגירלין",
         "acetyl hexapeptide-8",
         "acetyl hexapeptide-3"
-      ]
-    },
-    {
-      "id": "sub-azelaic",
-      "name": {
-        "he": "חומצה אזלאית",
-        "en": "Azelaic acid"
-      },
-      "categoryId": "cat-serum",
-      "order": 4,
-      "keywords": [
-        "חומצה אזלאית",
-        "azelaic acid",
-        "azelaic",
-        "azeloyl"
       ]
     },
     {
@@ -349,35 +343,32 @@
       ]
     },
     {
+      "id": "sub-azelaic",
+      "name": {
+        "he": "חומצה אזלאית",
+        "en": "Azelaic acid"
+      },
+      "categoryId": "cat-serum",
+      "order": 6,
+      "keywords": [
+        "חומצה אזלאית",
+        "azelaic acid",
+        "azelaic",
+        "azeloyl"
+      ]
+    },
+    {
       "id": "sub-tea-tree",
       "name": {
         "he": "עץ התה",
         "en": "Tea tree"
       },
       "categoryId": "cat-serum",
-      "order": 6,
+      "order": 7,
       "keywords": [
         "עץ התה",
         "tea tree",
         "melaleuca alternifolia"
-      ]
-    },
-    {
-      "id": "sub-peptides",
-      "name": {
-        "he": "פפטידים",
-        "en": "Peptides"
-      },
-      "categoryId": "cat-serum",
-      "order": 7,
-      "keywords": [
-        "פפטיד",
-        "פפטידים",
-        "peptide",
-        "peptides",
-        "matrixyl",
-        "copper peptide",
-        "palmitoyl"
       ]
     },
     {
@@ -397,13 +388,31 @@
       ]
     },
     {
+      "id": "sub-peptides",
+      "name": {
+        "he": "פפטידים",
+        "en": "Peptides"
+      },
+      "categoryId": "cat-serum",
+      "order": 9,
+      "keywords": [
+        "פפטיד",
+        "פפטידים",
+        "peptide",
+        "peptides",
+        "matrixyl",
+        "copper peptide",
+        "palmitoyl"
+      ]
+    },
+    {
       "id": "sub-galactomyces-serum",
       "name": {
         "he": "סרום גלוטומייסיס",
         "en": "Galactomyces serum"
       },
       "categoryId": "cat-serum",
-      "order": 9,
+      "order": 10,
       "keywords": [
         "galactomyces",
         "גלקטומיסס",
@@ -423,7 +432,7 @@
         "en": "Bifida ferment"
       },
       "categoryId": "cat-serum",
-      "order": 10,
+      "order": 11,
       "keywords": [
         "bifida",
         "bifida ferment lysate",
@@ -438,31 +447,10 @@
         "en": "Bakuchiol"
       },
       "categoryId": "cat-serum",
-      "order": 11,
+      "order": 12,
       "keywords": [
         "באקוציאול",
         "bakuchiol"
-      ]
-    },
-    {
-      "id": "sub-nad",
-      "name": {
-        "he": "NAD+",
-        "en": "NAD+ (No.9)"
-      },
-      "categoryId": "cat-serum",
-      "order": 12,
-      "keywords": [
-        "nad+",
-        "nadh",
-        "no.9",
-        "no 9",
-        "no9",
-        "nicotinamide riboside"
-      ],
-      "brandLines": [
-        "numbuzin no.9",
-        "no.9 hyaluronic"
       ]
     },
     {
@@ -481,13 +469,34 @@
       ]
     },
     {
+      "id": "sub-nad",
+      "name": {
+        "he": "NAD+",
+        "en": "NAD+ (No.9)"
+      },
+      "categoryId": "cat-serum",
+      "order": 14,
+      "keywords": [
+        "nad+",
+        "nadh",
+        "no.9",
+        "no 9",
+        "no9",
+        "nicotinamide riboside"
+      ],
+      "brandLines": [
+        "numbuzin no.9",
+        "no.9 hyaluronic"
+      ]
+    },
+    {
       "id": "sub-centella",
       "name": {
         "he": "סנטלה",
         "en": "Centella"
       },
       "categoryId": "cat-serum",
-      "order": 14,
+      "order": 15,
       "keywords": [
         "סנטלה",
         "centella",
@@ -504,7 +513,7 @@
         "en": "PDRN"
       },
       "categoryId": "cat-serum",
-      "order": 15,
+      "order": 16,
       "keywords": [
         "pdrn",
         "polynucleotide",
@@ -1245,6 +1254,133 @@
       "barcodes": []
     },
     {
+      "id": "prod-040",
+      "brand": "FANKOL",
+      "name": "Luminous And Brightening Whitening Lotion",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/fankol_brightening_lotion.jpg",
+      "comment": {
+        "he": "תחליב קליל להבהרה והאחדת גוון העור, עם נגזרות רזורצינול, שורש ליקריץ וצנטלה אסיאטיקה",
+        "en": "Lightweight lotion for brightening and evening skin tone, with resorcinol derivatives, licorice root, and centella asiatica"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-resorcinol",
+      "isDeprecated": false,
+      "ingredients": [
+        "4-Butylresorcinol",
+        "Phenylethyl Resorcinol",
+        "Glycyrrhiza Glabra (Licorice) Root Extract",
+        "Centella Asiatica Extract",
+        "Squalane"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 24,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 26,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-041",
+      "brand": "Kisocare",
+      "name": "Vitamin C 30% Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/kisocare_vitamin_c_30_serum.jpg",
+      "comment": {
+        "he": "סרום עם 30% נגזרת יציבה של ויטמין C להבהרה, זוהר והגנה נוגדת חמצון",
+        "en": "Serum with 30% of a stable vitamin C derivative for brightening, radiance, and antioxidant protection"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-vitamin-c",
+      "isDeprecated": false,
+      "ingredients": [
+        "Bis-Glyceryl Ascorbate (Vitamin C)",
+        "Sodium Hyaluronate",
+        "Tocopherol (Vitamin E)",
+        "Centella Asiatica Extract",
+        "Glycyrrhiza Glabra (Licorice) Root Extract"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 25,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": null
+    },
+    {
+      "id": "prod-042",
+      "brand": "PURCELL",
+      "name": "8B/mL L-Glutathione TXA Capsule Cream",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/purcell_txa_capsule_cream.jpg",
+      "comment": {
+        "he": "קרם טיפולי עם 5% חומצה טרנקסמית, ניאצינמיד וגלוטתיון לטשטוש מראה כתמים והאחדת גוון העור",
+        "en": "Treatment cream with 5% tranexamic acid, niacinamide, and glutathione for fading the look of dark spots and evening skin tone"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-tranexamic",
+      "isDeprecated": false,
+      "ingredients": [
+        "Tranexamic Acid (5%)",
+        "Niacinamide",
+        "Glutathione (0.5%)",
+        "Ceramide NP",
+        "Panthenol"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 26,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 27,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-043",
+      "brand": "It's Skin",
+      "name": "Power 10 Formula LI Effector",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/its_skin_li_effector.jpg",
+      "comment": {
+        "he": "סרום ליקריץ קליל להרגעת עור רגיש, הפחתת מראה אדמומיות ולחות",
+        "en": "Lightweight licorice serum for soothing sensitive skin, reducing the look of redness, and hydrating"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-licorice",
+      "isDeprecated": false,
+      "ingredients": [
+        "Glycyrrhiza Glabra (Licorice) Root Extract",
+        "Dipotassium Glycyrrhizate",
+        "Guaiazulene",
+        "Sodium Hyaluronate",
+        "Beta-Glucan"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 27,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 28,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-020",
       "name": "Azelaic Acid Cream 20%",
       "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/kisocare_azelaic_acid_cream_20.jpg",
@@ -1451,6 +1587,171 @@
       "barcodes": []
     },
     {
+      "id": "prod-044",
+      "brand": "Kisocare",
+      "name": "MATRIXYL 3000 + Argirelox Blended Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/kisocare_matrixyl_argirelox_serum.jpg",
+      "comment": {
+        "he": "סרום פפטידים לטשטוש מראה קמטי הבעה ולשיפור מוצקות העור",
+        "en": "Peptide serum for softening the look of expression lines and improving firmness"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-peptides",
+      "isDeprecated": false,
+      "ingredients": [
+        "Palmitoyl Tripeptide-1",
+        "Palmitoyl Tetrapeptide-7",
+        "Acetyl Hexapeptide-8",
+        "Pentapeptide-18",
+        "Sodium Ascorbyl Phosphate"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 28,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 29,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-045",
+      "brand": "DERMA E",
+      "name": "Advanced Peptides & Collagen Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/derma_e_peptides_collagen_serum.jpg",
+      "comment": {
+        "he": "סרום פפטידים עם קולגן ממקור צמחי ללחות ולשיפור גמישות ומוצקות העור",
+        "en": "Peptide serum with plant-derived collagen for hydration and improved elasticity and firmness"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-peptides",
+      "isDeprecated": false,
+      "ingredients": [
+        "Acetyl Hexapeptide-8",
+        "Palmitoyl Tripeptide-38",
+        "Acacia Seyal Gum Extract (Plant-Derived Collagen)",
+        "Panthenol",
+        "Ascorbyl Palmitate (Vitamin C Ester)"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 29,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 30,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-046",
+      "brand": "numbuzin",
+      "name": "No.9 NAD Bio Lifting-sil Essence",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/numbuzin_no9_nad_essence.jpg",
+      "comment": {
+        "he": "אסנס מיצוק עם +NAD, ניאצינמיד ותערובת פפטידים לשיפור גמישות העור ולטשטוש מראה קמטוטים",
+        "en": "Firming essence with NAD+, niacinamide, and a peptide blend for improving elasticity and softening the look of fine lines"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-nad",
+      "isDeprecated": false,
+      "ingredients": [
+        "Nicotinamide Adenine Dinucleotide (NAD+)",
+        "Niacinamide",
+        "Adenosine",
+        "Copper Tripeptide-1",
+        "Glutathione"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 30,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 31,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-047",
+      "brand": "Cos De BAHA",
+      "name": "SH Snail Mucin Hyaluronic Acid Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/cos_de_baha_sh_snail_serum.jpg",
+      "comment": {
+        "he": "סרום לחות עם 83% תסנין הפרשת חלזונות וחומצה היאלורונית ללחות, הרגעה ותמיכה במחסום העור",
+        "en": "Hydrating serum with 83% snail secretion filtrate and hyaluronic acid for moisture, soothing, and skin barrier support"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisture-serum",
+      "isDeprecated": false,
+      "ingredients": [
+        "Snail Secretion Filtrate (83%)",
+        "Sodium Hyaluronate",
+        "Niacinamide (2%)",
+        "Panthenol (1%)",
+        "Allantoin"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 31,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 32,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-048",
+      "brand": "Meditherapy",
+      "name": "Shumage Gold Seal Lifting Cream",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/meditherapy_shumage_cream.jpg",
+      "comment": {
+        "he": "קרם לחות עשיר עם סקוואלן, ניאצינמיד, זהב ורטינול להזנה ולשיפור מראה מוצקות העור. מכיל רטינול, ולכן חשוב להקפיד על הגנה מהשמש",
+        "en": "Rich moisturizer with squalane, niacinamide, gold, and retinol for nourishment and a firmer look. Contains retinol, so use sun protection"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisturizer",
+      "isDeprecated": false,
+      "ingredients": [
+        "Squalane",
+        "Niacinamide",
+        "Retinol",
+        "Ceramide NP",
+        "Colloidal Gold"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 32,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 33,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-014",
       "name": "Tea Tree Relief Serum",
       "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/iunik_tea_tree_relief_serum.jpg",
@@ -1617,6 +1918,35 @@
       ]
     },
     {
+      "id": "prod-049",
+      "brand": "Medicube",
+      "name": "Zero Pore Pad",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/medicube_zero_pore_pad.jpg",
+      "comment": {
+        "he": "פדים לפילינג עדין עם חומצה לקטית וחומצה סליצילית לניקוי נקבוביות ולהחלקת מרקם העור",
+        "en": "Exfoliating pads with lactic acid and salicylic acid for clearing pores and smoothing skin texture"
+      },
+      "categoryId": "cat-exfoliate",
+      "subCategoryId": "sub-aha-lactic",
+      "isDeprecated": false,
+      "ingredients": [
+        "Lactic Acid (AHA)",
+        "Salicylic Acid (BHA)",
+        "Panthenol",
+        "Allantoin",
+        "Sodium Hyaluronate"
+      ],
+      "barcodes": [],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 34,
+        "frequency": {
+          "type": "weeklyMax",
+          "maxPerWeek": 2
+        }
+      }
+    },
+    {
       "id": "prod-037",
       "name": "Argireline Solution 10%",
       "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/the_ordinary_argireline_solution_10.jpg",
@@ -1682,6 +2012,60 @@
       "barcodes": [
         "8809738316146"
       ]
+    },
+    {
+      "id": "prod-050",
+      "brand": "Cos De BAHA",
+      "name": "LS Lactic Acid 12.5 Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/cos_de_baha_ls_lactic_serum.jpg",
+      "comment": {
+        "he": "סרום פילינג עם 12.5% חומצה לקטית לחידוש מרקם העור, החלקה והבהרה",
+        "en": "Exfoliating serum with 12.5% lactic acid for renewing skin texture, smoothing, and brightening"
+      },
+      "categoryId": "cat-exfoliate",
+      "subCategoryId": "sub-aha-lactic",
+      "isDeprecated": false,
+      "ingredients": [
+        "Lactic Acid (12.5%)",
+        "Aloe Barbadensis Leaf Extract",
+        "Arginine",
+        "Camellia Sinensis (Green Tea) Leaf Extract",
+        "Leontopodium Alpinum (Edelweiss) Extract"
+      ],
+      "barcodes": [],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 35,
+        "frequency": {
+          "type": "weeklyMax",
+          "maxPerWeek": 2
+        }
+      }
+    },
+    {
+      "id": "prod-051",
+      "brand": "CTS",
+      "name": "Ret-Avit Cream (Tretinoin)",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/ret_avit_tretinoin_cream.jpg",
+      "comment": {
+        "he": "תרופת מרשם עם טרטינואין (רטינואיד) לטיפול באקנה. יש להשתמש רק לפי הנחיות רופא/ה. אין להשתמש בהיריון, ויש להקפיד על הגנה מהשמש",
+        "en": "Prescription medicine with tretinoin (a retinoid) for acne. Use only as directed by a doctor. Do not use during pregnancy, and protect skin from the sun"
+      },
+      "categoryId": "cat-retinoid",
+      "subCategoryId": "sub-retinoid",
+      "isDeprecated": false,
+      "ingredients": [
+        "Tretinoin"
+      ],
+      "barcodes": [],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 36,
+        "frequency": {
+          "type": "weeklyMax",
+          "maxPerWeek": 2
+        }
+      }
     }
   ]
 }

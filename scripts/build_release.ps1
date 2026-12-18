@@ -6,7 +6,7 @@
   1. Verifies android/key.properties exists (run create_keystore.ps1 first).
   2. Bumps the build number (versionCode) in pubspec.yaml — required to be
      strictly increasing for every Play Store submission.
-  3. Runs flutter build appbundle --release.
+  3. Runs flutter build appbundle --release --dart-define-from-file=config/supabase_public.json.
   4. Prints the output path and a reminder of the next steps.
 
   Run from the repo root:
@@ -91,7 +91,7 @@ Write-Host "Building release AAB ($displayVersion)..." -ForegroundColor Cyan
 Write-Host ""
 
 Push-Location $repoRoot
-flutter build appbundle --release --dart-define-from-file=credentials.json
+flutter build appbundle --release --dart-define-from-file=config/supabase_public.json
 $buildExit = $LASTEXITCODE
 Pop-Location
 

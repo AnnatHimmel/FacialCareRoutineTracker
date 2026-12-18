@@ -74,6 +74,7 @@ There is one shared master list for all users in v1.0. In the free product each 
 | **Resolved Routine** | System | The products that actually apply for a given day and slot, after applying selection, schedule, and effective order. |
 | **Day Record** | User (local) | A given date's resolved routine plus which items were recorded as done. |
 | **Skin Log** | User (local) | Optional per-day notes and/or photos. |
+| **Merged Copy** | User (local) | A custom product whose data was moved to its master-list version. Hidden, kept for 30 days so the merge can be undone, then permanently deleted. See UC-24. |
 | **Streak** | System | A measure of consecutive consistency, computed per the rules in UC-13. |
 | **Effective Order** | System | The order products appear for a user: personal override if present, otherwise admin order. |
 
@@ -199,7 +200,7 @@ There is one shared master list for all users in v1.0. In the free product each 
 - **Main flow:** User re-enters step 1 selection (UC-4), step 2 scheduling (UC-5), or ordering (UC-6) and saves changes.
 - **Alternate flows:**
   - *Conflicts re-evaluated:* any change re-runs incompatibility checking (UC-4b); newly created conflicts are surfaced, and a previously muted conflict that no longer exists is cleared.
-- **Postcondition:** Updated personalization applies to current and future days; past day records are unaffected.
+- **Postcondition:** Updated personalization applies to current and future days; past day records are unaffected. (The one exception is merging a custom product into its master-list version, UC-24.)
 
 ### UC-22 — Scan a barcode to identify a product *(post-v1.0)*
 - **Actor:** User (Android only)
@@ -341,6 +342,66 @@ There is one shared master list for all users in v1.0. In the free product each 
 - **Postcondition:** The user runs the new master list with personalization and history intact, and is reminded that a fresh backup is available to take.
 - **Note — distribution context:** the app is distributed by sharing a signed APK directly with users (sideloading), not through an app store. In-place upgrades preserve local data only when each release is signed with the same key and carries an increasing version. There is no automatic update delivery in v1.0; users install each new APK manually. Because the app cannot know an update is imminent (the new build arrives from outside), the pre-update safeguard is realized as periodic backup reminders (UC-20) plus this post-update confirmation, rather than a prompt at the moment of updating.
 
+### UC-24 — Merge a custom product into its master-list version *(v-next)*
+- **Actor:** User / System
+- **Goal:** Remove the duplicate that appears when a product the user once added by hand later joins the master list, without losing any schedule, order, or history.
+- **Applies to:** every user, on every platform, in Hebrew and English.
+- **Preconditions:** The user has at least one active custom product, and the master list contains a non-deprecated product that is the same item.
+- **Main flow:**
+  1. When the master list gains products (an app update or refreshed content), System compares the user's active custom products with the master list, locally and with no network call, using the matching rules below. Custom products that are not in any slot are included.
+  2. System shows each likely pair side by side (image, brand, name) and asks whether they are the same product. Before the user answers, System states what will change (see *What the user is told first*).
+  3. The user answers: *same product*, *different product*, or *not now*.
+  4. On *same product*, System merges the pair (see *What the merge does*) and offers Undo.
+  5. The shelf and routines now show one product: the master version.
+- **Alternate flows:**
+  - *By hand:* from any custom product's details, the user can choose to replace it with a product from the master list, searching the list if needed. This covers names the System cannot match (e.g., a Hebrew nickname for an English product name). Steps 2–5 then apply.
+  - *Different product:* System remembers the answer for that pair and does not suggest it again. The user can still merge by hand.
+  - *Not now:* nothing changes; System may suggest the pair again the next time the master list changes, not on every launch.
+  - *Several possible matches:* System lists the candidates and the user picks one, or none.
+  - *Master version lacks a slot the user uses:* System names the slot and asks for confirmation. If the user confirms, the product leaves that slot. If the master version supports none of the slots the user uses, the merge is not offered.
+  - *User already has both products:* the two become one (see *When both are already in use*).
+  - *Update review (UC-18):* a master product that is suggested as a match is presented as a match, not also as an unrelated new product.
+- **Matching rules:**
+  - A suggestion is based on the name. Letter case, punctuation, spacing, a brand repeated inside the name, package size or quantity (e.g., "2 fl oz", "30 ml", "70 pads"), singular/plural, and small spelling differences are ignored.
+  - Strength numbers must agree: "Niacinamide 10%" never matches "Niacinamide 20%".
+  - If both products have a brand and the brands clearly differ, there is no suggestion.
+  - A match is only ever a suggestion. System never merges without the user's confirmation.
+- **What the user is told first:**
+  - The product will take the master list's image, name, category, ingredients, and comment.
+  - The user's own photo and notes are not carried over. If there are notes, System shows them and lets the user copy them.
+  - Any slot the product will leave.
+- **What the merge does:**
+  - Every reference to the custom product moves to the master product: selection in both slots, scheduled weekdays, the general order and every per-weekday order (at the same position), day records (both what was planned and what was recorded), first/last-used dates, and shelf lifecycle data.
+  - The user's actual weekdays are preserved exactly, including days that came from the custom product's default and were never saved explicitly. If they exceed the master product's weekly cap, the normal soft warning applies (§15.6); System does not remove days.
+  - The master product's category and sub-category apply. A category correction the user made on the custom product is not carried over.
+  - Streaks and calendar completion are identical before and after the merge.
+  - Incompatibility checking is re-run (UC-4b); muted conflicts stay muted.
+  - The merge is all-or-nothing: if any part fails, nothing changes.
+- **When both are already in use:**
+  - Slots and weekdays are combined.
+  - In each order, the product keeps the earlier of the two positions and appears once.
+  - In a day record holding both, the product appears once, and counts as recorded if either was recorded.
+- **Hidden copy and Undo:**
+  - The merged custom product becomes a *merged copy*: it is hidden from the shelf, product selection, routines, and suggestions, but keeps its photo and notes.
+  - For 30 days, the user can undo the merge from the master product's details. System shows the last date on which Undo is available.
+  - Undo restores the custom product with its photo, notes, category, slots, weekdays, and order positions. If the user did not have the master product before the merge, records made since the merge also return to the custom product, and the master product leaves the routine. If the user had both, only what the merge moved is returned.
+  - After 30 days, System permanently deletes the merged copy and its photo the next time the app runs. Days follow the app's day boundary (6:00am). Routine and history are unaffected, because nothing refers to the copy any more.
+  - This automatic deletion applies **only** to merged copies. A custom product the user removed in the normal way stays retained without a time limit, because past day records still refer to it.
+- **Backup:** Export and import (UC-16, UC-17) carry custom products, merged copies with their merge date and undo information, and remembered *different product* answers. Importing a backup made before a merge may bring the custom product back; System then suggests the merge again.
+- **Postcondition:** The user has one entry for the product, with the same routine, order, and history as before, and can undo the merge for 30 days.
+
+**Acceptance examples**
+
+| Custom product | Master product | Expected |
+|---|---|---|
+| "vitamin c 30% serum" | "Vitamin C 30% Serum" | Suggested |
+| "zero pore pads" | "Zero Pore Pad" | Suggested |
+| "derma e Advanced Peptides & Collagen Serum - 2 fl oz" | "Advanced Peptides & Collagen Serum" (DERMA E) | Suggested |
+| "Niacinamide 10 Serum" | "Niacinamide 20 Serum" | Not suggested |
+| "סרום ליקריץ" | "Power 10 Formula LI Effector" | Not suggested; can be merged by hand |
+| Used daily in both slots | Morning only | User is told it will leave the evening |
+| Scheduled Sun + Wed, third in the order | Daily, not yet in the routine | Still Sun + Wed, still third |
+
 ### UC-19 — View version and changelog
 - **Actor:** User
 - **Goal:** Understand what version is installed and what changed.
@@ -412,6 +473,7 @@ There is one shared master list for all users in v1.0. In the free product each 
 - **NFR-M5 — Stable Android signing identity:** Every Android release must be signed with the same signing key and carry a strictly increasing version, so in-place upgrades preserve all local user data. (A key change would force uninstall/reinstall, destroying local data — unacceptable in the free product, which has no cloud backup.) The signing key must be securely retained.
 - **NFR-M6 — Backup independent of update timing:** Because neither platform can reliably detect an impending update before it lands, the pre-update safeguard is delivered through periodic backup reminders (UC-20) and post-update confirmation (UC-18), not a prompt at update time. This matters most on Web, where storage is evictable.
 - **NFR-M7 — Premium-ready data model:** Local data is structured so a full user dataset can be serialized and reconciled as a unit, and records carry stable IDs and last-modified metadata, so the deferred premium cloud backup & restore (UC-21) can be built later without reworking the v1.0 schema. No free-product behavior may depend on this.
+- **NFR-M8 — Safe product merge:** Merging a custom product into a master product (UC-24) is the only operation that rewrites product references in past day records. It must be atomic, must leave streaks and completion unchanged, and must be reversible for 30 days.
 
 ---
 
@@ -443,6 +505,7 @@ There is one shared master list for all users in v1.0. In the free product each 
 15. **Automatic classification** — each product's phase and sub-category are derived locally (no network) from product name, INCI ingredients, and brand-line, keyed on the hero active; an unmatched product falls back to a defined position and never requires the user to know the answer. (§15.4)
 16. **Default scheduling** — a "max N/week" product is seeded with N evenly-spread days on add; the cap is soft (over-cap allowed with a warning) in normal use and hard only during automatic conflict resolution. (§15.5–§15.6)
 17. **Conflict auto-resolution** — conflicts are resolved by default and reversibly (warn → resolve → undo): slot-separation moving the more flexible product, else day-separation anchoring the capped product. Rules may target a sub-category. (§15.7)
+18. **Merging duplicates** — when a custom product joins the master list, the app suggests merging and never merges without confirmation; schedule, order, and history move to the master product; the hidden copy can be restored for 30 days and is then deleted. (UC-24, NFR-M8)
 
 ---
 
@@ -490,7 +553,7 @@ A resolved routine (UC-8) is ordered by two keys, in priority, with the user's p
 **Effective order = Phase → Sub-category → user Order Override.** This replaces the prior "category.order → manual per-product order."
 
 **Treat-phase sub-category sequence** (slot membership in parentheses):
-Lead — **Vitamin C** (AM) / **Retinoid** (PM), counterpart leads that never co-occur → Glutathione → Argireline → Azelaic → Tranexamic → Tea-tree → Peptides (PM) → Licorice → Galactomyces-serum (PM) → Bifida → Bakuchiol → NAD⁺ / "No.9" → PDRN → Centella → Niacinamide.
+**Retinoid** (PM, its own category, ahead of every serum) → Glutathione → Resorcinol → **Vitamin C** (AM) → Argireline → Tranexamic → Azelaic → Tea-tree → Licorice → Peptides → Galactomyces-serum (PM) → Bifida → Bakuchiol → Niacinamide → NAD⁺ / "No.9" → Centella → PDRN. *(Re-ranked 2026-12 — MOD-DEC-SORT-002.)*
 **Exfoliate sub-order:** Glycolic → Lactic → Mandelic → Malic (AHA) → Salicylic (BHA) → PHA.
 
 ### 15.2 Phases
