@@ -33,7 +33,7 @@ jobs:
         run: flutter pub get
 
       - name: Build web
-        run: flutter build web --release --base-href "/FacialCareRoutineTracker/"
+        run: flutter build web --release --dart-define-from-file=config/supabase_public.json --base-href "/FacialCareRoutineTracker/"
 
       - uses: actions/upload-pages-artifact@v3
         with:

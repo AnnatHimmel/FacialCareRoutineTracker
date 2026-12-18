@@ -19,7 +19,7 @@ End-to-end release preparation for The Glow Protocol. Phases, in order:
 2. **Play Store files** — update `doc/Play Store/google_play_store_notes.md`, `full_description.md`, `short_description.md`, and `release_notes.md`
 3. **Privacy policy** — update `web/privacy.html` only if new data flows require it
 4. **Version bump** — propose and confirm with user, then apply to `pubspec.yaml`
-5. **Build** — `flutter build appbundle --release`
+5. **Build** — `flutter build appbundle --release --dart-define-from-file=config/supabase_public.json`
 
 ---
 
@@ -128,7 +128,7 @@ Minimum: 2 screenshots per form factor in Play Console.
 
 - [ ] `versionCode` incremented (the `+N` part of the version in pubspec.yaml)
 - [ ] Signed with the same keystore — never change the signing key
-- [ ] `flutter build appbundle --release` completes without errors
+- [ ] `flutter build appbundle --release --dart-define-from-file=config/supabase_public.json` completes without errors
 - [ ] [any feature-specific testing: e.g., "Camera permission grant and deny flows tested on physical Android device"]
 - [ ] Privacy policy URL live and updated (if policy changed)
 - [ ] Play Console permissions declaration updated (if new permissions)
@@ -217,7 +217,7 @@ Release-specific reminders on top of what bump-version does:
 After the version bump is applied, run:
 
 ```bash
-flutter build appbundle --release
+flutter build appbundle --release --dart-define-from-file=config/supabase_public.json
 ```
 
 The keystore is configured in `android/app/build.gradle`. Never change it — a key change forces uninstall/reinstall and destroys user data.
