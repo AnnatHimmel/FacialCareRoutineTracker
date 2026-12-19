@@ -960,15 +960,18 @@ Will be replaced post-v1.0 with a key-entry form + cloud backup controls.
 **Wireframe (logical reading order; mirrored in Hebrew):**
 ```text
 Shelf / Update review
-  Possible match: [custom image] Brand / Name
+  Possible match
+    [custom image] Your product / Name
+    [master image] Master-list product / Name (single candidate only)
   [Review match] or [Choose match (N)]
 Comparison sheet
   Is this the same product?
   [Your image, brand, name] [Master image, brand, name]
-  Master image/name/category/ingredients/comment replace yours.
-  Your photo and notes are not carried over.
+  From the master list: image/name/category/sub-category/ingredients/comment.
+  Not carried over: personal photo/notes/category correction.
+  What stays: routine/history; Undo for 30 days.
   [Complete selectable notes] [Copy notes]
-  [If relevant: leaves Morning / Evening]
+  Routine change (if relevant)
   [ ] I understand it will leave the named slot(s).
   [Same product] [Different product] [Not now]
 Master details
@@ -979,27 +982,31 @@ Master details
 
 | Component | Data and interaction | Testable appearance |
 |-----------|----------------------|---------------------|
-| Match card | `routineServiceProvider.matchSuggestions`; one candidate opens comparison, several open chooser | `GlowCard`, 28px radius, `AppColors.surfaceLow`, `AppColors.glow`, 16px padding; `AppTypography.headlineMd` / `AppColors.primary`; body `bodyMd` / `onSurface` |
-| Candidate / manual chooser | Automatic candidates or searchable active master catalogue from `masterContentProvider`; eligibility via `eligibleMergeProducts`; choose one or none | Scrollable sheet, 32px top radius, `AppColors.surface`, 20px side padding, 16px gaps, 52px `ProductThumb`, 16px input radius; names wrap |
-| Pair comparison | Preview supplies custom/master data and unsupported occupied slots; visible before answering | Two equal-width columns, 12px gap, 64px images, `labelMd` labels and `bodyMd` names; stack at large text scales if needed; photographs never mirror |
-| Disclosure / notes | Explain master metadata/category precedence, loss of own photo/notes and category correction; selectable notes plus **Copy notes** | `AppTypography.bodyMd`, `AppColors.onSurface`; full notes in `GlowCard` using `surfaceLow`; no truncation; Copy temporarily changes its inline button to a check icon and localized Notes copied live-region feedback; no snackbar or action-obscuring overlay |
-| Slot confirmation | Names every occupied slot absent from master; explicit checkbox before confirmation | `SoftWarningBanner`; unchecked checkbox; **Same product** disabled until acknowledged; no offer if master supports none of the occupied slots |
-| Answers | Same invokes `mergeCustomProduct`; Different / Not now invoke `answerProductMatch` | Pill `FilledButton` primary action; secondary `TextButton`s; minimum 48px touch height; writing disables actions and shows progress |
-| Undo | RoutineService supplies active merge metadata/expiry; `undoProductMerge` restores | `GlowCard` with `AppColors.surfaceLow`; date `labelMd`; separately named action per retained copy when several target this master |
+| Match card | `routineServiceProvider.matchSuggestions`; one candidate opens comparison, several open chooser | `GlowCard`, 28px radius, `AppColors.surfaceContainerLowest`, `AppColors.outlineVariant` border and `AppColors.glow`; `AppTypography.headlineMd` / `AppColors.primary`; body `bodyMd` / `onSurface` |
+| Candidate / manual chooser | Automatic candidates or searchable active master catalogue from `masterContentProvider`; eligibility via `eligibleMergeProducts`; choose one or none | Scrollable sheet, 32px top radius, `AppColors.surface`, 20px side padding, 16px gaps, 52px `ProductThumb`, 16px input radius; names wrap; named button semantics and visible ink above card decoration; heading/search/list share scrolling; manual Close stays in a padded, separated footer; candidate answers and their helpers scroll with the list so large text and landscape cannot crowd out products; 48px actions |
+| Pair comparison | Preview supplies custom/master data and unsupported occupied slots; visible before answering | Two equal-width, equal-height outlined cards; 12px horizontal gap; centered 64px image rings above centered labels; `labelMd` labels and `bodyMd` names; stack with 16px gaps at large text scales; photographs never mirror |
+| Disclosure / notes | Explain master metadata/category precedence, loss of own photo/notes and category correction; selectable notes plus **Copy notes** | Three short headed sections retain every disclosure. History and order in the remaining routine are preserved; disclosure and success copy make no promise that removed slots stay. `AppTypography.bodyMd`, `AppColors.onSurface`; full notes in an outlined pebble `GlowCard`; no truncation; Copy aligns to the directional start, with a 48px target; Copy temporarily changes its inline button to a check icon and localized Notes copied live-region feedback; no snackbar or action-obscuring overlay |
+| Slot confirmation | Names every occupied slot absent from master; explicit checkbox before confirmation | One warning card with a warning_amber_rounded icon in tertiary, tertiaryFixed background and onTertiaryContainer text (SoftWarningBanner tokens), a Routine change heading and an unchecked leading checkbox (right in Hebrew, left in English); the checkbox names the lost slots once; **Same product** disabled until acknowledged; no offer if master supports none of the occupied slots |
+| Answers | Same invokes `mergeCustomProduct`; Different / Not now invoke `answerProductMatch` | Pill `FilledButton` primary action, `OutlinedButton` for Different product and `TextButton` for Not now; centered labelMd/onSurfaceVariant helpers distinguish permanent dismissal from deferral until master content changes; each hint sits 4px below its own button and 12px before the next choice, including None match; minimum 48px touch height and 8px between targets; writing disables actions and shows progress |
+| Undo | RoutineService supplies active merge metadata/expiry; `undoProductMerge` restores | Outlined pebble `GlowCard`; date `labelMd`; directional-start Undo with a 48px target; separately named action per retained copy when several target this master |
 
 **Interactions and states:**
 - Only explicit merge-shelf- ownership exposes an unselected master; legacy lifecycle rows alone do not. Shelf-only replacements retain this marker after copy expiry. Normal shelf removal clears it once both slots are off, preserving legacy lifecycle details.
-- Manual replacement remains available after **Different product**, searches names/brands without automatic matcher restrictions, and lists eligible non-deprecated masters. A custom product with no occupied slots can target any active master. No eligible results shows a localized explanation and close action.
+- Manual replacement remains available after **Different product**, searches names/brands without automatic matcher restrictions, and lists eligible non-deprecated masters. A custom product with no occupied slots can target any active master. No eligible products shows the existing slot-support explanation and close action. A search with no matches instead shows a search-specific empty state and Clear search; clearing restores the eligible list. Search remains visibly labelled.
 - Candidate selection only opens comparison. **Same product** is the final explicit confirmation after all disclosures and any slot-loss acknowledgement. Success closes the sheet, refreshes Shelf, shows master details and offers Undo in success feedback. The detail Undo action remains independently of the snackbar. Successful merge/Undo closes any originating Shelf details sheet before navigation. Result details preserve the originating route beneath them; replacing one result detail with another keeps Android Back useful.
 - **Different product** remembers the pair indefinitely. **Not now** persists deferral for the current master-content revision, never ordinary relaunch. The multiple-candidate chooser offers none/not-now without merging.
 - Undo states the localized last eligible date supplied using `DayBoundaryService` and the 06:00 boundary. After expiry the action disappears. Successful Undo refreshes Shelf and returns to custom details. Multiple retained copies get separate named Undo controls.
-- Inline loading leaves Shelf usable. No suggestions means no match card. Empty search retains search/close. Missing images use the existing thumbnail fallback. A stale/ineligible preview explains why confirmation is unavailable.
+- Inline loading leaves Shelf usable. No suggestions means no match card. Empty search retains search/close. Network master images use the bundled filename copy during loading and after failure, then the flower only when no usable copy exists. Thumbnail dimensions remain fixed. The resulting product-page hero and Shelf details master hero use the same fallback with contain fitting; Daily Home uses it with cover fitting. Barcode previews remain unchanged. A stale/ineligible preview explains why confirmation is unavailable.
 - Double submission is prevented. Failure keeps the current sheet/detail and data visible, announces a localized live-region error and permits retry. Merge/undo success uses localized snackbars and refreshed content.
 - Normal over-cap and incompatibility feedback is recalculated after success, stays advisory, preserves weekdays and retains muted conflicts. Merged copies never appear in Shelf, product selection, routines or suggestions; retained metadata is used only for Undo context.
 
-**Existing controls and backup conflicts:** Preserve the original Edit product pill and transparent sheet, adding button semantics only. Conflict cards show product names and localized Custom product / Product merge / Match answer labels instead of technical entity keys. Named records use a localized Name label rather than ID. Product-detail category badges follow the app language.
+**Existing controls and backup conflicts:** Preserve the original Edit product pill and transparent sheet, adding button semantics only. Conflict cards show product names and localized Custom product / Product merge / Match answer labels instead of technical entity keys. Named records use a localized Name label rather than ID. Product-detail category badges follow the app language. Backup decision cards expose button semantics and wrap their full choice labels at 2x text instead of ellipsizing them.
 
 **RTL and accessibility:** All strings use Hebrew and English ARB entries, including dates, slots and errors. Reading/focus order follows ambient direction, custom then master. Latin brand/name spans use natural bidi; images never mirror. Added chevrons choose left/right from ambient direction and set `textDirection: TextDirection.ltr`. Stable localized accessible names include **Review match**, **Choose match**, **Search master products**, **Copy notes**, **Same product**, **Different product**, **Not now**, **Undo merge**; repeated controls include product names. Checkbox semantics announce slots and checked state. Keyboard/screen-reader navigation and safe-area scrolling expose all actions at 200% text scale.
+
+**Master-photo follow-up (2026-12-19):** Single-candidate cards use two vertically stacked identity rows, each with a 52px thumbnail, a localized role label and a wrapping name. This favors recognition without squeezing two products side by side at 360px or 2x text. The existing Review action remains the only action; multiple candidates are not ranked visually on the Shelf. Shared thumbnail/detail-hero fallback retains available bundled photos after network errors. No new strings or theme tokens are needed.
+
+**UX review (2026-12-19):** The ui-ux-pro-max accessibility, touch-spacing, large-font, empty-state, hierarchy, surface-separation and visible-pressed-feedback checks informed this presentation pass; Radiant Dew remains the design authority. Chooser and backup choices paint pressed feedback above their card decoration. Local photo bytes display normally. Loading, missing files and storage errors retain the same fixed-size thumbnail fallback. No merge/Undo/matching/backup data behavior changed. Existing inline copy feedback, 8-second merge message, Shelf entry points and Back stack are retained.
 
 **Traceability:** UC-24 suggestion, manual selection, advance disclosure, confirmation, deferral and Undo; UC-4b and §15.6 warnings; UC-18 update review; NFR-M8 atomicity. Layout is an implementation choice authorized by the UC-24 brief, not an added capability.
 

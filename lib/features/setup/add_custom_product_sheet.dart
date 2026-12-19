@@ -25,6 +25,7 @@ import '../../domain/services/default_schedule.dart';
 import '../../domain/services/routine_service.dart';
 import '../../domain/services/product_classifier.dart';
 import '../../shared/providers/root_providers.dart';
+import '../../shared/widgets/bundled_product_photo.dart';
 import '../../shared/widgets/soft_icon_button.dart';
 import '../collection/product_merge_sheet.dart';
 
@@ -541,12 +542,21 @@ class _AddCustomProductSheetState
       );
     } else if (imageAsset.startsWith('https://') ||
         imageAsset.startsWith('http://')) {
+      Widget localPhoto() => bundledProductPhoto(
+        imageUrl: imageAsset,
+        width: double.infinity,
+        height: 160,
+        fit: BoxFit.contain,
+        fallback: const Center(
+          child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon),
+        ),
+      );
       imageWidget = CachedNetworkImage(
         imageUrl: imageAsset,
         fit: BoxFit.contain,
         width: double.infinity,
-        errorWidget: (_, _, _) => const Center(
-            child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon)),
+        placeholder: (_, _) => localPhoto(),
+        errorWidget: (_, _, _) => localPhoto(),
       );
     } else {
       imageWidget = Image.asset(

@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +21,8 @@ import 'package:skincare_tracker/domain/enums/slot.dart';
 import 'package:skincare_tracker/domain/repositories/master_content_repository.dart';
 import 'package:skincare_tracker/features/collection/product_merge_sheet.dart';
 import 'package:skincare_tracker/shared/providers/root_providers.dart';
+import 'package:skincare_tracker/shared/widgets/glow_card.dart';
+import 'package:skincare_tracker/shared/widgets/product_thumb.dart';
 
 const _content = MasterContent(
   products: [
@@ -85,6 +89,10 @@ void main() {
     testWidgets(
       'UC24 $locale discloses replacement and copies personal notes before confirmation',
       (tester) async {
+        // Phone width: the Hebrew master-list label wraps to two lines.
+        tester.view.physicalSize = const Size(400, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
         final db = AppDatabase(NativeDatabase.memory());
         final repo = UserDataRepositoryImpl(db);
         addTearDown(() => tester.runAsync(db.close));
@@ -168,7 +176,58 @@ void main() {
         );
         expect(find.text('My serum'), findsOneWidget);
         expect(find.text('Master serum'), findsOneWidget);
-        expect(find.text(l10n.uc24ReplacementNotice), findsOneWidget);
+        final thumbs = find.byType(ProductThumb);
+        expect(thumbs, findsNWidgets(2));
+        final cards = [
+          for (var i = 0; i < 2; i++)
+            find.ancestor(of: thumbs.at(i), matching: find.byType(GlowCard)),
+        ];
+        expect(
+          tester.getTopLeft(thumbs.at(0)).dy,
+          tester.getTopLeft(thumbs.at(1)).dy,
+          reason: 'Both images line up even when one label wraps',
+        );
+        expect(tester.getSize(thumbs.at(0)), tester.getSize(thumbs.at(1)));
+        expect(
+          tester.getSize(cards[0]).height,
+          tester.getSize(cards[1]).height,
+        );
+        for (var i = 0; i < 2; i++) {
+          expect(
+            tester.getCenter(thumbs.at(i)).dx,
+            moreOrLessEquals(tester.getCenter(cards[i]).dx, epsilon: 0.5),
+          );
+          expect(
+            find.ancestor(
+              of: thumbs.at(i),
+              matching: find.byKey(const Key('comparison-image-ring')),
+            ),
+            findsOneWidget,
+            reason: 'The placeholder blends into the card without an outline',
+          );
+        }
+        for (final label in [l10n.uc24YourProduct, l10n.uc24MasterProduct]) {
+          expect(
+            tester.widget<Text>(find.text(label)).textAlign,
+            TextAlign.center,
+          );
+        }
+        final translated =
+            jsonDecode(File('lib/core/l10n/app_$locale.arb').readAsStringSync())
+                as Map<String, dynamic>;
+        for (final key in [
+          'uc24MasterDetailsTitle',
+          'uc24MasterDetailsBody',
+          'uc24PersonalDetailsTitle',
+          'uc24PersonalDetailsBody',
+          'uc24HistoryTitle',
+          'uc24HistoryBody',
+        ]) {
+          expect(
+            find.text(translated[key] as String? ?? 'MISSING: $key'),
+            findsOneWidget,
+          );
+        }
         expect(find.text('Keep my private note'), findsOneWidget);
         final copy = find.text(l10n.uc24CopyNotes);
         await tester.ensureVisible(copy);
@@ -210,6 +269,18 @@ void main() {
         final acknowledgment = find.byType(CheckboxListTile);
         expect(acknowledgment, findsOneWidget);
         expect(tester.widget<CheckboxListTile>(acknowledgment).value, isFalse);
+        final boxX = tester.getCenter(find.byType(Checkbox)).dx;
+        final textX = tester
+            .getCenter(
+              find.descendant(of: acknowledgment, matching: find.byType(Text)),
+            )
+            .dx;
+        expect(
+          locale == 'he' ? boxX > textX : boxX < textX,
+          isTrue,
+          reason:
+              'The checkbox leads the text: right in Hebrew, left in English',
+        );
         await tester.ensureVisible(acknowledgment);
         await tester.tap(acknowledgment);
         await tester.pump();

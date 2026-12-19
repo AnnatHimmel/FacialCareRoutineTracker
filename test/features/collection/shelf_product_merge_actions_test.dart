@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../master_photo_harness.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +32,7 @@ const _content = MasterContent(
     MasterProduct(
       id: 'master',
       name: 'Master serum',
+      imageAsset: masterPhotoUrl,
       categoryId: 'serum',
       isDeprecated: false,
       morningConfig: SlotConfig(order: 1, frequencyRule: DailyRule()),
@@ -66,6 +69,7 @@ Future<void> _flush(WidgetTester tester, [int count = 20]) async {
 }
 
 void main() {
+  registerMasterPhotoFixtures();
   TestWidgetsFlutterBinding.ensureInitialized();
   late ByteData font;
   late bool fetching;
@@ -107,6 +111,8 @@ void main() {
   Future<(UserDataRepositoryImpl, GoRouter)> mount(
     WidgetTester tester, {
     bool merged = false,
+    bool removedSlot = false,
+    String locale = 'en',
     String initialLocation = '/collection',
   }) async {
     // Wide fixture avoids Ahem fallback metrics overflowing the branded app bar.
@@ -124,7 +130,7 @@ void main() {
           name: 'My serum',
           categoryId: 'serum',
           inMorning: true,
-          inEvening: false,
+          inEvening: removedSlot,
           isDaily: true,
           lastModified: DateTime.now(),
         ),
@@ -138,6 +144,17 @@ void main() {
           lastModified: DateTime.now(),
         ),
       );
+      if (removedSlot) {
+        await repo.upsertSelection(
+          ProductSelection(
+            id: 'evening-selection',
+            productId: 'custom',
+            slot: Slot.evening,
+            isSelected: true,
+            lastModified: DateTime.now(),
+          ),
+        );
+      }
       if (merged) {
         await RoutineService(repo).mergeCustomProduct(
           master: _content,
@@ -174,7 +191,7 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
-          locale: const Locale('en'),
+          locale: locale == 'he_MA' ? const Locale('he', 'MA') : Locale(locale),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
@@ -185,7 +202,14 @@ void main() {
   }
 
   Future<void> replace(WidgetTester tester) async {
-    final action = find.text('Replace with master-list product');
+    final l = AppLocalizations.of(
+      tester.element(
+        find.byType(ProductDetailScreen).evaluate().isNotEmpty
+            ? find.byType(ProductDetailScreen)
+            : find.byType(AddCustomProductSheet),
+      ),
+    )!;
+    final action = find.text(l.uc24ReplaceProduct);
     expect(action, findsOneWidget);
     await tester.ensureVisible(action);
     await tester.tap(action);
@@ -193,7 +217,13 @@ void main() {
     await tester.tap(find.text('Master serum').last);
     await _flush(tester);
     expect(find.byType(ProductMergeSheet), findsOneWidget);
-    final same = find.widgetWithText(FilledButton, 'Same product');
+    final acknowledgment = find.byType(CheckboxListTile);
+    if (acknowledgment.evaluate().isNotEmpty) {
+      await tester.ensureVisible(acknowledgment);
+      await tester.tap(acknowledgment);
+      await tester.pump();
+    }
+    final same = find.widgetWithText(FilledButton, l.uc24SameProduct);
     await tester.ensureVisible(same);
     await tester.tap(same);
     await _flush(tester, 35);
@@ -218,6 +248,38 @@ void main() {
     expect(find.byType(ProductDetailScreen), findsNothing);
     expect(find.byType(AddCustomProductSheet), findsNothing);
     expect(tester.takeException(), isNull);
+  }
+
+  for (final locale in ['en', 'he', 'he_MA']) {
+    for (final removedSlot in [false, true]) {
+      testWidgets(
+        '$locale merge success is truthful with removed slot=$removedSlot',
+        (tester) async {
+          final (_, router) = await mount(
+            tester,
+            locale: locale,
+            removedSlot: removedSlot,
+          );
+          router.push('/collection/custom');
+          await _flush(tester);
+          await replace(tester);
+          final expected = locale == 'en'
+              ? 'Product merged. Your history and order in the remaining routine are preserved.'
+              : 'המוצר מוזג. ההיסטוריה והמיקום בשגרה שנותרה נשמרו.';
+          expect(
+            find.descendant(
+              of: find.byType(SnackBar),
+              matching: find.text(expected),
+            ),
+            findsOneWidget,
+          );
+          expect(find.byType(ProductDetailScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _flush(tester, 2);
+        },
+      );
+    }
   }
 
   testWidgets(
@@ -248,6 +310,22 @@ void main() {
         () => repo.watchCustomProducts().first,
       );
       expect(products!.single.isDeprecated, isTrue);
+      expect(find.byType(ProductDetailScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<CachedNetworkImage>(
+              find
+                  .descendant(
+                    of: find.byType(ProductDetailScreen),
+                    matching: find.byType(CachedNetworkImage),
+                  )
+                  .first,
+            )
+            .imageUrl,
+        masterPhotoUrl,
+        reason:
+            'The product page reached by the actual merge uses the master photo',
+      );
       expect(tester.takeException(), isNull);
       await assertBackToShelf(tester, router);
       await tester.pumpWidget(const SizedBox.shrink());

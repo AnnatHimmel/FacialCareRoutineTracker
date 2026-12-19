@@ -47,8 +47,7 @@ wins per id) and should be re-run as part of `release-prep` with a `git diff --e
 assets/data/` guard. The SharedPrefs cache key is version-suffixed (`master_content_cache_v2`):
 bump it whenever bundled content changes shape without a `contentVersion` increase (e.g. adding
 per-product `subCategoryId`), since the `contentVersion` guard alone won't discard an equal-version
-stale cache. Product `imageAsset` may be a Supabase Storage URL; offline, `ProductThumb` falls back
-to `assets/images/products/<url-basename>`, so every product must ship a matching local image.
+stale cache. Product `imageAsset` may be a Supabase Storage URL. `ProductThumb`, the product-detail hero, the Shelf details master hero and Daily Home product photos share `bundledProductPhoto` (`shared/widgets/bundled_product_photo.dart`) for both loading and network errors: `assets/images/products/<url-basename>`, then the existing flower when no usable copy exists. They retain thumbnail cover and hero contain sizing. Offline photo availability depends on a matching bundled filename; the separate master-product update must reconcile missing copies.
 
 ### 1.1 Architecture Style
 
@@ -354,7 +353,7 @@ The optional clock input supports deterministic boundary tests; production expir
 
 **Backup and update integration.** `UserDataExport`, repository export/replace and `MergeSession.complete` carry custom products (including normally removed products), merged copies with complete Undo information, and match decisions. ZIP photo collection includes custom-product photos, including hidden copies. An absent customProducts key differs from an explicit empty list: old-archive replacement preserves local custom products and photos. Referenced hidden copies are reactivated and their markers dropped. Each custom product and its marker form one conflict decision in either direction. Imported references to retained hidden copies normalize to the master, with deduplication, unchanged completion counts and extended Undo provenance. Import rebuilds derived timestamps; restoring pre-merge custom state permits matching again. Update review uses the same suggestion set and excludes suggested master IDs from unrelated new-product entries.
 
-**Merge UI lifecycle.** Shared merge actions are consumed by ProductDetailScreen and the read-only AddCustomProductSheet opened from Shelf rows. Undo/manual replacement are placed above the sheet fields. Successful mutations dismiss the originating detail sheet before navigating; result-detail transitions retain the prior screen in the router stack. Async handlers guard disposal and copy-feedback timers are cancelled on dispose. Named backup conflict labels are distinct from ID labels.
+**Merge UI lifecycle.** Shared merge actions are consumed by ProductDetailScreen and the read-only AddCustomProductSheet opened from Shelf rows. Undo/manual replacement are placed above the sheet fields. Successful mutations dismiss the originating detail sheet before navigating; result-detail transitions retain the prior screen in the router stack. Async handlers guard disposal and copy-feedback timers are cancelled on dispose. Named backup conflict labels are distinct from ID labels. UC-24 presentation uses shared structured disclosure sections and consistent touch-target styles. Chooser search owns a disposable text controller for clearing the local filter; eligibility and every mutation remain in RoutineService. Named candidate/conflict card semantics and responsive scroll layouts do not alter data contracts.
 
 ### 3.1 Data Models
 

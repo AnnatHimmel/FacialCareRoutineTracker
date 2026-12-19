@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/master_product.dart';
 import '../../shared/providers/root_providers.dart';
+import '../../shared/widgets/bundled_product_photo.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/product_thumb.dart' show userPhotoProvider;
 import '../setup/add_custom_product_sheet.dart';
@@ -258,21 +259,20 @@ class _DetailHero extends StatelessWidget {
     }
 
     if (asset.startsWith('https://') || asset.startsWith('http://')) {
-      final localFilename = asset.split('/').last;
-      final localAsset = 'assets/images/products/$localFilename';
+      Widget localPhoto() => bundledProductPhoto(
+        imageUrl: asset,
+        width: double.infinity,
+        height: 210,
+        fit: BoxFit.contain,
+        fallback: const Center(child: _heroFallback),
+      );
       return CachedNetworkImage(
         imageUrl: asset,
         width: double.infinity,
         height: 210,
         fit: BoxFit.contain,
-        placeholder: (ctx, url) => Image.asset(
-          localAsset,
-          width: double.infinity,
-          height: 210,
-          fit: BoxFit.contain,
-          errorBuilder: (ctx2, err, st) => const Center(child: _heroFallback),
-        ),
-        errorWidget: (ctx, url, err) => const Center(child: _heroFallback),
+        placeholder: (_, _) => localPhoto(),
+        errorWidget: (_, _, _) => localPhoto(),
       );
     }
 

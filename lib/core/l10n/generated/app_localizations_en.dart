@@ -1955,10 +1955,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uc24UndoMerge => 'Undo merge';
 
   @override
-  String get uc24ReplacementNotice =>
-      'The master list\'s image, name, category, sub-category, ingredients and comment will replace yours. Your category correction, photo and notes are not carried over. You can undo for 30 days.';
-
-  @override
   String uc24SlotLossAcknowledge(String slots) {
     return 'I understand this product will leave: $slots.';
   }
@@ -1987,7 +1983,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uc24MergeSuccess =>
-      'Product merged. Your routine and history are preserved.';
+      'Product merged. Your history and order in the remaining routine are preserved.';
 
   @override
   String get uc24UndoSuccess =>
@@ -2022,11 +2018,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The change could not be completed. Please try again.';
 
   @override
-  String uc24LeavingSlots(String slots) {
-    return 'This product will leave: $slots.';
-  }
-
-  @override
   String get uc24BackupCustomProduct => 'Custom product';
 
   @override
@@ -2034,4 +2025,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uc24BackupMatchAnswer => 'Product match answer';
+
+  @override
+  String get uc24MasterDetailsTitle => 'From the master list';
+
+  @override
+  String get uc24MasterDetailsBody =>
+      'Image, name, category, sub-category, ingredients and comment.';
+
+  @override
+  String get uc24PersonalDetailsTitle => 'Not carried over';
+
+  @override
+  String get uc24PersonalDetailsBody =>
+      'Your own photo, notes and category correction. Copy any notes you want to keep before merging.';
+
+  @override
+  String get uc24HistoryTitle => 'What stays';
+
+  @override
+  String get uc24HistoryBody =>
+      'Your history and this product’s order in the remaining routine are preserved. You can undo the merge for 30 days.';
+
+  @override
+  String get uc24DifferentProductHint => 'This pair won\'t be suggested again.';
+
+  @override
+  String get uc24NotNowHint =>
+      'May be suggested again only when the master list changes.';
+
+  @override
+  String get uc24NoneMatchHint =>
+      'None of these pairs will be suggested again.';
+
+  @override
+  String get uc24NoSearchResults => 'No products match your search.';
+
+  @override
+  String get uc24ClearSearch => 'Clear search';
+
+  @override
+  String get uc24RoutineChange => 'Routine change';
+
+  @override
+  String get uc24ChooseCandidateTitle => 'Choose the matching product';
 }

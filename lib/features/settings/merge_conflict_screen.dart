@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/theme/radiant_dew_theme.dart';
 import '../../domain/services/export_import_service.dart';
 import '../../domain/entities/master_product.dart';
 import '../../shared/providers/root_providers.dart';
@@ -286,45 +287,55 @@ class _ConflictOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlowCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  textAlign: TextAlign.start,
-                  style: AppTypography.bodyMd.copyWith(
-                    fontWeight: FontWeight.w700,
+    return Semantics(
+      button: true,
+      child: GlowCard(
+        padding: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(RadiantDewTheme.cardRadius),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(icon, color: color, size: 28),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          textAlign: TextAlign.start,
+                          style: AppTypography.bodyMd.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          description,
+                          textAlign: TextAlign.start,
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  description,
-                  textAlign: TextAlign.start,
-                  style: AppTypography.labelSm.copyWith(
-                    color: AppColors.onSurfaceVariant,
+                  Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left
+                        : Icons.chevron_right,
+                    textDirection: TextDirection.ltr,
+                    color: color,
+                    size: 20,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          Icon(
-            Directionality.of(context) == TextDirection.rtl
-                ? Icons.chevron_left
-                : Icons.chevron_right,
-            textDirection: TextDirection.ltr,
-            color: color,
-            size: 20,
-          ),
-        ],
+        ),
       ),
     );
   }

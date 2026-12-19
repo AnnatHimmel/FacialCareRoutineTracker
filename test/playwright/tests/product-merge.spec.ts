@@ -83,7 +83,14 @@ for (const locale of ['en', 'he']) {
     await press(page, l.uc24ReviewMatch);
     await expectText(page, customName);
     await expectText(page, master.name);
-    await expectText(page, l.uc24ReplacementNotice);
+    for (const disclosure of [
+      l.uc24MasterDetailsTitle, l.uc24MasterDetailsBody,
+      l.uc24PersonalDetailsTitle, l.uc24PersonalDetailsBody,
+      l.uc24HistoryTitle, l.uc24HistoryBody,
+    ]) {
+      await reveal(page, disclosure);
+      await expectText(page, disclosure);
+    }
     await reveal(page, l.uc24SameProduct);
     // The new custom product defaults to morning + evening; prod-041 is AM only.
     const same = button(page, l.uc24SameProduct).first();

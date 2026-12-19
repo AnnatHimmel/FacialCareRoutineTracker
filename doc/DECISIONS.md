@@ -547,3 +547,20 @@ The routine-summary CTA change applies only to the onboarding in-tree summary (`
 **Date**: 2026-12-19
 **Decision**: Reuse merge actions in both ProductDetailScreen and the read-only AddCustomProductSheet opened from Shelf rows. Put Undo/manual replacement immediately after the sheet header. Close obsolete sheets before navigating after success, preserve the origin in the route stack, and guard asynchronous UI callbacks after disposal. Copy feedback stays inline and accessible; named backup conflicts use a Name label; detail categories use localized names.
 **Rationale**: Persistent Undo must be discoverable through the actual Shelf interaction, Android Back must return to the prior screen, and copying notes must not obstruct confirmation or queue the merge snackbar.
+
+
+#### MOD-DEC-UC24-006: Accessible merge presentation within Radiant Dew
+**Date**: 2026-12-19
+**Decision**: Keep centered equal-size comparison imagery and RTL-leading acknowledgement. Use outlined pebble cards, three short disclosure sections, 48px actions with 8px gaps, start-aligned contextual actions, and distinct permanent-dismissal/deferral helpers. Make chooser header/search/list scroll together; keep manual Close in a separated footer and candidate answers in the scroll content to preserve room at large text sizes and in landscape. Provide a search-specific empty state with Clear search. Wrap backup choice labels, expose button roles, and paint local pressed feedback above card decoration.
+**Rationale**: ui-ux-pro-max checks for touch spacing, dynamic type, readable hierarchy, visible surface boundaries, labelled fields and actionable empty states identified presentation gaps. The skill style/font/palette recommendations are superseded by the existing Radiant Dew system. No domain, database or matching behavior changes. Full notes, all advance disclosures, explicit slot acknowledgement and prior navigation/feedback fixes stay intact.
+
+
+#### MOD-DEC-UC24-007: Recognizable master products and offline photo fallback
+**Date**: 2026-12-19
+**Decision**: Single-candidate suggestions show the custom and master identities in two compact, labelled rows with equal-size thumbnails and wrapping names. Multiple-candidate cards retain the custom identity and candidate count; individual master identities appear in the chooser. ProductThumb and the product-detail hero share one bundled-image fallback for both network loading and network failure, retaining their respective cover/contain sizing. If the URL filename has no usable bundled copy, retain the existing flower.
+**Rationale**: The ui-ux-pro-max checks for text alternatives, stable image dimensions, progressive disclosure and large text support favor recognizable labelled identities without a cramped side-by-side layout. Network failure must not discard an available offline photo. Existing master content, image files, sync logic and other screen-specific image implementations are outside this fix.
+
+#### MOD-DEC-UC24-008: Truthful slot-loss disclosure and consistent photo fallback
+**Date**: 2026-12-19
+**Decision**: Disclosure and success copy promise preservation of history and product order in the remaining routine, never unconditional preservation of all routine slots. The single acknowledgement card uses the warning icon and SoftWarningBanner color tokens. Answer hints use centered labelMd text with onSurfaceVariant, 4px from their own button and 12px before the next choice. Extend the shared bundled-photo fallback to the Shelf details master hero and Daily Home product photo; leave barcode previews and the shared app bar unchanged. Remove the two superseded disclosure strings.
+**Rationale**: Slot loss must be explicit and recognizable without relying on color alone. Smaller, closely grouped hints clarify which answer they explain. Merged products need the same offline photo treatment at the actual Shelf Undo entry point and in daily use. These are presentation changes; merge, Undo and persistence rules are unchanged.

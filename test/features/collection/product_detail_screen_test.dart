@@ -1,6 +1,7 @@
 // Tests for ProductDetailScreen: verifies the screen uses allProductsProvider
 // (the merged master+custom list) rather than the old dual-watch pattern.
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,8 @@ import 'package:skincare_tracker/domain/repositories/settings_repository.dart';
 import 'package:skincare_tracker/domain/repositories/user_data_repository.dart';
 import 'package:skincare_tracker/features/collection/product_detail_screen.dart';
 import 'package:skincare_tracker/shared/providers/root_providers.dart';
+
+import '../../master_photo_harness.dart';
 
 // ── Fakes ─────────────────────────────────────────────────────────────────────
 
@@ -246,6 +249,61 @@ Widget _wrapDetail({
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 void main() {
+  registerMasterPhotoFixtures(fonts: true);
+  group('ProductDetailScreen master photo after merge', () {
+    for (final locale in ['en', 'he']) {
+      for (final failed in [false, true]) {
+        for (final hasPhoto in [true, false]) {
+          testWidgets(
+            '$locale hero ${failed ? "failed network" : "loading network"} with ${hasPhoto ? "bundled photo" : "no bundled photo"}',
+            (tester) async {
+              final content = MasterContent(
+                products: const [
+                  MasterProduct(
+                    id: 'master-p1',
+                    name: 'Master serum',
+                    categoryId: 'cat1',
+                    isDeprecated: false,
+                    imageAsset: masterPhotoUrl,
+                    morningConfig: SlotConfig(
+                      order: 1,
+                      frequencyRule: DailyRule(),
+                    ),
+                  ),
+                ],
+                categories: _kMaster.categories,
+                rules: const [],
+                manifest: _kMaster.manifest,
+              );
+              await tester.pumpWidget(
+                _wrapDetail(
+                  productId: 'master-p1',
+                  locale: locale,
+                  content: content,
+                ),
+              );
+              for (var attempt = 0; attempt < 8; attempt++) {
+                await tester.pump(const Duration(milliseconds: 20));
+                if (find.byType(CachedNetworkImage).evaluate().isNotEmpty) {
+                  break;
+                }
+              }
+              final networkImage = tester.widget<CachedNetworkImage>(
+                find.byType(CachedNetworkImage),
+              );
+              await expectMasterPhotoState(
+                tester,
+                networkImage,
+                failed: failed,
+                hasPhoto: hasPhoto,
+                fallbackIcon: Icons.spa_rounded,
+              );
+            },
+          );
+        }
+      }
+    }
+  });
   group('ProductDetailScreen', () {
     for (final locale in ['en', 'he']) {
       testWidgets('$locale displays the localized category name', (

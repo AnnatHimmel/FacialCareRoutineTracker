@@ -3513,12 +3513,6 @@ abstract class AppLocalizations {
   /// **'ביטול המיזוג'**
   String get uc24UndoMerge;
 
-  /// No description provided for @uc24ReplacementNotice.
-  ///
-  /// In he, this message translates to:
-  /// **'התמונה, השם, הקטגוריה, תת־הקטגוריה, הרכיבים וההערה יוחלפו בנתוני הרשימה הראשית. תיקון הקטגוריה, התמונה וההערות האישיות שלך לא יועברו. אפשר לבטל את המיזוג במשך 30 יום.'**
-  String get uc24ReplacementNotice;
-
   /// No description provided for @uc24SlotLossAcknowledge.
   ///
   /// In he, this message translates to:
@@ -3570,7 +3564,7 @@ abstract class AppLocalizations {
   /// No description provided for @uc24MergeSuccess.
   ///
   /// In he, this message translates to:
-  /// **'המוצר מוזג. השגרה וההיסטוריה שלך נשמרו.'**
+  /// **'המוצר מוזג. ההיסטוריה והמיקום בשגרה שנותרה נשמרו.'**
   String get uc24MergeSuccess;
 
   /// No description provided for @uc24UndoSuccess.
@@ -3621,12 +3615,6 @@ abstract class AppLocalizations {
   /// **'לא ניתן להשלים את השינוי. אפשר לנסות שוב.'**
   String get uc24OperationFailed;
 
-  /// No description provided for @uc24LeavingSlots.
-  ///
-  /// In he, this message translates to:
-  /// **'המוצר יוסר מזמן השגרה: {slots}.'**
-  String uc24LeavingSlots(String slots);
-
   /// No description provided for @uc24BackupCustomProduct.
   ///
   /// In he, this message translates to:
@@ -3644,6 +3632,84 @@ abstract class AppLocalizations {
   /// In he, this message translates to:
   /// **'תשובה להתאמת מוצר'**
   String get uc24BackupMatchAnswer;
+
+  /// No description provided for @uc24MasterDetailsTitle.
+  ///
+  /// In he, this message translates to:
+  /// **'מה יגיע מהרשימה הראשית'**
+  String get uc24MasterDetailsTitle;
+
+  /// No description provided for @uc24MasterDetailsBody.
+  ///
+  /// In he, this message translates to:
+  /// **'תמונה, שם, קטגוריה, תת־קטגוריה, רכיבים והערה.'**
+  String get uc24MasterDetailsBody;
+
+  /// No description provided for @uc24PersonalDetailsTitle.
+  ///
+  /// In he, this message translates to:
+  /// **'מה לא עובר'**
+  String get uc24PersonalDetailsTitle;
+
+  /// No description provided for @uc24PersonalDetailsBody.
+  ///
+  /// In he, this message translates to:
+  /// **'התמונה האישית, ההערות ותיקון הקטגוריה שלך. אפשר להעתיק את ההערות לפני המיזוג.'**
+  String get uc24PersonalDetailsBody;
+
+  /// No description provided for @uc24HistoryTitle.
+  ///
+  /// In he, this message translates to:
+  /// **'מה נשמר'**
+  String get uc24HistoryTitle;
+
+  /// No description provided for @uc24HistoryBody.
+  ///
+  /// In he, this message translates to:
+  /// **'ההיסטוריה ומיקום המוצר בשגרה שנותרה נשמרים. אפשר לבטל את המיזוג במשך 30 יום.'**
+  String get uc24HistoryBody;
+
+  /// No description provided for @uc24DifferentProductHint.
+  ///
+  /// In he, this message translates to:
+  /// **'ההתאמה הזו לא תוצע שוב.'**
+  String get uc24DifferentProductHint;
+
+  /// No description provided for @uc24NotNowHint.
+  ///
+  /// In he, this message translates to:
+  /// **'ההתאמה עשויה להופיע שוב רק כשהרשימה הראשית תשתנה.'**
+  String get uc24NotNowHint;
+
+  /// No description provided for @uc24NoneMatchHint.
+  ///
+  /// In he, this message translates to:
+  /// **'אף אחת מההתאמות האלה לא תוצע שוב.'**
+  String get uc24NoneMatchHint;
+
+  /// No description provided for @uc24NoSearchResults.
+  ///
+  /// In he, this message translates to:
+  /// **'לא נמצאו מוצרים שתואמים לחיפוש.'**
+  String get uc24NoSearchResults;
+
+  /// No description provided for @uc24ClearSearch.
+  ///
+  /// In he, this message translates to:
+  /// **'ניקוי החיפוש'**
+  String get uc24ClearSearch;
+
+  /// No description provided for @uc24RoutineChange.
+  ///
+  /// In he, this message translates to:
+  /// **'שינוי בשגרה'**
+  String get uc24RoutineChange;
+
+  /// No description provided for @uc24ChooseCandidateTitle.
+  ///
+  /// In he, this message translates to:
+  /// **'בחירת המוצר המתאים'**
+  String get uc24ChooseCandidateTitle;
 }
 
 class _AppLocalizationsDelegate

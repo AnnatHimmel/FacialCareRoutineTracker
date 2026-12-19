@@ -6,13 +6,25 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/theme/radiant_dew_theme.dart';
 import '../../domain/entities/master_product.dart';
 import '../../domain/entities/product_merge.dart';
 import '../../domain/enums/slot.dart';
 import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/glow_card.dart';
 import '../../shared/widgets/product_thumb.dart';
-import '../../shared/widgets/soft_warning_banner.dart';
+
+const _actionStyle = ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+  padding: WidgetStatePropertyAll(
+    EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+  ),
+);
+const _startActionStyle = ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 12)),
+  alignment: AlignmentDirectional.centerStart,
+);
 
 final _mergePreviewProvider = FutureProvider.autoDispose
     .family<ProductMergePreview, ({String custom, String master})>((
@@ -59,6 +71,7 @@ class ProductReplacementButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
+    style: _startActionStyle,
     onPressed: () {
       final detailsRoute = closeDetailsSheet ? ModalRoute.of(context) : null;
       showMasterProductChooser(
@@ -250,35 +263,57 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l.uc24MatchTitle,
-              style: AppTypography.headlineMd.copyWith(
-                color: AppColors.primary,
+            Semantics(
+              header: true,
+              child: Text(
+                l.uc24MatchTitle,
+                style: AppTypography.headlineMd.copyWith(
+                  color: AppColors.primary,
+                ),
               ),
             ),
             const SizedBox(height: 16),
-            if (MediaQuery.textScalerOf(context).scale(16) > 25)
-              ...pair
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: pair[0]),
-                  const SizedBox(width: 12),
-                  Expanded(child: pair[1]),
-                ],
+            if (MediaQuery.textScalerOf(context).scale(16) > 25) ...[
+              pair[0],
+              const SizedBox(height: 16),
+              pair[1],
+            ] else
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: pair[0]),
+                    const SizedBox(width: 12),
+                    Expanded(child: pair[1]),
+                  ],
+                ),
               ),
             const SizedBox(height: 16),
-            Text(l.uc24ReplacementNotice, style: AppTypography.bodyMd),
+            _MergeDisclosure(
+              title: l.uc24MasterDetailsTitle,
+              body: l.uc24MasterDetailsBody,
+            ),
+            const SizedBox(height: 12),
+            _MergeDisclosure(
+              title: l.uc24PersonalDetailsTitle,
+              body: l.uc24PersonalDetailsBody,
+            ),
+            const SizedBox(height: 12),
+            _MergeDisclosure(
+              title: l.uc24HistoryTitle,
+              body: l.uc24HistoryBody,
+            ),
             if (notes.isNotEmpty) ...[
               const SizedBox(height: 16),
               GlowCard(
-                color: AppColors.surfaceLow,
+                color: AppColors.surfaceContainerLowest,
+                border: Border.all(color: AppColors.outlineVariant),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SelectableText(notes, style: AppTypography.bodyMd),
                     TextButton.icon(
+                      style: _startActionStyle,
                       onPressed: () async {
                         await Clipboard.setData(ClipboardData(text: notes));
                         if (!mounted) return;
@@ -305,16 +340,53 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
             if (!preview.canMerge)
               Text(l.uc24NoEligibleProducts, style: AppTypography.bodyMd),
             if (preview.removedSlots.isNotEmpty) ...[
-              SoftWarningBanner(message: l.uc24LeavingSlots(slots)),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _acknowledged,
-                onChanged: _busy
-                    ? null
-                    : (v) => setState(() => _acknowledged = v ?? false),
-                title: Text(
-                  l.uc24SlotLossAcknowledge(slots),
-                  style: AppTypography.bodyMd,
+              const SizedBox(height: 16),
+              GlowCard(
+                color: AppColors.tertiaryFixed,
+                border: Border.all(color: AppColors.outlineVariant),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            color: AppColors.tertiary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l.uc24RoutineChange,
+                              style: AppTypography.labelMd.copyWith(
+                                color: AppColors.onTertiaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Material(
+                      type: MaterialType.transparency,
+                      child: CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        // Leads the text: right in Hebrew, left in English.
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _acknowledged,
+                        onChanged: _busy
+                            ? null
+                            : (v) => setState(() => _acknowledged = v ?? false),
+                        title: Text(
+                          l.uc24SlotLossAcknowledge(slots),
+                          style: AppTypography.bodyMd.copyWith(
+                            color: AppColors.onTertiaryContainer,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -328,6 +400,7 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
               ),
             const SizedBox(height: 16),
             FilledButton(
+              style: _actionStyle,
               onPressed:
                   _busy ||
                       !preview.canMerge ||
@@ -342,13 +415,33 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
                     )
                   : Text(l.uc24SameProduct),
             ),
-            TextButton(
+            const SizedBox(height: 8),
+            OutlinedButton(
+              style: _actionStyle,
               onPressed: _busy ? null : () => _answer(different: true),
               child: Text(l.uc24DifferentProduct),
             ),
+            const SizedBox(height: 4),
+            Text(
+              l.uc24DifferentProductHint,
+              textAlign: TextAlign.center,
+              style: AppTypography.labelMd.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
             TextButton(
+              style: _actionStyle,
               onPressed: _busy ? null : () => _answer(different: false),
               child: Text(l.uc24NotNow),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l.uc24NotNowHint,
+              textAlign: TextAlign.center,
+              style: AppTypography.labelMd.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -357,19 +450,45 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
   }
 }
 
+class _MergeDisclosure extends StatelessWidget {
+  final String title;
+  final String body;
+  const _MergeDisclosure({required this.title, required this.body});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(header: true, child: Text(title, style: AppTypography.labelMd)),
+      const SizedBox(height: 4),
+      Text(body, style: AppTypography.bodyMd),
+    ],
+  );
+}
+
 class _ComparisonProduct extends StatelessWidget {
   final MasterProduct product;
   final String label;
   const _ComparisonProduct({required this.product, required this.label});
   @override
   Widget build(BuildContext context) => GlowCard(
-    color: AppColors.surfaceLow,
+    color: AppColors.surfaceContainerLowest,
+    border: Border.all(color: AppColors.outlineVariant),
     child: Column(
       children: [
-        Text(label, style: AppTypography.labelMd),
+        // Image first, so a label that wraps cannot push one image lower. The
+        // outline keeps the placeholder visible as a full-size circle.
+        Container(
+          key: const Key('comparison-image-ring'),
+          foregroundDecoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.outlineVariant),
+          ),
+          child: ProductThumb(imageAsset: product.imageAsset, size: 64),
+        ),
         const SizedBox(height: 12),
-        ProductThumb(imageAsset: product.imageAsset, size: 64),
-        const SizedBox(height: 8),
+        Text(label, style: AppTypography.labelMd, textAlign: TextAlign.center),
+        const SizedBox(height: 4),
         if (product.brand?.isNotEmpty ?? false)
           Text(
             product.brand!,
@@ -404,7 +523,8 @@ class ProductMatchCards extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: GlowCard(
-              color: AppColors.surfaceLow,
+              color: AppColors.surfaceContainerLowest,
+              border: Border.all(color: AppColors.outlineVariant),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -415,23 +535,35 @@ class ProductMatchCards extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      ProductThumb(
-                        imageAsset: group.first.customProduct
-                            .toMasterProduct()
-                            .imageAsset,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          group.first.customProduct.name,
-                          style: AppTypography.bodyMd,
+                  if (group.length == 1) ...[
+                    _MatchIdentityRow(
+                      product: group.first.customProduct.toMasterProduct(),
+                      label: l.uc24YourProduct,
+                    ),
+                    const SizedBox(height: 16),
+                    _MatchIdentityRow(
+                      product: group.first.masterProduct,
+                      label: l.uc24MasterProduct,
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        ProductThumb(
+                          imageAsset: group.first.customProduct
+                              .toMasterProduct()
+                              .imageAsset,
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            group.first.customProduct.name,
+                            style: AppTypography.bodyMd,
+                          ),
+                        ),
+                      ],
+                    ),
                   TextButton(
+                    style: _startActionStyle,
                     onPressed: () => group.length == 1
                         ? showProductMerge(
                             context,
@@ -458,6 +590,31 @@ class ProductMatchCards extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _MatchIdentityRow extends StatelessWidget {
+  const _MatchIdentityRow({required this.product, required this.label});
+
+  final MasterProduct product;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      ProductThumb(imageAsset: product.imageAsset),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: AppTypography.labelMd),
+            const SizedBox(height: 4),
+            Text(product.name, style: AppTypography.bodyMd),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 final _eligibleMasterProductsProvider = FutureProvider.autoDispose
@@ -507,9 +664,17 @@ class _MasterChooser extends ConsumerStatefulWidget {
 }
 
 class _MasterChooserState extends ConsumerState<_MasterChooser> {
+  final _searchController = TextEditingController();
   String _query = '';
   bool _busy = false;
   bool _failed = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _dismiss(bool different) async {
     setState(() {
       _busy = true;
@@ -552,96 +717,190 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
               ),
         )
         .toList();
-    return SafeArea(
+    // Candidate explanations grow with text scaling, so keep them in the
+    // same scrollable as the choices. Manual search retains a short footer.
+    final actions = DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: AppColors.outlineVariant)),
+      ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.viewInsetsOf(context).bottom,
-        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.uc24ReplaceProduct, style: AppTypography.headlineMd),
-            const SizedBox(height: 16),
-            TextField(
-              decoration: InputDecoration(
-                labelText: l.uc24SearchMasterProducts,
-                prefixIcon: const Icon(Icons.search),
-              ),
-              onChanged: (s) => setState(() => _query = s),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ListView(
-                children: [
-                  if (eligible.isLoading)
-                    const Center(child: CircularProgressIndicator()),
-                  if (eligible.hasError)
-                    Text(l.uc24OperationFailed, style: AppTypography.bodyMd),
-                  if (!eligible.isLoading &&
-                      !eligible.hasError &&
-                      products.isEmpty)
-                    Text(l.uc24NoEligibleProducts, style: AppTypography.bodyMd),
-                  for (final product in products)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: GlowCard(
-                        color: AppColors.surfaceLow,
-                        onTap: _busy
-                            ? null
-                            : () async {
-                                final parentContext = Navigator.of(
-                                  context,
-                                ).context;
-                                Navigator.of(context).pop();
-                                await showProductMerge(
-                                  parentContext,
-                                  customProductId: widget.customProductId,
-                                  masterProductId: product.id,
-                                  onMerged: widget.onMerged,
-                                );
-                              },
-                        child: Row(
-                          children: [
-                            ProductThumb(imageAsset: product.imageAsset),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    product.name,
-                                    style: AppTypography.bodyMd,
-                                  ),
-                                  if (product.brand != null)
-                                    Text(
-                                      product.brand!,
-                                      style: AppTypography.labelSm,
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
             if (_failed)
               Semantics(liveRegion: true, child: Text(l.uc24OperationFailed)),
-            if (widget.candidates != null)
-              TextButton(
+            if (widget.candidates != null) ...[
+              OutlinedButton(
+                style: _actionStyle,
                 onPressed: _busy ? null : () => _dismiss(true),
                 child: Text(l.uc24NoneMatch),
               ),
+              const SizedBox(height: 4),
+              Text(
+                l.uc24NoneMatchHint,
+                textAlign: TextAlign.center,
+                style: AppTypography.labelMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             TextButton(
+              style: _actionStyle,
               onPressed: _busy ? null : () => _dismiss(false),
               child: Text(
                 widget.candidates == null ? l.uc24Close : l.uc24NotNow,
               ),
             ),
+            if (widget.candidates != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                l.uc24NotNowHint,
+                textAlign: TextAlign.center,
+                style: AppTypography.labelMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      widget.candidates == null
+                          ? l.uc24ReplaceProduct
+                          : l.uc24ChooseCandidateTitle,
+                      style: AppTypography.headlineMd.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      labelText: l.uc24SearchMasterProducts,
+                      prefixIcon: const Icon(Icons.search),
+                    ),
+                    onChanged: (s) => setState(() => _query = s),
+                  ),
+                  if (_query.isNotEmpty)
+                    TextButton.icon(
+                      style: _startActionStyle,
+                      onPressed: () => setState(() {
+                        _searchController.clear();
+                        _query = '';
+                      }),
+                      icon: const Icon(Icons.clear),
+                      label: Text(l.uc24ClearSearch),
+                    ),
+                  const SizedBox(height: 16),
+                  if (eligible.isLoading)
+                    const Center(child: CircularProgressIndicator()),
+                  if (eligible.hasError)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l.uc24OperationFailed,
+                        style: AppTypography.bodyMd,
+                      ),
+                    ),
+                  if (!eligible.isLoading &&
+                      !eligible.hasError &&
+                      products.isEmpty)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _query.isEmpty
+                            ? l.uc24NoEligibleProducts
+                            : l.uc24NoSearchResults,
+                        style: AppTypography.bodyMd,
+                      ),
+                    ),
+                  for (final product in products)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Semantics(
+                        button: true,
+                        enabled: !_busy,
+                        child: GlowCard(
+                          color: AppColors.surfaceContainerLowest,
+                          border: Border.all(color: AppColors.outlineVariant),
+                          padding: EdgeInsets.zero,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(
+                                RadiantDewTheme.cardRadius,
+                              ),
+                              onTap: _busy
+                                  ? null
+                                  : () async {
+                                      final parentContext = Navigator.of(
+                                        context,
+                                      ).context;
+                                      Navigator.of(context).pop();
+                                      await showProductMerge(
+                                        parentContext,
+                                        customProductId: widget.customProductId,
+                                        masterProductId: product.id,
+                                        onMerged: widget.onMerged,
+                                      );
+                                    },
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Row(
+                                  children: [
+                                    ProductThumb(
+                                      imageAsset: product.imageAsset,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            product.name,
+                                            style: AppTypography.bodyMd,
+                                          ),
+                                          if (product.brand != null)
+                                            Text(
+                                              product.brand!,
+                                              style: AppTypography.labelSm,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (widget.candidates != null) actions,
+                ],
+              ),
+            ),
+            if (widget.candidates == null) actions,
           ],
         ),
       ),
@@ -688,7 +947,8 @@ class _ProductMergeUndoCardsState extends ConsumerState<ProductMergeUndoCards> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: GlowCard(
-              color: AppColors.surfaceLow,
+              color: AppColors.surfaceContainerLowest,
+              border: Border.all(color: AppColors.outlineVariant),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -718,6 +978,7 @@ class _ProductMergeUndoCardsState extends ConsumerState<ProductMergeUndoCards> {
                       child: Text(l.uc24OperationFailed),
                     ),
                   TextButton(
+                    style: _startActionStyle,
                     onPressed: _busy
                         ? null
                         : () async {

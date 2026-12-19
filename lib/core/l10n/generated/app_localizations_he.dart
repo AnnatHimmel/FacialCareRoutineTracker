@@ -1925,10 +1925,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get uc24UndoMerge => 'ביטול המיזוג';
 
   @override
-  String get uc24ReplacementNotice =>
-      'התמונה, השם, הקטגוריה, תת־הקטגוריה, הרכיבים וההערה יוחלפו בנתוני הרשימה הראשית. תיקון הקטגוריה, התמונה וההערות האישיות שלך לא יועברו. אפשר לבטל את המיזוג במשך 30 יום.';
-
-  @override
   String uc24SlotLossAcknowledge(String slots) {
     return 'ברור לי שהמוצר יוסר מזמן השגרה: $slots.';
   }
@@ -1956,7 +1952,8 @@ class AppLocalizationsHe extends AppLocalizations {
       'אין מוצרים מתאימים ברשימה הראשית. המוצר החלופי צריך לתמוך לפחות באחד מזמני השגרה הפעילים שלך.';
 
   @override
-  String get uc24MergeSuccess => 'המוצר מוזג. השגרה וההיסטוריה שלך נשמרו.';
+  String get uc24MergeSuccess =>
+      'המוצר מוזג. ההיסטוריה והמיקום בשגרה שנותרה נשמרו.';
 
   @override
   String get uc24UndoSuccess => 'המיזוג בוטל. המוצר האישי שלך שוחזר.';
@@ -1989,11 +1986,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get uc24OperationFailed => 'לא ניתן להשלים את השינוי. אפשר לנסות שוב.';
 
   @override
-  String uc24LeavingSlots(String slots) {
-    return 'המוצר יוסר מזמן השגרה: $slots.';
-  }
-
-  @override
   String get uc24BackupCustomProduct => 'מוצר אישי';
 
   @override
@@ -2001,6 +1993,49 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get uc24BackupMatchAnswer => 'תשובה להתאמת מוצר';
+
+  @override
+  String get uc24MasterDetailsTitle => 'מה יגיע מהרשימה הראשית';
+
+  @override
+  String get uc24MasterDetailsBody =>
+      'תמונה, שם, קטגוריה, תת־קטגוריה, רכיבים והערה.';
+
+  @override
+  String get uc24PersonalDetailsTitle => 'מה לא עובר';
+
+  @override
+  String get uc24PersonalDetailsBody =>
+      'התמונה האישית, ההערות ותיקון הקטגוריה שלך. אפשר להעתיק את ההערות לפני המיזוג.';
+
+  @override
+  String get uc24HistoryTitle => 'מה נשמר';
+
+  @override
+  String get uc24HistoryBody =>
+      'ההיסטוריה ומיקום המוצר בשגרה שנותרה נשמרים. אפשר לבטל את המיזוג במשך 30 יום.';
+
+  @override
+  String get uc24DifferentProductHint => 'ההתאמה הזו לא תוצע שוב.';
+
+  @override
+  String get uc24NotNowHint =>
+      'ההתאמה עשויה להופיע שוב רק כשהרשימה הראשית תשתנה.';
+
+  @override
+  String get uc24NoneMatchHint => 'אף אחת מההתאמות האלה לא תוצע שוב.';
+
+  @override
+  String get uc24NoSearchResults => 'לא נמצאו מוצרים שתואמים לחיפוש.';
+
+  @override
+  String get uc24ClearSearch => 'ניקוי החיפוש';
+
+  @override
+  String get uc24RoutineChange => 'שינוי בשגרה';
+
+  @override
+  String get uc24ChooseCandidateTitle => 'בחירת המוצר המתאים';
 }
 
 /// The translations for Hebrew, as used in Morocco (`he_MA`).
@@ -2294,10 +2329,6 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   String get uc24UndoMerge => 'ביטול המיזוג';
 
   @override
-  String get uc24ReplacementNotice =>
-      'התמונה, השם, הקטגוריה, תת־הקטגוריה, הרכיבים וההערה יוחלפו בנתוני הרשימה הראשית. תיקון הקטגוריה, התמונה וההערות האישיות שלך לא יועברו. אפשר לבטל את המיזוג במשך 30 יום.';
-
-  @override
   String uc24SlotLossAcknowledge(String slots) {
     return 'ברור לי שהמוצר יוסר מזמן השגרה: $slots.';
   }
@@ -2325,7 +2356,8 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
       'אין מוצרים מתאימים ברשימה הראשית. המוצר החלופי צריך לתמוך לפחות באחד מזמני השגרה הפעילים שלך.';
 
   @override
-  String get uc24MergeSuccess => 'המוצר מוזג. השגרה וההיסטוריה שלך נשמרו.';
+  String get uc24MergeSuccess =>
+      'המוצר מוזג. ההיסטוריה והמיקום בשגרה שנותרה נשמרו.';
 
   @override
   String get uc24UndoSuccess => 'המיזוג בוטל. המוצר האישי שלך שוחזר.';
@@ -2358,11 +2390,6 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   String get uc24OperationFailed => 'לא ניתן להשלים את השינוי. אפשר לנסות שוב.';
 
   @override
-  String uc24LeavingSlots(String slots) {
-    return 'המוצר יוסר מזמן השגרה: $slots.';
-  }
-
-  @override
   String get uc24BackupCustomProduct => 'מוצר אישי';
 
   @override
@@ -2370,4 +2397,47 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
 
   @override
   String get uc24BackupMatchAnswer => 'תשובה להתאמת מוצר';
+
+  @override
+  String get uc24MasterDetailsTitle => 'מה יגיע מהרשימה הראשית';
+
+  @override
+  String get uc24MasterDetailsBody =>
+      'תמונה, שם, קטגוריה, תת־קטגוריה, רכיבים והערה.';
+
+  @override
+  String get uc24PersonalDetailsTitle => 'מה לא עובר';
+
+  @override
+  String get uc24PersonalDetailsBody =>
+      'התמונה האישית, ההערות ותיקון הקטגוריה שלך. אפשר להעתיק את ההערות לפני המיזוג.';
+
+  @override
+  String get uc24HistoryTitle => 'מה נשמר';
+
+  @override
+  String get uc24HistoryBody =>
+      'ההיסטוריה ומיקום המוצר בשגרה שנותרה נשמרים. אפשר לבטל את המיזוג במשך 30 יום.';
+
+  @override
+  String get uc24DifferentProductHint => 'ההתאמה הזו לא תוצע שוב.';
+
+  @override
+  String get uc24NotNowHint =>
+      'ההתאמה עשויה להופיע שוב רק כשהרשימה הראשית תשתנה.';
+
+  @override
+  String get uc24NoneMatchHint => 'אף אחת מההתאמות האלה לא תוצע שוב.';
+
+  @override
+  String get uc24NoSearchResults => 'לא נמצאו מוצרים שתואמים לחיפוש.';
+
+  @override
+  String get uc24ClearSearch => 'ניקוי החיפוש';
+
+  @override
+  String get uc24RoutineChange => 'שינוי בשגרה';
+
+  @override
+  String get uc24ChooseCandidateTitle => 'בחירת המוצר המתאים';
 }
