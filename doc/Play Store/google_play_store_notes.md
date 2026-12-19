@@ -4,11 +4,43 @@ This document tracks what needs to be done in the Play Console for each release 
 
 ---
 
-## Next release: Order-override sync fix for custom products & barcode-scanned products
+## Next release — Product sets, duplicate matching and Android display improvements
+
+**Version** `1.6.0+15` follows Play build `1.5.4+13`. Build 14 was never uploaded.
+
+### Changes since build 13
+
+- Scan a recognized set and add each distinct product once. Compare custom products with possible catalog matches, merge or keep them separate, and undo a merge.
+- The catalog has more products and an updated serum order. Custom product edits from the shelf now save reliably.
+- Android release builds use R8. Controls respect side cutouts and landscape navigation bars.
+
+### What's new
+
+**Hebrew**
+> כעת אפשר לסרוק מארז מזוהה ולהוסיף את כל המוצרים שבו בבת אחת. כשמוצר שהוספת ידנית מופיע גם בקטלוג, אפשר להשוות בין הרשומות ולבחור אם לאחד אותן. שיפרנו גם את התצוגה ליד שולי המסך במכשירי Android.
+
+**English**
+> Scan a recognized set to add all its products at once. When a product you added manually matches a catalog item, you can compare them and decide whether to merge them. We also improved the layout around Android system bars.
+
+### Submission checklist
+
+- [x] Confirmed the signed AAB reports version code 15 and matches the previous local release certificate.
+- [x] Checked the scanner, Hebrew and English onboarding, and landscape navigation on Android emulators.
+- [ ] Paste both locales from `release_notes.md` and update the full description. The short description is unchanged.
+- [ ] Consider adding screenshots of the set review and duplicate comparison screens.
+- [ ] Review Play Console's DEX metrics and edge-to-edge recommendation after processing.
+
+No new permissions, personal data categories or external services require changes to the privacy policy or Data safety answers.
+
+---
+
+## Release history
+
+### Released as `1.5.4+13` — Order-override sync fix for custom products & barcode-scanned products
 
 **Version:** `1.5.4+13` (from `1.5.3+12`). Patch bump — single bug fix, no new user-facing features.
 
-### What changed since `1.5.3+12`
+#### What changed since `1.5.3+12`
 
 Bug fix:
 - **Custom products and barcode-scanned products now respect manual order overrides** — creating (or editing) a custom product with a slot enabled, or adding a product by scanning its barcode, while a manual order override was active, used to silently append it to the end of the routine (past SPF) instead of placing it in its correct admin-sorted position. Both flows now behave identically to the My Products/shelf toggle fix shipped in `1.5.3+12`.
@@ -19,19 +51,19 @@ Bug fix:
 
 ---
 
-### App description update
+#### App description update
 
 No change to `doc/Play Store/full_description.md` or `short_description.md` — bug fix only, no new user-facing features.
 
 ---
 
-### Screenshots
+#### Screenshots
 
 No screenshot update needed — no visible UI changes (fix is correctness, not new UI).
 
 ---
 
-### What's New (250-char limit)
+#### What's New (250-char limit)
 
 **Hebrew:**
 > תיקון באג: מוצרים מותאמים אישית ומוצרים שנסרקו בבר-קוד ממוקמים כעת במיקום הנכון בשגרה, גם כאשר קיים סידור ידני מותאם אישית.
@@ -41,19 +73,19 @@ No screenshot update needed — no visible UI changes (fix is correctness, not n
 
 ---
 
-### Data safety section
+#### Data safety section
 
 **No change required.** No new data types, recipients, or network calls.
 
 ---
 
-### Privacy policy
+#### Privacy policy
 
 **No change required.** No new data flows.
 
 ---
 
-### Internal checklist before submission
+#### Internal checklist before submission
 
 - [ ] `version` in `pubspec.yaml` updated to `1.5.4+13` (versionCode 12 → 13)
 - [ ] Signed with the same keystore (never change the signing key)
@@ -64,8 +96,6 @@ No screenshot update needed — no visible UI changes (fix is correctness, not n
 - [ ] No Data safety / permissions / privacy-policy actions needed this release
 
 ---
-
-## Release history
 
 ### Released as `1.5.3+12` — Order-override sync fix for products added from My Products/shelf
 

@@ -636,6 +636,8 @@ User requests Export
 - **Import validation:** archive bytes are parsed and validated against a known schema before any data is written; malformed input is rejected.
 - **No analytics or telemetry** — confirmed non-goal (PRD §10 Privacy).
 - **Premium license key (deferred):** v1.0 stub always returns `false`; the v1.0 codebase has no key validation logic to harden.
+- **Android system bars:** Request edge-to-edge through Flutter SystemChrome. SkincareApp applies horizontal safe areas around the Android navigator and leaves vertical padding for screen and navigation widgets.
+- **Android release optimization:** Enable R8 minification and resource shrinking for release builds. Flutter loads the app's `proguard-rules.pro` alongside its optimized defaults to preserve the ML Kit registrar constructors used by the barcode scanner. Inspect the signed bundle's DEX size and R8 statistics before upload.
 - **Android APK signing:** the signing key must be kept securely by the admin; a key loss would force reinstall, destroying all user data. This is operational, not code-level.
 - **Photo storage:** photos are stored only in the app's private sandbox (Android) or in IndexedDB (Web) — not accessible by other apps.
 

@@ -1,6 +1,6 @@
 <en-US>
-Custom products and products added by scanning a barcode now land exactly where they belong in your routine order — even when you've set a manual order override. No more newly added products getting stuck at the end.
+Scan a recognized set to add all its products at once. When a product you added manually matches a catalog item, you can compare them and decide whether to merge them. We also improved the layout around Android system bars.
 </en-US>
 <iw-IL>
-מוצרים מותאמים אישית ומוצרים שמוסיפים על ידי סריקת בר-קוד ממוקמים כעת בדיוק במקום הנכון בסדר השגרה - גם כשקיים סידור ידני מותאם אישית. מוצרים חדשים כבר לא "נתקעים" בסוף הרשימה.
+כעת אפשר לסרוק מארז מזוהה ולהוסיף את כל המוצרים שבו בבת אחת. כשמוצר שהוספת ידנית מופיע גם בקטלוג, אפשר להשוות בין הרשומות ולבחור אם לאחד אותן. שיפרנו גם את התצוגה ליד שולי המסך במכשירי Android.
 </iw-IL>

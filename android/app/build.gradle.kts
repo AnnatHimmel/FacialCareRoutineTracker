@@ -55,8 +55,8 @@ android {
                 // Fall back to debug signing when key.properties is absent (CI without secrets).
                 signingConfigs.getByName("debug")
             }
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }

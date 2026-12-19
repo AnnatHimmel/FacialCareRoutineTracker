@@ -7,6 +7,8 @@ Date: 2026-05-26
 
 ## 1. Design Overview
 
+On Android, use edge-to-edge system bars with dark icons on light surfaces. Keep controls inside side cutouts and landscape navigation insets. Screens and the bottom navigation retain their existing top and bottom safe areas.
+
 ### 1.1 Design Philosophy
 
 **"Radiant Dew"** — Warm golden-hour aesthetic. Soft minimalism meets glassmorphism.

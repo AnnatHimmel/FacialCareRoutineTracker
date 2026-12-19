@@ -8,6 +8,16 @@ Persists architectural and implementation decisions across task contexts. Each a
 
 ## Decisions
 
+### 2026-12-19 — Android edge-to-edge layout
+
+Explicitly request Flutter's edge-to-edge mode on Android at startup. Handle horizontal system insets once around the navigator while retaining existing vertical inset handling for screens, sheets and navigation.
+
+### 2026-12-19 — Optimize Android release bundles
+
+Play reported 1% DEX obfuscation for build 13. Enable R8 and resource shrinking in release builds with Flutter's default rules. Check shrinking, optimization and obfuscation against the [Play thresholds](https://developer.android.com/google/play/vitals/code-optimization) and retain the mapping for crash reports. Keep signing and debug behavior unchanged.
+
+An Android 14 release smoke test exposed missing constructors for ML Kit's common, vision and barcode registrars. Preserve their public no-argument constructors for reflective discovery. Check startup logs for registration failures on APKs generated from the actual bundle.
+
 ### MOD-DEC-TOOL-001: Claude Code and Codex Share One Set of Instructions
 **Date**: 2026-12-18
 **Request**: Let Codex work on the same repository without duplicating the agents, guides and skills.

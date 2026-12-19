@@ -168,6 +168,7 @@ A standalone local web app (`admin/`) that the admin runs on their machine to bu
 | Import: Replace | Overwrites all local data with archive; irreversible action (UC-17) |
 | Import: Merge conflict | For each record present in both archive and local data with differing content, sequential per-conflict chooser is presented — one conflict at a time (UC-17) |
 | Web browser storage eviction | iOS Safari may clear browser storage after periods of non-use. Risk surfaced to web users; mitigated by backup reminders (UC-20) and manual export (UC-16); deferred premium cloud backup is the durable solution (UC-21) |
+| Android system bars | Keep interactive content clear of camera cutouts and navigation bars in portrait and landscape, including Hebrew and English layouts. |
 | Android signing key change | A key change forces uninstall/reinstall and destroys local data — unacceptable. Same signing key must be used for all releases with strictly increasing versionCode (NFR-M5) |
 | Large master list | Selection remains scannable via category grouping; day view resolves promptly with up to ~100 products (PRD §10) |
 | Bidirectional text | Latin-script brand names (LTR) embedded in Hebrew lines (RTL) must render correctly — e.g., in routine rows, category headers, changelog, admin comments (NFR-L2) |
