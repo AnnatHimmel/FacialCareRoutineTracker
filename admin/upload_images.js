@@ -42,7 +42,7 @@ const IMAGE_DIR = path.join(__dirname, '..', 'assets', 'images', 'products');
 
 // Map each product ID to the filename in assets/images/products/
 const PRODUCT_IMAGES = [
-  { id: 'prod-039', file: 'generic_cleansing_gel.jpg' },
+  { id: 'prod-039', file: 'prod-039-116599563c41.jpg' },
   { id: 'prod-007', file: 'prod-007.jpg' },
   { id: 'prod-008', file: 'heimish_all_clean_balm.jpg' },
   { id: 'prod-009', file: 'heimish_all_clean_green_foam.jpg' },
@@ -76,17 +76,17 @@ const PRODUCT_IMAGES = [
   { id: 'prod-037', file: 'the_ordinary_argireline_solution_10.jpg' },
   { id: 'prod-038', file: 'beauty_of_joseon_revive_eye_serum.jpg' },
   { id: 'prod-040', file: 'fankol_brightening_lotion.jpg' },
-  { id: 'prod-041', file: 'kisocare_vitamin_c_30_serum.jpg' },
-  { id: 'prod-042', file: 'purcell_txa_capsule_cream.jpg' },
-  { id: 'prod-043', file: 'its_skin_li_effector.jpg' },
-  { id: 'prod-044', file: 'kisocare_matrixyl_argirelox_serum.jpg' },
-  { id: 'prod-045', file: 'derma_e_peptides_collagen_serum.jpg' },
+  { id: 'prod-041', file: 'prod-041-30075db78f45.jpg' },
+  { id: 'prod-042', file: 'prod-042-c4de76888abf.jpg' },
+  { id: 'prod-043', file: 'prod-043-a43ac9d3c718.jpg' },
+  { id: 'prod-044', file: 'prod-044-2bf08cb54675.jpg' },
+  { id: 'prod-045', file: 'prod-045-35cd93641f45.jpg' },
   { id: 'prod-046', file: 'numbuzin_no9_nad_essence.jpg' },
-  { id: 'prod-047', file: 'cos_de_baha_sh_snail_serum.jpg' },
-  { id: 'prod-048', file: 'meditherapy_shumage_cream.jpg' },
-  { id: 'prod-049', file: 'medicube_zero_pore_pad.jpg' },
-  { id: 'prod-050', file: 'cos_de_baha_ls_lactic_serum.jpg' },
-  { id: 'prod-051', file: 'ret_avit_tretinoin_cream.jpg' },
+  { id: 'prod-047', file: 'prod-047-17f43aede80e.jpg' },
+  { id: 'prod-048', file: 'prod-048-7524443fae70.jpg' },
+  { id: 'prod-049', file: 'prod-049-f090ca4b6cda.jpg' },
+  { id: 'prod-050', file: 'prod-050-3b96b91d781a.jpg' },
+  { id: 'prod-051', file: 'prod-051-f19b36de70d8.jpg' },
 ];
 
 /** The images to upload: all of them, or only the given product ids. */
