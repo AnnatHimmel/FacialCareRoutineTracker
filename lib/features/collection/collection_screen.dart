@@ -38,89 +38,93 @@ class CollectionScreen extends ConsumerWidget {
         .map((item) => item.productId)
         .toSet();
 
-    return masterAsync.when(
-      loading: () => Scaffold(
-        backgroundColor: AppColors.surface,
-        appBar: GlowAppBar(title: l.navCollection),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-      error: (e, _) => Scaffold(
-        backgroundColor: AppColors.surface,
-        appBar: GlowAppBar(title: l.navCollection),
-        body: Center(child: Text(l.genericError(e.toString()))),
-      ),
-      data: (master) {
-        final allDisplayProducts = allProductsList
-            .where(
-              (p) =>
-                  !p.isDeprecated &&
-                  (selectedIds.contains(p.id) ||
-                      shelfIds.contains(p.id) ||
-                      p.editable),
-            )
-            .toList();
-
-        final catById = {for (final c in master.categories) c.id: c};
-        final subById = {for (final s in master.subcategories) s.id: s};
-        String? categoryLabel(MasterProduct p) {
-          final catName = catById[p.categoryId]?.localizedName(l.localeName);
-          final subName = p.subCategoryId == null
-              ? null
-              : subById[p.subCategoryId]?.localizedName(l.localeName);
-          final cn = (catName != null && catName.isNotEmpty) ? catName : null;
-          final sn = (subName != null && subName.isNotEmpty) ? subName : null;
-          if (cn == null) return sn;
-          if (sn == null) return cn;
-          return '$cn · $sn';
-        }
-
-        return Scaffold(
+    // Keep answer Undo messages above this screen's floating action button,
+    // including when the Shelf lives inside the navigation shell's Scaffold.
+    return ScaffoldMessenger(
+      child: masterAsync.when(
+        loading: () => Scaffold(
           backgroundColor: AppColors.surface,
           appBar: GlowAppBar(title: l.navCollection),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => context.push('/products'),
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9999),
-            ),
-            icon: const Icon(Icons.add_rounded, size: 22),
-            label: Text(
-              l.collectionAddRemoveProduct,
-              style: GoogleFonts.quicksand(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
+          body: const Center(child: CircularProgressIndicator()),
+        ),
+        error: (e, _) => Scaffold(
+          backgroundColor: AppColors.surface,
+          appBar: GlowAppBar(title: l.navCollection),
+          body: Center(child: Text(l.genericError(e.toString()))),
+        ),
+        data: (master) {
+          final allDisplayProducts = allProductsList
+              .where(
+                (p) =>
+                    !p.isDeprecated &&
+                    (selectedIds.contains(p.id) ||
+                        shelfIds.contains(p.id) ||
+                        p.editable),
+              )
+              .toList();
+
+          final catById = {for (final c in master.categories) c.id: c};
+          final subById = {for (final s in master.subcategories) s.id: s};
+          String? categoryLabel(MasterProduct p) {
+            final catName = catById[p.categoryId]?.localizedName(l.localeName);
+            final subName = p.subCategoryId == null
+                ? null
+                : subById[p.subCategoryId]?.localizedName(l.localeName);
+            final cn = (catName != null && catName.isNotEmpty) ? catName : null;
+            final sn = (subName != null && subName.isNotEmpty) ? subName : null;
+            if (cn == null) return sn;
+            if (sn == null) return cn;
+            return '$cn · $sn';
+          }
+
+          return Scaffold(
+            backgroundColor: AppColors.surface,
+            appBar: GlowAppBar(title: l.navCollection),
+            floatingActionButton: FloatingActionButton.extended(
+              onPressed: () => context.push('/products'),
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9999),
               ),
-            ),
-          ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-          body: CustomScrollView(
-            slivers: [
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: ProductMatchCards(),
+              icon: const Icon(Icons.add_rounded, size: 22),
+              label: Text(
+                l.collectionAddRemoveProduct,
+                style: GoogleFonts.quicksand(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
                 ),
               ),
-              // ── Week Glance entry card (always visible) ──────────────────
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: WeekGlanceEntryCard(),
+            ),
+            floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+            body: CustomScrollView(
+              slivers: [
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: ProductMatchCards(),
+                  ),
                 ),
-              ),
-              _FreeProductSliver(
-                products: allDisplayProducts,
-                l: l,
-                categoryLabel: categoryLabel,
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
-            ],
-          ),
-        );
-      },
+                // ── Week Glance entry card (always visible) ──────────────────
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: WeekGlanceEntryCard(),
+                  ),
+                ),
+                _FreeProductSliver(
+                  products: allDisplayProducts,
+                  l: l,
+                  categoryLabel: categoryLabel,
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -217,6 +221,7 @@ class _FreeProductSliver extends StatelessWidget {
                     builder: (_) => AddCustomProductSheet(
                       viewProduct: product,
                       isUserProduct: product.editable,
+                      messageHost: ScaffoldMessenger.of(context),
                     ),
                   ),
                 ),

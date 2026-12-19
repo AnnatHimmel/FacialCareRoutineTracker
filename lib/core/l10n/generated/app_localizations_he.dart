@@ -9,6 +9,22 @@ class AppLocalizationsHe extends AppLocalizations {
   AppLocalizationsHe([String locale = 'he']) : super(locale);
 
   @override
+  String get uc24CardDisclosure =>
+      'המיזוג משתמש בפרטים מהאפליקציה ושומר על ההיסטוריה. אפשר לבטל תוך 30 יום.';
+
+  @override
+  String get uc24CompareDetails => 'השוואת פרטי המוצרים';
+
+  @override
+  String get uc24ChooseMatchingProduct => 'בחירת המוצר המתאים';
+
+  @override
+  String get uc24DifferentSaved => 'המוצרים סומנו כשונים.';
+
+  @override
+  String get uc24UndoAnswer => 'ביטול';
+
+  @override
   String get navToday => 'היום שלי';
 
   @override
@@ -1907,19 +1923,13 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsContactUsCannotSend => 'לא ניתן לפתוח את אפליקציית המייל';
 
   @override
-  String get uc24SameProduct => 'זה אותו מוצר';
+  String get uc24SameProduct => 'אותו מוצר';
 
   @override
-  String get uc24DifferentProduct => 'זה מוצר אחר';
-
-  @override
-  String get uc24NotNow => 'לא עכשיו';
+  String get uc24DifferentProduct => 'מוצר אחר';
 
   @override
   String get uc24CopyNotes => 'העתקת ההערות';
-
-  @override
-  String get uc24ReviewMatch => 'בדיקת ההתאמה';
 
   @override
   String get uc24UndoMerge => 'ביטול המיזוג';
@@ -1930,26 +1940,23 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
-  String get uc24SearchMasterProducts => 'חיפוש ברשימת המוצרים הראשית';
+  String get uc24SearchMasterProducts => 'חיפוש ברשימת המוצרים באפליקציה';
 
   @override
-  String get uc24ReplaceProduct => 'החלפה במוצר מהרשימה הראשית';
+  String get uc24ReplaceProduct => 'מיזוג עם מוצר מרשימת המוצרים באפליקציה';
 
   @override
   String get uc24MatchTitle => 'האם זה אותו מוצר?';
 
   @override
-  String get uc24PossibleMatch => 'התאמה אפשרית';
-
-  @override
   String get uc24YourProduct => 'המוצר שלך';
 
   @override
-  String get uc24MasterProduct => 'המוצר ברשימה הראשית';
+  String get uc24MasterProduct => 'המוצר באפליקציה';
 
   @override
   String get uc24NoEligibleProducts =>
-      'אין מוצרים מתאימים ברשימה הראשית. המוצר החלופי צריך לתמוך לפחות באחד מזמני השגרה הפעילים שלך.';
+      'אין מוצרים זמינים מרשימת המוצרים באפליקציה. למיזוג נדרש לפחות זמן שגרה משותף אחד.';
 
   @override
   String get uc24MergeSuccess =>
@@ -1995,7 +2002,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get uc24BackupMatchAnswer => 'תשובה להתאמת מוצר';
 
   @override
-  String get uc24MasterDetailsTitle => 'מה יגיע מהרשימה הראשית';
+  String get uc24MasterDetailsTitle => 'מה מגיע מרשימת המוצרים באפליקציה';
 
   @override
   String get uc24MasterDetailsBody =>
@@ -2016,14 +2023,12 @@ class AppLocalizationsHe extends AppLocalizations {
       'ההיסטוריה ומיקום המוצר בשגרה שנותרה נשמרים. אפשר לבטל את המיזוג במשך 30 יום.';
 
   @override
-  String get uc24DifferentProductHint => 'ההתאמה הזו לא תוצע שוב.';
+  String get uc24DifferentProductHint =>
+      'ההתאמה הזו לא תוצע שוב, גם אחרי עדכוני האפליקציה.';
 
   @override
-  String get uc24NotNowHint =>
-      'ההתאמה עשויה להופיע שוב רק כשהרשימה הראשית תשתנה.';
-
-  @override
-  String get uc24NoneMatchHint => 'אף אחת מההתאמות האלה לא תוצע שוב.';
+  String get uc24NoneMatchHint =>
+      'ההתאמות האלה לא יוצעו שוב, גם אחרי עדכוני האפליקציה.';
 
   @override
   String get uc24NoSearchResults => 'לא נמצאו מוצרים שתואמים לחיפוש.';
@@ -2036,11 +2041,48 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get uc24ChooseCandidateTitle => 'בחירת המוצר המתאים';
+
+  @override
+  String uc24MatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count כפילויות אפשריות',
+      one: 'כפילות אפשרית אחת',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uc24BestMatches => 'ההתאמות הקרובות ביותר';
+
+  @override
+  String get uc24AllAppProducts => 'כל המוצרים';
+
+  @override
+  String get uc24UnavailableSlots =>
+      'לא זמין: המוצר לא מתאים לאף אחד מזמני השגרה שנבחרו.';
 }
 
 /// The translations for Hebrew, as used in Morocco (`he_MA`).
 class AppLocalizationsHeMa extends AppLocalizationsHe {
   AppLocalizationsHeMa() : super('he_MA');
+
+  @override
+  String get uc24CardDisclosure =>
+      'המיזוג משתמש בפרטים מהאפליקציה ושומר על ההיסטוריה. אפשר לבטל תוך 30 יום.';
+
+  @override
+  String get uc24CompareDetails => 'השוואת פרטי המוצרים';
+
+  @override
+  String get uc24ChooseMatchingProduct => 'בחירת המוצר המתאים';
+
+  @override
+  String get uc24DifferentSaved => 'המוצרים סומנו כשונים.';
+
+  @override
+  String get uc24UndoAnswer => 'ביטול';
 
   @override
   String get warningMute => 'השתק';
@@ -2311,19 +2353,13 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   String get settingsContactUsCannotSend => 'לא ניתן לפתוח את אפליקציית המייל';
 
   @override
-  String get uc24SameProduct => 'זה אותו מוצר';
+  String get uc24SameProduct => 'אותו מוצר';
 
   @override
-  String get uc24DifferentProduct => 'זה מוצר אחר';
-
-  @override
-  String get uc24NotNow => 'לא עכשיו';
+  String get uc24DifferentProduct => 'מוצר אחר';
 
   @override
   String get uc24CopyNotes => 'העתקת ההערות';
-
-  @override
-  String get uc24ReviewMatch => 'בדיקת ההתאמה';
 
   @override
   String get uc24UndoMerge => 'ביטול המיזוג';
@@ -2334,26 +2370,23 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   }
 
   @override
-  String get uc24SearchMasterProducts => 'חיפוש ברשימת המוצרים הראשית';
+  String get uc24SearchMasterProducts => 'חיפוש ברשימת המוצרים באפליקציה';
 
   @override
-  String get uc24ReplaceProduct => 'החלפה במוצר מהרשימה הראשית';
+  String get uc24ReplaceProduct => 'מיזוג עם מוצר מרשימת המוצרים באפליקציה';
 
   @override
   String get uc24MatchTitle => 'האם זה אותו מוצר?';
 
   @override
-  String get uc24PossibleMatch => 'התאמה אפשרית';
-
-  @override
   String get uc24YourProduct => 'המוצר שלך';
 
   @override
-  String get uc24MasterProduct => 'המוצר ברשימה הראשית';
+  String get uc24MasterProduct => 'המוצר באפליקציה';
 
   @override
   String get uc24NoEligibleProducts =>
-      'אין מוצרים מתאימים ברשימה הראשית. המוצר החלופי צריך לתמוך לפחות באחד מזמני השגרה הפעילים שלך.';
+      'אין מוצרים זמינים מרשימת המוצרים באפליקציה. למיזוג נדרש לפחות זמן שגרה משותף אחד.';
 
   @override
   String get uc24MergeSuccess =>
@@ -2399,7 +2432,7 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   String get uc24BackupMatchAnswer => 'תשובה להתאמת מוצר';
 
   @override
-  String get uc24MasterDetailsTitle => 'מה יגיע מהרשימה הראשית';
+  String get uc24MasterDetailsTitle => 'מה מגיע מרשימת המוצרים באפליקציה';
 
   @override
   String get uc24MasterDetailsBody =>
@@ -2420,14 +2453,12 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
       'ההיסטוריה ומיקום המוצר בשגרה שנותרה נשמרים. אפשר לבטל את המיזוג במשך 30 יום.';
 
   @override
-  String get uc24DifferentProductHint => 'ההתאמה הזו לא תוצע שוב.';
+  String get uc24DifferentProductHint =>
+      'ההתאמה הזו לא תוצע שוב, גם אחרי עדכוני האפליקציה.';
 
   @override
-  String get uc24NotNowHint =>
-      'ההתאמה עשויה להופיע שוב רק כשהרשימה הראשית תשתנה.';
-
-  @override
-  String get uc24NoneMatchHint => 'אף אחת מההתאמות האלה לא תוצע שוב.';
+  String get uc24NoneMatchHint =>
+      'ההתאמות האלה לא יוצעו שוב, גם אחרי עדכוני האפליקציה.';
 
   @override
   String get uc24NoSearchResults => 'לא נמצאו מוצרים שתואמים לחיפוש.';
@@ -2440,4 +2471,25 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
 
   @override
   String get uc24ChooseCandidateTitle => 'בחירת המוצר המתאים';
+
+  @override
+  String uc24MatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count כפילויות אפשריות',
+      one: 'כפילות אפשרית אחת',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uc24BestMatches => 'ההתאמות הקרובות ביותר';
+
+  @override
+  String get uc24AllAppProducts => 'כל המוצרים';
+
+  @override
+  String get uc24UnavailableSlots =>
+      'לא זמין: המוצר לא מתאים לאף אחד מזמני השגרה שנבחרו.';
 }

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/l10n/generated/app_localizations.dart';
@@ -64,10 +66,12 @@ void _openMergeResult(GoRouter? router, String productId) {
 class ProductReplacementButton extends StatelessWidget {
   final String customProductId;
   final bool closeDetailsSheet;
+  final ScaffoldMessengerState? messageHost;
   const ProductReplacementButton({
     super.key,
     required this.customProductId,
     this.closeDetailsSheet = false,
+    this.messageHost,
   });
 
   @override
@@ -77,6 +81,7 @@ class ProductReplacementButton extends StatelessWidget {
       final detailsRoute = closeDetailsSheet ? ModalRoute.of(context) : null;
       showMasterProductChooser(
         context,
+        messageHost: messageHost,
         customProductId: customProductId,
         onMerged: detailsRoute == null
             ? null
@@ -96,34 +101,67 @@ Future<void> showProductMerge(
   required String customProductId,
   required String masterProductId,
   VoidCallback? onMerged,
+  bool navigateToResult = true,
+  void Function(String, String, bool)? onAnswered,
+  ValueChanged<bool>? onAnswerPending,
+  VoidCallback? onUndo,
+  ScaffoldMessengerState? messageHost,
 }) async {
+  final router = GoRouter.maybeOf(context);
+  final origin = router?.routeInformationProvider.value.uri;
+  messageHost ??= ScaffoldMessenger.of(context);
+  ModalRoute<void>? sheetRoute;
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    showDragHandle: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
     ),
-    builder: (_) => FractionallySizedBox(
-      heightFactor: .9,
-      child: ProductMergeSheet(
-        customProductId: customProductId,
-        masterProductId: masterProductId,
-        onMerged: onMerged,
-      ),
-    ),
+    builder: (sheetContext) {
+      sheetRoute = ModalRoute.of<void>(sheetContext);
+      return _DismissOnNavigation(
+        router: router,
+        origin: origin,
+        child: FractionallySizedBox(
+          heightFactor: .9,
+          child: ProductMergeSheet(
+            messageHost: messageHost,
+            customProductId: customProductId,
+            masterProductId: masterProductId,
+            onMerged: onMerged,
+            navigateToResult: navigateToResult,
+            onAnswered: onAnswered,
+            onAnswerPending: onAnswerPending,
+            onUndo: onUndo,
+          ),
+        ),
+      );
+    },
   );
+  await sheetRoute?.completed;
 }
 
 class ProductMergeSheet extends ConsumerStatefulWidget {
+  final ScaffoldMessengerState? messageHost;
   final String customProductId;
   final String masterProductId;
   final VoidCallback? onMerged;
+  final bool navigateToResult;
+  final void Function(String, String, bool)? onAnswered;
+  final ValueChanged<bool>? onAnswerPending;
+  final VoidCallback? onUndo;
   const ProductMergeSheet({
     super.key,
     required this.customProductId,
     required this.masterProductId,
     this.onMerged,
+    this.navigateToResult = true,
+    this.onAnswered,
+    this.onAnswerPending,
+    this.onUndo,
+    this.messageHost,
   });
   @override
   ConsumerState<ProductMergeSheet> createState() => _ProductMergeSheetState();
@@ -143,6 +181,7 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
   bool _busy = false;
   bool _failed = false;
   Future<void> _answer({bool? different}) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _failed = false;
@@ -150,6 +189,18 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
     final l = AppLocalizations.of(context)!;
     final service = ref.read(routineServiceProvider);
     final customProductId = widget.customProductId;
+    final masterProductId = widget.masterProductId;
+    final onAnswered = widget.onAnswered;
+    final onAnswerPending = widget.onAnswerPending;
+    final onUndo = widget.onUndo;
+    final navigateToResult = widget.navigateToResult;
+    final messenger = widget.messageHost ?? ScaffoldMessenger.of(context);
+    final resultMessenger = ScaffoldMessenger.of(context);
+    final onMerged = widget.onMerged;
+    final router = GoRouter.maybeOf(context);
+    final route = ModalRoute.of(context);
+    onAnswerPending?.call(true);
+    ProductMatchAnswerUndo? receipt;
     try {
       final master = await ref.read(masterContentProvider.future);
       if (different == null) {
@@ -160,53 +211,54 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
           confirmRemovedSlots: _acknowledged,
         );
       } else {
-        await service.answerProductMatch(
-          master: master,
-          customProductId: widget.customProductId,
-          masterProductId: widget.masterProductId,
-          differentProduct: different,
+        receipt = await service.answerProductMatches(
+          customProductId: customProductId,
+          masterProductIds: [masterProductId],
         );
       }
-      if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      final router = GoRouter.maybeOf(context);
-      if (different == null) {
-        ref.invalidate(_eligibleMasterProductsProvider(widget.customProductId));
+      onAnswered?.call(customProductId, masterProductId, different == null);
+      if (different == null && mounted) {
+        ref.invalidate(_manualMergeProductsProvider(widget.customProductId));
       }
-      Navigator.of(context).pop();
+      if (mounted && route?.isCurrent == true) Navigator.of(context).pop();
       if (different == null) {
-        widget.onMerged?.call();
-        _openMergeResult(router, widget.masterProductId);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l.uc24MergeSuccess),
-            // Messages with an action otherwise stay until dismissed and cover
-            // the Shelf. The Undo card remains available.
-            persist: false,
-            duration: const Duration(seconds: 8),
-            action: SnackBarAction(
-              label: l.uc24UndoMerge,
-              onPressed: () async {
-                try {
-                  await service.undoProductMerge(
-                    customProductId: customProductId,
-                  );
-                  if (!messenger.mounted) return;
-                  _openMergeResult(router, customProductId);
-                } catch (_) {
-                  if (!messenger.mounted) return;
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l.uc24OperationFailed)),
-                  );
-                }
-              },
-            ),
-          ),
+        onMerged?.call();
+        final navigated = mounted && navigateToResult && router != null;
+        if (navigated) {
+          _openMergeResult(router, masterProductId);
+          // The destination registers its Scaffold with the root messenger
+          // on this frame; the origin's Shelf messenger stays underneath it.
+          await WidgetsBinding.instance.endOfFrame;
+        }
+        final host = navigated ? resultMessenger : messenger;
+        _showAnswerMessage(
+          host,
+          l,
+          merged: true,
+          undo: () async {
+            await service.undoProductMerge(customProductId: customProductId);
+            onUndo?.call();
+            if (navigateToResult && host.mounted) {
+              _openMergeResult(router, customProductId);
+            }
+          },
+        );
+      } else {
+        final saved = receipt!;
+        _showAnswerMessage(
+          messenger,
+          l,
+          merged: false,
+          undo: () async {
+            await service.undoProductMatchAnswer(saved);
+            onUndo?.call();
+          },
         );
       }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
+      onAnswerPending?.call(false);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -227,7 +279,17 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
     if (customAsync.isLoading ||
         masterAsync.isLoading ||
         previewAsync.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: _SheetHeader(title: l.uc24MatchTitle),
+            ),
+            const Expanded(child: Center(child: CircularProgressIndicator())),
+          ],
+        ),
+      );
     }
     final custom = customAsync.valueOrNull;
     final preview = previewAsync.valueOrNull;
@@ -235,7 +297,17 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
         .where((p) => p.id == widget.masterProductId)
         .firstOrNull;
     if (custom == null || master == null || preview == null) {
-      return Center(child: Text(l.uc24OperationFailed));
+      return SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: _SheetHeader(title: l.uc24MatchTitle),
+            ),
+            Expanded(child: Center(child: Text(l.uc24OperationFailed))),
+          ],
+        ),
+      );
     }
     final notes =
         custom.comment?.values
@@ -253,7 +325,8 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
       ),
       _ComparisonProduct(product: master, label: l.uc24MasterProduct),
     ];
-    return SafeArea(
+    return _PinnedSheet(
+      title: l.uc24MatchTitle,
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -264,31 +337,13 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l.uc24MatchTitle,
-                style: AppTypography.headlineMd.copyWith(
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
+            _ScrollableSheetTitle(l.uc24MatchTitle),
             if (MediaQuery.textScalerOf(context).scale(16) > 25) ...[
               pair[0],
               const SizedBox(height: 16),
               pair[1],
             ] else
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: pair[0]),
-                    const SizedBox(width: 12),
-                    Expanded(child: pair[1]),
-                  ],
-                ),
-              ),
+              _ComparisonPair(custom: custom.toMasterProduct(), master: master),
             const SizedBox(height: 16),
             _MergeDisclosure(
               title: l.uc24MasterDetailsTitle,
@@ -430,23 +485,276 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
                 color: AppColors.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 12),
-            TextButton(
-              style: _actionStyle,
-              onPressed: _busy ? null : () => _answer(different: false),
-              child: Text(l.uc24NotNow),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l.uc24NotNowHint,
-              textAlign: TextAlign.center,
-              style: AppTypography.labelMd.copyWith(
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A tab change is an escape from this review, not an answer. Pageless modal
+/// routes otherwise survive a GoRouter change on the same shell Navigator.
+class _DismissOnNavigation extends StatefulWidget {
+  const _DismissOnNavigation({
+    required this.router,
+    required this.origin,
+    required this.child,
+  });
+  final GoRouter? router;
+  final Uri? origin;
+  final Widget child;
+  @override
+  State<_DismissOnNavigation> createState() => _DismissOnNavigationState();
+}
+
+class _DismissOnNavigationState extends State<_DismissOnNavigation> {
+  ModalRoute<dynamic>? _route;
+  bool _closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.router?.routeInformationProvider.addListener(_navigationChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  void _navigationChanged() {
+    if (_closing ||
+        widget.router?.routeInformationProvider.value.uri == widget.origin) {
+      return;
+    }
+    _closing = true;
+    void close() {
+      if (!mounted) return;
+      final route = _route;
+      if (route != null && route.isActive) route.navigator?.removeRoute(route);
+    }
+
+    // Navigation intent arrives before Router retires the old page. Remove
+    // its pageless sheet now; waiting a frame can leave an inactive overlay.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => close());
+    } else {
+      close();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.router?.routeInformationProvider.removeListener(_navigationChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _PinnedSheet extends StatelessWidget {
+  const _PinnedSheet({required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // Keyboard and landscape must leave room for actual content. The full
+        // title scrolls in these layouts; the escape control is always fixed.
+        final largeText = MediaQuery.textScalerOf(context).scale(16) > 21;
+        final scrollTitle = constraints.maxHeight < (largeText ? 500 : 260);
+        return _SheetTitlePlacement(
+          scrollTitle: scrollTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: scrollTitle
+                    ? Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: _SheetCloseButton(),
+                      )
+                    : _SheetHeader(title: title),
+              ),
+              Expanded(child: child),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class _SheetTitlePlacement extends InheritedWidget {
+  const _SheetTitlePlacement({required this.scrollTitle, required super.child});
+  final bool scrollTitle;
+  @override
+  bool updateShouldNotify(_SheetTitlePlacement oldWidget) =>
+      scrollTitle != oldWidget.scrollTitle;
+}
+
+class _ScrollableSheetTitle extends StatelessWidget {
+  const _ScrollableSheetTitle(this.title);
+  final String title;
+  @override
+  Widget build(BuildContext context) {
+    if (!(context
+            .dependOnInheritedWidgetOfExactType<_SheetTitlePlacement>()
+            ?.scrollTitle ??
+        false)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: AppTypography.headlineMd.copyWith(color: AppColors.primary),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetCloseButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => IconButton(
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    tooltip: AppLocalizations.of(context)!.uc24Close,
+    onPressed: () => Navigator.of(context).pop(),
+    icon: const Icon(Icons.close),
+  );
+}
+
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: AppTypography.headlineMd.copyWith(color: AppColors.primary),
+          ),
+        ),
+      ),
+      _SheetCloseButton(),
+    ],
+  );
+}
+
+/// Both columns share the image, label, name and brand rows. A wrapped label
+/// can therefore never move just one product name down.
+class _ComparisonPair extends StatelessWidget {
+  const _ComparisonPair({required this.custom, required this.master});
+  final MasterProduct custom;
+  final MasterProduct master;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    Widget image(MasterProduct product) => Center(
+      child: Container(
+        key: const Key('comparison-image-ring'),
+        foregroundDecoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.outlineVariant),
+        ),
+        child: ProductThumb(imageAsset: product.imageAsset, size: 64),
+      ),
+    );
+    Widget cell(Widget child, {double top = 0, double bottom = 0}) => Padding(
+      padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
+      child: child,
+    );
+    TableRow row(Widget own, Widget app) =>
+        TableRow(children: [own, const SizedBox(width: 12), app]);
+    Widget name(MasterProduct p) => _NameText(
+      p.name,
+      style: AppTypography.bodyMd,
+      textAlign: TextAlign.center,
+    );
+    Widget brand(MasterProduct p) => p.brand?.isNotEmpty ?? false
+        ? _NameText(
+            p.brand!,
+            style: AppTypography.labelSm,
+            textAlign: TextAlign.center,
+          )
+        : const SizedBox.shrink();
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < 2; i++) ...[
+                if (i != 0) const SizedBox(width: 12),
+                Expanded(
+                  child: GlowCard(
+                    key: Key(
+                      i == 0
+                          ? 'comparison-card-custom'
+                          : 'comparison-card-master',
+                    ),
+                    color: AppColors.surfaceContainerLowest,
+                    border: Border.all(color: AppColors.outlineVariant),
+                    child: const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Table(
+          columnWidths: const {
+            0: FlexColumnWidth(),
+            1: FixedColumnWidth(12),
+            2: FlexColumnWidth(),
+          },
+          defaultVerticalAlignment: TableCellVerticalAlignment.top,
+          children: [
+            row(
+              cell(image(custom), top: 20, bottom: 12),
+              cell(image(master), top: 20, bottom: 12),
+            ),
+            row(
+              cell(
+                Text(
+                  l.uc24YourProduct,
+                  style: AppTypography.labelMd,
+                  textAlign: TextAlign.center,
+                ),
+                bottom: 4,
+              ),
+              cell(
+                Text(
+                  l.uc24MasterProduct,
+                  style: AppTypography.labelMd,
+                  textAlign: TextAlign.center,
+                ),
+                bottom: 4,
+              ),
+            ),
+            row(cell(name(custom)), cell(name(master))),
+            row(
+              cell(brand(custom), bottom: 20),
+              cell(brand(master), bottom: 20),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -510,140 +818,697 @@ class _ComparisonProduct extends StatelessWidget {
         const SizedBox(height: 12),
         Text(label, style: AppTypography.labelMd, textAlign: TextAlign.center),
         const SizedBox(height: 4),
+        _NameText(
+          product.name,
+          style: AppTypography.bodyMd,
+          textAlign: TextAlign.center,
+        ),
         if (product.brand?.isNotEmpty ?? false)
           _NameText(
             product.brand!,
             style: AppTypography.labelSm,
             textAlign: TextAlign.center,
           ),
-        _NameText(
-          product.name,
-          style: AppTypography.bodyMd,
-          textAlign: TextAlign.center,
-        ),
       ],
     ),
   );
 }
 
-class ProductMatchCards extends ConsumerWidget {
+class ProductMatchCards extends ConsumerStatefulWidget {
   const ProductMatchCards({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context)!;
-    final matches =
-        ref.watch(productMatchSuggestionsProvider).valueOrNull ??
-        <ProductMatchSuggestion>[];
-    final grouped = <String, List<ProductMatchSuggestion>>{};
-    for (final match in matches) {
-      (grouped[match.customProductId] ??= []).add(match);
+  ConsumerState<ProductMatchCards> createState() => _ProductMatchCardsState();
+}
+
+class _ProductMatchCardsState extends ConsumerState<ProductMatchCards>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 200),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            setState(() {
+              _outgoing = null;
+              _busy = false;
+            });
+            _advance();
+          }
+        });
+  }
+
+  List<ProductMatchSuggestion> _latest = [];
+  List<ProductMatchSuggestion>? _current;
+  List<ProductMatchSuggestion>? _outgoing;
+  final Set<String> _answered = {};
+  bool _busy = false;
+  bool _sheetOpen = false;
+  bool _pendingSave = false;
+  bool _saved = false;
+  bool _failed = false;
+  bool _refreshFailed = false;
+  int _count = 0;
+  bool _readInitialValue = false;
+  Object? _detailsGeometry;
+  double _detailsHeight = 0;
+
+  String _key(ProductMatchSuggestion p) =>
+      '${p.customProductId}/${p.masterProductId}';
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  void _receive(AsyncValue<List<ProductMatchSuggestion>> value) {
+    if (value.hasError) {
+      _refreshFailed = true;
+    } else if (value.hasValue) {
+      _latest = value.requireValue;
+      _refreshFailed = false;
     }
-    return Column(
-      children: [
-        for (final group in grouped.values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: GlowCard(
-              color: AppColors.surfaceContainerLowest,
-              border: Border.all(color: AppColors.outlineVariant),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l.uc24PossibleMatch,
-                    style: AppTypography.headlineMd.copyWith(
-                      color: AppColors.primary,
+    _advance();
+  }
+
+  void _advance() {
+    if (!mounted || _sheetOpen || _pendingSave || _motion.isAnimating) return;
+    if (_busy && !_saved) return;
+    if (_saved &&
+        !_refreshFailed &&
+        _latest.any((p) => _answered.contains(_key(p)))) {
+      return;
+    }
+    final available = _latest
+        .where((p) => !_answered.contains(_key(p)))
+        .toList();
+    final ids = available.map((p) => p.customProductId).toSet().toList()
+      ..sort();
+    final next = ids.isEmpty
+        ? null
+        : available.where((p) => p.customProductId == ids.first).toList();
+    final changed =
+        _current?.first.customProductId != next?.first.customProductId;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    setState(() {
+      _count = ids.length;
+      _saved = false;
+      if (changed && _current != null && !reduced) {
+        _outgoing = _current;
+      }
+      _current = next;
+      _busy = _outgoing != null;
+    });
+    if (_outgoing != null) _motion.forward(from: 0);
+  }
+
+  void _record(String custom, String master, bool merged) {
+    if (!mounted) return;
+    setState(() {
+      _saved = true;
+      _answered.add('$custom/$master');
+      for (final p in [..._latest, ...?_current]) {
+        if (p.customProductId == custom &&
+            (merged || p.masterProductId == master)) {
+          _answered.add(_key(p));
+        }
+      }
+    });
+  }
+
+  void _undo(Set<String> keys) {
+    if (!mounted) return;
+    // The stream supplies the restored pairs; receipts are scoped by service.
+    setState(() {
+      _answered.removeAll(keys);
+    });
+    _advance();
+  }
+
+  void _answerPending(bool pending) {
+    if (!mounted) return;
+    setState(() {
+      _pendingSave = pending;
+      if (!pending && !_saved) {
+        _failed = true;
+        if (!_sheetOpen) _busy = false;
+      }
+    });
+    if (!pending) _advance();
+  }
+
+  Future<void> _run(
+    List<ProductMatchSuggestion> group, {
+    bool different = false,
+    bool compare = false,
+  }) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final service = ref.read(routineServiceProvider);
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final customId = group.first.customProductId;
+    final ownedKeys = <String>{};
+    void record(String custom, String master, bool merged) {
+      final previous = Set<String>.of(_answered);
+      _record(custom, master, merged);
+      ownedKeys.addAll(_answered.difference(previous));
+    }
+
+    void undo() => _undo(ownedKeys);
+    try {
+      if (different) {
+        final receipt = await service.answerProductMatches(
+          customProductId: customId,
+          masterProductIds: group.map((p) => p.masterProductId),
+        );
+        for (final p in group) {
+          record(customId, p.masterProductId, false);
+        }
+        if (mounted) {
+          _showAnswerMessage(
+            messenger,
+            l,
+            merged: false,
+            undo: () async {
+              await service.undoProductMatchAnswer(receipt);
+              undo();
+            },
+          );
+        }
+      } else if (group.length > 1) {
+        _sheetOpen = true;
+        await showMasterProductChooser(
+          context,
+          customProductId: customId,
+          candidates: group.map((p) => p.masterProduct).toList(),
+          navigateToResult: false,
+          onAnswered: record,
+          onUndo: undo,
+          onAnswerPending: _answerPending,
+          onSelected: (product) => _mergeOrCompare(
+            group.firstWhere((p) => p.masterProductId == product.id),
+            compare: false,
+            record: record,
+            undo: undo,
+          ),
+        );
+      } else {
+        await _mergeOrCompare(
+          group.first,
+          compare: compare,
+          record: record,
+          undo: undo,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _busy = false;
+        });
+      }
+    } finally {
+      _sheetOpen = false;
+      if (mounted) {
+        if (!_saved && !_pendingSave) setState(() => _busy = false);
+        _advance();
+      }
+    }
+  }
+
+  Future<void> _mergeOrCompare(
+    ProductMatchSuggestion pair, {
+    required bool compare,
+    required void Function(String, String, bool) record,
+    required VoidCallback undo,
+  }) async {
+    final service = ref.read(routineServiceProvider);
+    final master = await ref.read(masterContentProvider.future);
+    final needs =
+        compare ||
+        await service.productMergeNeedsConfirmation(
+          master: master,
+          customProductId: pair.customProductId,
+          masterProductId: pair.masterProductId,
+        );
+    if (!mounted) return;
+    if (needs) {
+      _sheetOpen = true;
+      await showProductMerge(
+        context,
+        customProductId: pair.customProductId,
+        masterProductId: pair.masterProductId,
+        navigateToResult: false,
+        onAnswered: record,
+        onUndo: undo,
+        onAnswerPending: _answerPending,
+      );
+    } else {
+      await service.mergeCustomProduct(
+        master: master,
+        customProductId: pair.customProductId,
+        masterProductId: pair.masterProductId,
+      );
+      record(pair.customProductId, pair.masterProductId, true);
+      if (!mounted) return;
+      _showAnswerMessage(
+        ScaffoldMessenger.of(context),
+        AppLocalizations.of(context)!,
+        merged: true,
+        undo: () async {
+          await service.undoProductMerge(customProductId: pair.customProductId);
+          undo();
+        },
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(productMatchSuggestionsProvider, (_, next) => _receive(next));
+    ref.watch(productMatchSuggestionsProvider);
+    if (!_readInitialValue) {
+      _readInitialValue = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _receive(ref.read(productMatchSuggestionsProvider));
+      });
+    }
+    final l = AppLocalizations.of(context)!;
+    final group = _current ?? _outgoing;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (group == null) return const SizedBox.shrink();
+    final direction = Directionality.of(context) == TextDirection.rtl
+        ? -1.0
+        : 1.0;
+    Widget identities(List<ProductMatchSuggestion> value) =>
+        _CardIdentities(group: value);
+    final movingDetails = AnimatedBuilder(
+      animation: _motion,
+      builder: (context, _) {
+        return ClipRect(
+          child: Stack(
+            alignment: AlignmentDirectional.topStart,
+            children: [
+              if (_outgoing != null)
+                ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: FractionalTranslation(
+                      translation: Offset(
+                        -direction * Curves.easeInOut.transform(_motion.value),
+                        0,
+                      ),
+                      child: identities(_outgoing!),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  if (group.length == 1) ...[
-                    _MatchIdentityRow(
-                      product: group.first.customProduct.toMasterProduct(),
-                      label: l.uc24YourProduct,
-                    ),
-                    const SizedBox(height: 16),
-                    _MatchIdentityRow(
-                      product: group.first.masterProduct,
-                      label: l.uc24MasterProduct,
-                    ),
-                  ] else
-                    Row(
+                ),
+              if (_current != null)
+                FractionalTranslation(
+                  translation: Offset(
+                    _outgoing == null
+                        ? 0
+                        : direction *
+                              (1 - Curves.easeInOut.transform(_motion.value)),
+                    0,
+                  ),
+                  child: identities(_current!),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    final details = LayoutBuilder(
+      builder: (context, constraints) {
+        final geometry = (
+          constraints.maxWidth,
+          MediaQuery.textScalerOf(context),
+          Localizations.localeOf(context),
+        );
+        if (_detailsGeometry != geometry) {
+          _detailsGeometry = geometry;
+          _detailsHeight = 0;
+        }
+        final groups = <String, List<ProductMatchSuggestion>>{};
+        for (final item in [..._latest, ...?_current, ...?_outgoing]) {
+          final items = groups.putIfAbsent(item.customProductId, () => []);
+          if (!items.any((p) => p.masterProductId == item.masterProductId)) {
+            items.add(item);
+          }
+        }
+        for (final items in groups.values) {
+          _detailsHeight = math.max(
+            _detailsHeight,
+            _CardIdentities.heightFor(context, constraints.maxWidth, items),
+          );
+        }
+        return SizedBox(height: _detailsHeight, child: movingDetails);
+      },
+    );
+    final buttons = _CardAnswerButtons(
+      first: group.length == 1
+          ? l.uc24SameProduct
+          : l.uc24ChooseMatchingProduct,
+      second: group.length == 1 ? l.uc24DifferentProduct : l.uc24NoneMatch,
+      onFirst: _busy ? null : () => _run(group),
+      onSecond: _busy ? null : () => _run(group, different: true),
+    );
+    final card = Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlowCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        color: AppColors.surfaceContainerLowest,
+        border: Border.all(color: AppColors.outlineVariant),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              container: true,
+              header: true,
+              liveRegion: true,
+              child: Text(
+                l.uc24MatchCount(_count),
+                style: AppTypography.bodyLg.copyWith(color: AppColors.primary),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              button: true,
+              label: l.uc24CompareDetails,
+              enabled: !_busy,
+              onTap: _busy ? null : () => _run(group, compare: true),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: _busy ? null : () => _run(group, compare: true),
+                child: details,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l.uc24CardDisclosure,
+              style: AppTypography.labelSm.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            if (_failed)
+              Text(
+                l.uc24OperationFailed,
+                style: AppTypography.labelMd.copyWith(color: AppColors.error),
+              ),
+            const SizedBox(height: 8),
+            buttons,
+          ],
+        ),
+      ),
+    );
+    if (reduced) return card;
+    return AnimatedBuilder(
+      animation: _motion,
+      child: card,
+      builder: (context, child) => _current == null
+          ? ClipRect(
+              child: Align(heightFactor: 1 - _motion.value, child: child),
+            )
+          : child!,
+    );
+  }
+}
+
+void _showAnswerMessage(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l, {
+  required bool merged,
+  required Future<void> Function() undo,
+}) {
+  if (!messenger.mounted) return;
+  messenger.removeCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(merged ? l.uc24MergeSuccess : l.uc24DifferentSaved),
+      persist: false,
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(
+        label: merged ? l.uc24UndoMerge : l.uc24UndoAnswer,
+        onPressed: () async {
+          try {
+            await undo();
+          } catch (_) {
+            if (messenger.mounted) {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l.uc24OperationFailed)),
+              );
+            }
+          }
+        },
+      ),
+    ),
+  );
+}
+
+class _CardAnswerButtons extends StatelessWidget {
+  const _CardAnswerButtons({
+    required this.first,
+    required this.second,
+    this.onFirst,
+    this.onSecond,
+  });
+  final String first, second;
+  final VoidCallback? onFirst, onSecond;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      double width(String value) {
+        final painter = TextPainter(
+          text: TextSpan(text: value, style: AppTypography.labelMd),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        return painter.width + 16;
+      }
+
+      final style = _actionStyle.copyWith(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        ),
+        textStyle: WidgetStatePropertyAll(AppTypography.labelMd),
+      );
+      final firstButton = FilledButton(
+        style: style,
+        onPressed: onFirst,
+        child: Text(first),
+      );
+      final secondButton = OutlinedButton(
+        style: style,
+        onPressed: onSecond,
+        child: Text(second),
+      );
+      final firstWidth = math.max(48, width(first)).ceil();
+      final secondWidth = math.max(48, width(second)).ceil();
+      if (firstWidth + secondWidth + 8 <= constraints.maxWidth) {
+        return Row(
+          children: [
+            Expanded(flex: firstWidth, child: firstButton),
+            const SizedBox(width: 8),
+            Expanded(flex: secondWidth, child: secondButton),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [firstButton, const SizedBox(height: 8), secondButton],
+      );
+    },
+  );
+}
+
+class _CardIdentities extends StatelessWidget {
+  const _CardIdentities({required this.group});
+  final List<ProductMatchSuggestion> group;
+  // Measure the same shared rows used below, without creating hidden products
+  // in the widget or accessibility trees. Reserve the queue's largest identity.
+  static double heightFor(
+    BuildContext context,
+    double width,
+    List<ProductMatchSuggestion> group,
+  ) {
+    final l = AppLocalizations.of(context)!;
+    final products = [
+      group.first.customProduct.toMasterProduct(),
+      if (group.length == 1) group.first.masterProduct,
+    ];
+    final labels = [l.uc24YourProduct, l.uc24MasterProduct];
+    double textHeight(
+      String text,
+      TextStyle style,
+      double available, {
+      bool name = false,
+    }) {
+      if (text.isEmpty) return 0;
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: name ? nameDirection(text) : Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: available);
+      return painter.height;
+    }
+
+    if (MediaQuery.textScalerOf(context).scale(16) > 25 ||
+        products.length == 1) {
+      var height = 0.0;
+      for (var i = 0; i < products.length; i++) {
+        final p = products[i];
+        height +=
+            8 +
+            math.max(
+              48,
+              textHeight(labels[i], AppTypography.labelSm, width - 56) +
+                  textHeight(
+                    p.name,
+                    AppTypography.bodyMd,
+                    width - 56,
+                    name: true,
+                  ) +
+                  textHeight(
+                    p.brand ?? '',
+                    AppTypography.labelSm,
+                    width - 56,
+                    name: true,
+                  ),
+            );
+      }
+      if (products.length == 1) {
+        height += textHeight(
+          l.uc24ChooseMatch(group.length),
+          AppTypography.labelMd,
+          width,
+        );
+      }
+      return height;
+    }
+    final column = (width - 8) / 2;
+    return 48 +
+        math.max(
+          textHeight(labels[0], AppTypography.labelSm, column),
+          textHeight(labels[1], AppTypography.labelSm, column),
+        ) +
+        products
+            .map(
+              (p) =>
+                  textHeight(p.name, AppTypography.bodyMd, column, name: true),
+            )
+            .reduce(math.max) +
+        products
+            .map(
+              (p) => textHeight(
+                p.brand ?? '',
+                AppTypography.labelSm,
+                column,
+                name: true,
+              ),
+            )
+            .reduce(math.max);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final products = [
+      group.first.customProduct.toMasterProduct(),
+      if (group.length == 1) group.first.masterProduct,
+    ];
+    final labels = [l.uc24YourProduct, l.uc24MasterProduct];
+    Widget name(MasterProduct p) => _NameText(
+      p.name,
+      style: AppTypography.bodyMd,
+      textAlign: TextAlign.center,
+    );
+    Widget brand(MasterProduct p) => p.brand?.isNotEmpty == true
+        ? _NameText(
+            p.brand!,
+            style: AppTypography.labelSm,
+            textAlign: TextAlign.center,
+          )
+        : const SizedBox.shrink();
+    if (MediaQuery.textScalerOf(context).scale(16) > 25 ||
+        products.length == 1) {
+      return Column(
+        children: [
+          for (var i = 0; i < products.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  ProductThumb(imageAsset: products[i].imageAsset, size: 48),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
                       children: [
-                        ProductThumb(
-                          imageAsset: group.first.customProduct
-                              .toMasterProduct()
-                              .imageAsset,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _NameText(
-                            group.first.customProduct.name,
-                            style: AppTypography.bodyMd,
-                          ),
-                        ),
+                        Text(labels[i], style: AppTypography.labelSm),
+                        name(products[i]),
+                        brand(products[i]),
                       ],
-                    ),
-                  TextButton(
-                    style: _startActionStyle,
-                    onPressed: () => group.length == 1
-                        ? showProductMerge(
-                            context,
-                            customProductId: group.first.customProductId,
-                            masterProductId: group.first.masterProductId,
-                          )
-                        : showMasterProductChooser(
-                            context,
-                            customProductId: group.first.customProductId,
-                            candidates: group
-                                .map((m) => m.masterProduct)
-                                .toList(),
-                          ),
-                    child: Text(
-                      group.length == 1
-                          ? l.uc24ReviewMatch
-                          : l.uc24ChooseMatch(group.length),
                     ),
                   ),
                 ],
               ),
             ),
+          if (products.length == 1)
+            Text(l.uc24ChooseMatch(group.length), style: AppTypography.labelMd),
+        ],
+      );
+    }
+    TableRow row(Widget a, Widget b) =>
+        TableRow(children: [a, const SizedBox(width: 8), b]);
+    return Table(
+      columnWidths: const {
+        0: FlexColumnWidth(),
+        1: FixedColumnWidth(8),
+        2: FlexColumnWidth(),
+      },
+      children: [
+        row(
+          Center(
+            child: ProductThumb(imageAsset: products[0].imageAsset, size: 48),
           ),
+          Center(
+            child: ProductThumb(imageAsset: products[1].imageAsset, size: 48),
+          ),
+        ),
+        row(
+          Text(
+            labels[0],
+            style: AppTypography.labelSm,
+            textAlign: TextAlign.center,
+          ),
+          Text(
+            labels[1],
+            style: AppTypography.labelSm,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        row(name(products[0]), name(products[1])),
+        row(brand(products[0]), brand(products[1])),
       ],
     );
   }
 }
 
-class _MatchIdentityRow extends StatelessWidget {
-  const _MatchIdentityRow({required this.product, required this.label});
-
-  final MasterProduct product;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      ProductThumb(imageAsset: product.imageAsset),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: AppTypography.labelMd),
-            const SizedBox(height: 4),
-            _NameText(product.name, style: AppTypography.bodyMd),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-final _eligibleMasterProductsProvider = FutureProvider.autoDispose
-    .family<List<MasterProduct>, String>((ref, customId) async {
+final _manualMergeProductsProvider = FutureProvider.autoDispose
+    .family<List<ManualMergeProduct>, String>((ref, customId) async {
       final masterFuture = ref.watch(masterContentProvider.future);
       final service = ref.watch(routineServiceProvider);
       final master = await masterFuture;
-      return service.eligibleMergeProducts(
+      return service.manualMergeProducts(
         master: master,
         customProductId: customId,
       );
@@ -654,31 +1519,78 @@ Future<void> showMasterProductChooser(
   required String customProductId,
   List<MasterProduct>? candidates,
   VoidCallback? onMerged,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  backgroundColor: AppColors.surface,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-  ),
-  builder: (_) => FractionallySizedBox(
-    heightFactor: .9,
-    child: _MasterChooser(
-      customProductId: customProductId,
-      candidates: candidates,
-      onMerged: onMerged,
+  bool navigateToResult = true,
+  void Function(String, String, bool)? onAnswered,
+  ValueChanged<bool>? onAnswerPending,
+  VoidCallback? onUndo,
+  Future<void> Function(MasterProduct)? onSelected,
+  ScaffoldMessengerState? messageHost,
+}) async {
+  final router = GoRouter.maybeOf(context);
+  final origin = router?.routeInformationProvider.value.uri;
+  final host = messageHost ?? ScaffoldMessenger.of(context);
+  ModalRoute<MasterProduct>? sheetRoute;
+  final selected = await showModalBottomSheet<MasterProduct>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
     ),
-  ),
-);
+    builder: (sheetContext) {
+      sheetRoute = ModalRoute.of<MasterProduct>(sheetContext);
+      return _DismissOnNavigation(
+        router: router,
+        origin: origin,
+        child: FractionallySizedBox(
+          heightFactor: .9,
+          child: _MasterChooser(
+            messageHost: host,
+            customProductId: customProductId,
+            candidates: candidates,
+            onAnswered: onAnswered,
+            onAnswerPending: onAnswerPending,
+            onUndo: onUndo,
+          ),
+        ),
+      );
+    },
+  );
+  await sheetRoute?.completed;
+  if (selected != null && context.mounted) {
+    if (onSelected != null) {
+      await onSelected(selected);
+      return;
+    }
+    await showProductMerge(
+      context,
+      messageHost: host,
+      customProductId: customProductId,
+      masterProductId: selected.id,
+      onMerged: onMerged,
+      navigateToResult: navigateToResult,
+      onAnswered: onAnswered,
+      onAnswerPending: onAnswerPending,
+      onUndo: onUndo,
+    );
+  }
+}
 
 class _MasterChooser extends ConsumerStatefulWidget {
+  final ScaffoldMessengerState messageHost;
   final String customProductId;
   final List<MasterProduct>? candidates;
-  final VoidCallback? onMerged;
+  final void Function(String, String, bool)? onAnswered;
+  final ValueChanged<bool>? onAnswerPending;
+  final VoidCallback? onUndo;
   const _MasterChooser({
+    required this.messageHost,
     required this.customProductId,
     this.candidates,
-    this.onMerged,
+    this.onAnswered,
+    this.onAnswerPending,
+    this.onUndo,
   });
   @override
   ConsumerState<_MasterChooser> createState() => _MasterChooserState();
@@ -696,27 +1608,48 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
     super.dispose();
   }
 
-  Future<void> _dismiss(bool different) async {
+  Future<void> _dismiss() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _failed = false;
     });
+    // This answer covers the choices the user saw. Completing it must not
+    // depend on the sheet staying mounted while repository writes finish.
+    final service = ref.read(routineServiceProvider);
+    final customProductId = widget.customProductId;
+    final onAnswered = widget.onAnswered;
+    final onAnswerPending = widget.onAnswerPending;
+    final candidateIds = List<String>.unmodifiable(
+      (widget.candidates ?? <MasterProduct>[]).map((candidate) => candidate.id),
+    );
+    final messenger = widget.messageHost;
+    final l = AppLocalizations.of(context)!;
+    final onUndo = widget.onUndo;
+    final route = ModalRoute.of(context);
+    onAnswerPending?.call(true);
     try {
-      final master = await ref.read(masterContentProvider.future);
-      for (final candidate in widget.candidates ?? <MasterProduct>[]) {
-        await ref
-            .read(routineServiceProvider)
-            .answerProductMatch(
-              master: master,
-              customProductId: widget.customProductId,
-              masterProductId: candidate.id,
-              differentProduct: different,
-            );
+      final receipt = await service.answerProductMatches(
+        customProductId: customProductId,
+        masterProductIds: candidateIds,
+      );
+      for (final candidateId in candidateIds) {
+        onAnswered?.call(customProductId, candidateId, false);
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted && route?.isCurrent == true) Navigator.pop(context);
+      _showAnswerMessage(
+        messenger,
+        l,
+        merged: false,
+        undo: () async {
+          await service.undoProductMatchAnswer(receipt);
+          onUndo?.call();
+        },
+      );
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
+      onAnswerPending?.call(false);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -724,22 +1657,34 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final eligible = ref.watch(
-      _eligibleMasterProductsProvider(widget.customProductId),
-    );
+    final eligible = widget.candidates == null
+        ? ref.watch(_manualMergeProductsProvider(widget.customProductId))
+        : AsyncData(
+            widget.candidates!
+                .map(
+                  (product) => ManualMergeProduct(
+                    product: product,
+                    isBestMatch: false,
+                    canMerge: true,
+                  ),
+                )
+                .toList(),
+          );
     final candidateIds = widget.candidates?.map((p) => p.id).toSet();
-    final products = (eligible.valueOrNull ?? <MasterProduct>[])
-        .where((p) => candidateIds == null || candidateIds.contains(p.id))
+    final products = (eligible.valueOrNull ?? <ManualMergeProduct>[])
         .where(
-          (p) =>
-              !p.isDeprecated &&
-              '${p.name} ${p.brand ?? ''}'.toLowerCase().contains(
-                _query.toLowerCase(),
-              ),
+          (entry) =>
+              candidateIds == null ||
+              (candidateIds.contains(entry.product.id) && entry.canMerge),
+        )
+        .where(
+          (entry) => '${entry.product.name} ${entry.product.brand ?? ''}'
+              .toLowerCase()
+              .contains(_query.toLowerCase()),
         )
         .toList();
     // Candidate explanations grow with text scaling, so keep them in the
-    // same scrollable as the choices. Manual search retains a short footer.
+    // same scrollable as the choices. The header provides the escape route.
     final actions = DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.surfaceContainerLowest,
@@ -755,7 +1700,7 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
             if (widget.candidates != null) ...[
               OutlinedButton(
                 style: _actionStyle,
-                onPressed: _busy ? null : () => _dismiss(true),
+                onPressed: _busy ? null : _dismiss,
                 child: Text(l.uc24NoneMatch),
               ),
               const SizedBox(height: 4),
@@ -768,160 +1713,140 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
               ),
               const SizedBox(height: 12),
             ],
-            TextButton(
-              style: _actionStyle,
-              onPressed: _busy ? null : () => _dismiss(false),
-              child: Text(
-                widget.candidates == null ? l.uc24Close : l.uc24NotNow,
-              ),
-            ),
-            if (widget.candidates != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                l.uc24NotNowHint,
-                textAlign: TextAlign.center,
-                style: AppTypography.labelMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-            ],
           ],
         ),
       ),
     );
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: _PinnedSheet(
+        title: widget.candidates == null
+            ? l.uc24ReplaceProduct
+            : l.uc24ChooseCandidateTitle,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                children: [
-                  Semantics(
+            _ScrollableSheetTitle(
+              widget.candidates == null
+                  ? l.uc24ReplaceProduct
+                  : l.uc24ChooseCandidateTitle,
+            ),
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                labelText: l.uc24SearchMasterProducts,
+                prefixIcon: const Icon(Icons.search),
+              ),
+              onChanged: (s) => setState(() => _query = s),
+            ),
+            if (_query.isNotEmpty)
+              TextButton.icon(
+                style: _startActionStyle,
+                onPressed: () => setState(() {
+                  _searchController.clear();
+                  _query = '';
+                }),
+                icon: const Icon(Icons.clear),
+                label: Text(l.uc24ClearSearch),
+              ),
+            const SizedBox(height: 16),
+            if (eligible.isLoading)
+              const Center(child: CircularProgressIndicator()),
+            if (eligible.hasError)
+              Semantics(
+                liveRegion: true,
+                child: Text(l.uc24OperationFailed, style: AppTypography.bodyMd),
+              ),
+            if (!eligible.isLoading && !eligible.hasError && products.isEmpty)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _query.isEmpty
+                      ? l.uc24NoEligibleProducts
+                      : l.uc24NoSearchResults,
+                  style: AppTypography.bodyMd,
+                ),
+              ),
+            for (var index = 0; index < products.length; index++) ...[
+              if (widget.candidates == null &&
+                  (index == 0 ||
+                      products[index - 1].isBestMatch !=
+                          products[index].isBestMatch))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Semantics(
                     header: true,
                     child: Text(
-                      widget.candidates == null
-                          ? l.uc24ReplaceProduct
-                          : l.uc24ChooseCandidateTitle,
-                      style: AppTypography.headlineMd.copyWith(
-                        color: AppColors.primary,
-                      ),
+                      products[index].isBestMatch
+                          ? l.uc24BestMatches
+                          : l.uc24AllAppProducts,
+                      style: AppTypography.labelMd,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      labelText: l.uc24SearchMasterProducts,
-                      prefixIcon: const Icon(Icons.search),
-                    ),
-                    onChanged: (s) => setState(() => _query = s),
-                  ),
-                  if (_query.isNotEmpty)
-                    TextButton.icon(
-                      style: _startActionStyle,
-                      onPressed: () => setState(() {
-                        _searchController.clear();
-                        _query = '';
-                      }),
-                      icon: const Icon(Icons.clear),
-                      label: Text(l.uc24ClearSearch),
-                    ),
-                  const SizedBox(height: 16),
-                  if (eligible.isLoading)
-                    const Center(child: CircularProgressIndicator()),
-                  if (eligible.hasError)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l.uc24OperationFailed,
-                        style: AppTypography.bodyMd,
-                      ),
-                    ),
-                  if (!eligible.isLoading &&
-                      !eligible.hasError &&
-                      products.isEmpty)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _query.isEmpty
-                            ? l.uc24NoEligibleProducts
-                            : l.uc24NoSearchResults,
-                        style: AppTypography.bodyMd,
-                      ),
-                    ),
-                  for (final product in products)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Semantics(
-                        button: true,
-                        enabled: !_busy,
-                        child: GlowCard(
-                          color: AppColors.surfaceContainerLowest,
-                          border: Border.all(color: AppColors.outlineVariant),
-                          padding: EdgeInsets.zero,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(
-                                RadiantDewTheme.cardRadius,
+                ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Semantics(
+                  button: true,
+                  enabled: !_busy && products[index].canMerge,
+                  child: GlowCard(
+                    color: AppColors.surfaceContainerLowest,
+                    border: Border.all(color: AppColors.outlineVariant),
+                    padding: EdgeInsets.zero,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(
+                          RadiantDewTheme.cardRadius,
+                        ),
+                        onTap: _busy || !products[index].canMerge
+                            ? null
+                            : () => Navigator.of(
+                                context,
+                              ).pop(products[index].product),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Row(
+                            children: [
+                              ProductThumb(
+                                imageAsset: products[index].product.imageAsset,
                               ),
-                              onTap: _busy
-                                  ? null
-                                  : () async {
-                                      final parentContext = Navigator.of(
-                                        context,
-                                      ).context;
-                                      Navigator.of(context).pop();
-                                      await showProductMerge(
-                                        parentContext,
-                                        customProductId: widget.customProductId,
-                                        masterProductId: product.id,
-                                        onMerged: widget.onMerged,
-                                      );
-                                    },
-                              child: Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Row(
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    ProductThumb(
-                                      imageAsset: product.imageAsset,
+                                    _NameText(
+                                      products[index].product.name,
+                                      style: AppTypography.bodyMd,
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          _NameText(
-                                            product.name,
-                                            style: AppTypography.bodyMd,
-                                          ),
-                                          if (product.brand != null)
-                                            _NameText(
-                                              product.brand!,
-                                              style: AppTypography.labelSm,
-                                            ),
-                                        ],
+                                    if (products[index].product.brand != null)
+                                      _NameText(
+                                        products[index].product.brand!,
+                                        style: AppTypography.labelSm,
                                       ),
-                                    ),
+                                    if (!products[index].canMerge) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        l.uc24UnavailableSlots,
+                                        style: AppTypography.labelMd.copyWith(
+                                          color: AppColors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  if (widget.candidates != null) actions,
-                ],
+                  ),
+                ),
               ),
-            ),
-            if (widget.candidates == null) actions,
+            ],
+            if (widget.candidates != null) actions,
           ],
         ),
       ),
@@ -932,10 +1857,12 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
 class ProductMergeUndoCards extends ConsumerStatefulWidget {
   final String masterProductId;
   final bool closeDetailsSheet;
+  final ScaffoldMessengerState? messageHost;
   const ProductMergeUndoCards({
     super.key,
     required this.masterProductId,
     this.closeDetailsSheet = false,
+    this.messageHost,
   });
   @override
   ConsumerState<ProductMergeUndoCards> createState() =>
@@ -1011,6 +1938,15 @@ class _ProductMergeUndoCardsState extends ConsumerState<ProductMergeUndoCards> {
                               _busy = true;
                               _failed = false;
                             });
+                            final resultMessenger = ScaffoldMessenger.of(
+                              context,
+                            );
+                            final originMessenger =
+                                widget.messageHost ?? resultMessenger;
+                            final router = GoRouter.maybeOf(context);
+                            final navigator = Navigator.of(context);
+                            final route = ModalRoute.of(context);
+                            final closeDetails = widget.closeDetailsSheet;
                             try {
                               await ref
                                   .read(routineServiceProvider)
@@ -1018,16 +1954,23 @@ class _ProductMergeUndoCardsState extends ConsumerState<ProductMergeUndoCards> {
                                     customProductId: merge.customProductId,
                                   );
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context)
+                              if (closeDetails && route?.isCurrent == true) {
+                                navigator.pop();
+                              }
+                              final navigated = router != null;
+                              if (navigated) {
+                                _openMergeResult(router, merge.customProductId);
+                                await WidgetsBinding.instance.endOfFrame;
+                              }
+                              final host = navigated
+                                  ? resultMessenger
+                                  : originMessenger;
+                              if (!host.mounted) return;
+                              host
                                 ..clearSnackBars()
                                 ..showSnackBar(
                                   SnackBar(content: Text(l.uc24UndoSuccess)),
                                 );
-                              final router = GoRouter.maybeOf(context);
-                              if (widget.closeDetailsSheet) {
-                                Navigator.of(context).pop();
-                              }
-                              _openMergeResult(router, merge.customProductId);
                             } catch (_) {
                               if (mounted) setState(() => _failed = true);
                             } finally {

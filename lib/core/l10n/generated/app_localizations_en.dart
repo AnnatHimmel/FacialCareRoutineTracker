@@ -9,6 +9,22 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get uc24CardDisclosure =>
+      'Merging uses the app’s details and keeps your history. Undo within 30 days.';
+
+  @override
+  String get uc24CompareDetails => 'Compare product details';
+
+  @override
+  String get uc24ChooseMatchingProduct => 'Choose the matching product';
+
+  @override
+  String get uc24DifferentSaved => 'Marked as different products.';
+
+  @override
+  String get uc24UndoAnswer => 'Undo';
+
+  @override
   String get navToday => 'My Day';
 
   @override
@@ -1943,13 +1959,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uc24DifferentProduct => 'Different product';
 
   @override
-  String get uc24NotNow => 'Not now';
-
-  @override
   String get uc24CopyNotes => 'Copy notes';
-
-  @override
-  String get uc24ReviewMatch => 'Review match';
 
   @override
   String get uc24UndoMerge => 'Undo merge';
@@ -1960,26 +1970,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get uc24SearchMasterProducts => 'Search master products';
+  String get uc24SearchMasterProducts => 'Search the app’s products';
 
   @override
-  String get uc24ReplaceProduct => 'Replace with master-list product';
+  String get uc24ReplaceProduct => 'Merge with a product from the app’s list';
 
   @override
   String get uc24MatchTitle => 'Is this the same product?';
 
   @override
-  String get uc24PossibleMatch => 'Possible match';
-
-  @override
   String get uc24YourProduct => 'Your product';
 
   @override
-  String get uc24MasterProduct => 'Master-list product';
+  String get uc24MasterProduct => 'App’s product';
 
   @override
   String get uc24NoEligibleProducts =>
-      'No eligible master products. The replacement must support at least one of your active slots.';
+      'No available products from the app’s list. A merge needs at least one shared routine time.';
 
   @override
   String get uc24MergeSuccess =>
@@ -2027,7 +2034,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uc24BackupMatchAnswer => 'Product match answer';
 
   @override
-  String get uc24MasterDetailsTitle => 'From the master list';
+  String get uc24MasterDetailsTitle => 'From the app’s list';
 
   @override
   String get uc24MasterDetailsBody =>
@@ -2048,15 +2055,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your history and this product’s order in the remaining routine are preserved. You can undo the merge for 30 days.';
 
   @override
-  String get uc24DifferentProductHint => 'This pair won\'t be suggested again.';
-
-  @override
-  String get uc24NotNowHint =>
-      'May be suggested again only when the master list changes.';
+  String get uc24DifferentProductHint =>
+      'This pair won’t be suggested again, even after app updates.';
 
   @override
   String get uc24NoneMatchHint =>
-      'None of these pairs will be suggested again.';
+      'These pairs won’t be suggested again, even after app updates.';
 
   @override
   String get uc24NoSearchResults => 'No products match your search.';
@@ -2069,4 +2073,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uc24ChooseCandidateTitle => 'Choose the matching product';
+
+  @override
+  String uc24MatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count possible duplicates',
+      one: '1 possible duplicate',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uc24BestMatches => 'Best matches';
+
+  @override
+  String get uc24AllAppProducts => 'All products';
+
+  @override
+  String get uc24UnavailableSlots =>
+      'Unavailable: this product doesn’t support any of your selected routine times.';
 }

@@ -462,31 +462,24 @@ void main() {
     },
   );
 
-  for (final different in [false, true]) {
-    test(
-      '${different ? 'Different product' : 'Not now'} survives service recreation and backup',
-      () async {
-        await seed();
-        expect(await service.matchSuggestions(master: _content()), isNotEmpty);
-        await service.answerProductMatch(
-          customProductId: _customId,
-          masterProductId: _masterId,
-          differentProduct: different,
-          master: _content(),
-        );
-        final backup = UserDataExport.fromJson(
-          (await repo.exportAllData()).toJson(),
-        );
-        await repo.replaceAllData(backup);
-        final reopened = RoutineService(repo);
-        expect(await reopened.matchSuggestions(master: _content()), isEmpty);
-        final nextVersion = await reopened.matchSuggestions(
-          master: _content(version: '3'),
-        );
-        expect(nextVersion, different ? isEmpty : isNotEmpty);
-      },
+  test('Different product survives service recreation and backup', () async {
+    await seed();
+    expect(await service.matchSuggestions(master: _content()), isNotEmpty);
+    await service.answerProductMatch(
+      customProductId: _customId,
+      masterProductId: _masterId,
     );
-  }
+    final backup = UserDataExport.fromJson(
+      (await repo.exportAllData()).toJson(),
+    );
+    await repo.replaceAllData(backup);
+    final reopened = RoutineService(repo);
+    expect(await reopened.matchSuggestions(master: _content()), isEmpty);
+    final nextVersion = await reopened.matchSuggestions(
+      master: _content(version: '3'),
+    );
+    expect(nextVersion, isEmpty);
+  });
 
   test(
     'shelf-only custom products are suggested and can merge without selection',

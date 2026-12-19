@@ -97,6 +97,9 @@ Future<void> _mount(
   String? masterImage,
   String customName = 'My serum',
   String masterName = 'Master serum',
+  String? customBrand,
+  String? masterBrand = 'Brand',
+  List<MasterProduct>? manualProducts,
   Size viewport = const Size(360, 800),
 }) async {
   tester.view.physicalSize = viewport;
@@ -110,6 +113,7 @@ Future<void> _mount(
       UserCustomProduct(
         id: 'custom',
         name: customName,
+        brand: customBrand,
         categoryId: 'serum',
         inMorning: true,
         inEvening: removedSlot,
@@ -142,12 +146,15 @@ Future<void> _mount(
     );
   }
   final imageContent = MasterContent(
-    products: [
-      _content.products.single.copyWith(
-        name: masterName,
-        imageAsset: masterImage,
-      ),
-    ],
+    products:
+        manualProducts ??
+        [
+          _content.products.single.copyWith(
+            name: masterName,
+            brand: masterBrand,
+            imageAsset: masterImage,
+          ),
+        ],
     categories: _content.categories,
     rules: _content.rules,
     manifest: _content.manifest,
@@ -303,7 +310,216 @@ bool _readsLeftToRight(WidgetTester tester, String name) {
   return x(start) < x(start + name.length - 1);
 }
 
+double _firstLineTop(WidgetTester tester, String name) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: find.text(name), matching: find.byType(RichText)).first,
+  );
+  final start = paragraph.text.toPlainText().indexOf(name);
+  final firstCharacter = paragraph
+      .getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: start + 1),
+      )
+      .first;
+  return paragraph.localToGlobal(Offset(0, firstCharacter.top)).dy;
+}
+
 void main() {
+  for (final locale in ['en', 'he', 'he_MA']) {
+    testWidgets(
+      '$locale manual picker ranks matches and keeps unavailable products visible',
+      (tester) async {
+        final products = [
+          _content.products.single.copyWith(
+            id: 'match',
+            name: 'Vitamin C Serum',
+          ),
+          _content.products.single.copyWith(id: 'other', name: 'Aloe Gel'),
+          const MasterProduct(
+            id: 'evening',
+            name: 'Evening Oil',
+            categoryId: 'serum',
+            isDeprecated: false,
+            eveningConfig: SlotConfig(order: 1, frequencyRule: DailyRule()),
+          ),
+        ];
+        await _mount(
+          tester,
+          locale,
+          1,
+          chooser: true,
+          removedSlot: false,
+          customName: 'Vitamin C Serum',
+          manualProducts: products,
+        );
+        final l = AppLocalizations.of(tester.element(find.byType(TextField)))!;
+        expect(find.text(l.uc24BestMatches), findsOneWidget);
+        expect(find.text(l.uc24AllAppProducts), findsOneWidget);
+        expect(find.text('Vitamin C Serum'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Vitamin C Serum')).dy,
+          lessThan(tester.getTopLeft(find.text('Aloe Gel')).dy),
+        );
+        await tester.enterText(find.byType(TextField), 'Evening');
+        await _flush(tester);
+        expect(find.text('Evening Oil'), findsOneWidget);
+        expect(find.text(l.uc24UnavailableSlots), findsOneWidget);
+        await tester.ensureVisible(find.text('Evening Oil'));
+        await tester.tap(find.text('Evening Oil'));
+        await _flush(tester);
+        expect(find.byType(ProductMergeSheet), findsNothing);
+        expect(tester.takeException(), isNull);
+        await _finish(tester);
+      },
+    );
+    testWidgets('$locale manual picker omits poor best guesses', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        locale,
+        2,
+        chooser: true,
+        customName: 'My unrelated nickname',
+      );
+      final l = AppLocalizations.of(tester.element(find.byType(TextField)))!;
+      expect(find.text(l.uc24BestMatches), findsNothing);
+      expect(find.text(l.uc24AllAppProducts), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Master serum'),
+        100,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .last,
+      );
+      expect(find.text('Master serum'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _finish(tester);
+    });
+  }
+  for (final locale in ['en', 'he', 'he_MA']) {
+    for (final screen in ['comparison', 'candidates', 'manual']) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets(
+          '$locale $screen ${scale}x closes from header without Not now',
+          (tester) async {
+            await _mount(
+              tester,
+              locale,
+              scale,
+              chooser: screen != 'comparison',
+              candidates: screen == 'candidates',
+            );
+            final l = AppLocalizations.of(
+              tester.element(
+                screen == 'comparison'
+                    ? find.byType(ProductMergeSheet)
+                    : find.byType(TextField),
+              ),
+            )!;
+            expect(
+              find.text(
+                locale == 'en'
+                    ? 'Not now'
+                    : '\u05dc\u05d0 \u05e2\u05db\u05e9\u05d9\u05d5',
+              ),
+              findsNothing,
+            );
+            final close = find.byTooltip(l.uc24Close);
+            expect(close.hitTestable(), findsOneWidget);
+            final size = tester.getSize(close);
+            expect(size.width, greaterThanOrEqualTo(48));
+            expect(size.height, greaterThanOrEqualTo(48));
+            final firstContent = screen == 'comparison'
+                ? find.text('My serum')
+                : find.byType(TextField);
+            expect(
+              tester.getBottomLeft(close).dy,
+              lessThanOrEqualTo(tester.getTopLeft(firstContent).dy),
+            );
+            expect(
+              find.text(l.uc24Close),
+              findsNothing,
+              reason: 'Close belongs to the header, not an answer footer',
+            );
+            expect(tester.takeException(), isNull);
+            await _finish(tester);
+          },
+        );
+      }
+    }
+    for (final scale in [1.0, 1.3]) {
+      for (final customHasBrand in [false, true]) {
+        for (final masterHasBrand in [false, true]) {
+          testWidgets('$locale comparison name first lines align at ${scale}x '
+              'customBrand=$customHasBrand masterBrand=$masterHasBrand', (
+            tester,
+          ) async {
+            const customName = '10% Vitamin C Mine';
+            const masterName = '20% Vitamin C Main';
+            await _mount(
+              tester,
+              locale,
+              scale,
+              customName: customName,
+              masterName: masterName,
+              customBrand: customHasBrand ? 'Own Brand' : null,
+              masterBrand: masterHasBrand ? 'App Brand' : null,
+            );
+            final own = find.text(customName);
+            final master = find.text(masterName);
+            final ownRect = tester.getRect(own);
+            final masterRect = tester.getRect(master);
+            expect(
+              ownRect.right <= masterRect.left ||
+                  masterRect.right <= ownRect.left,
+              isTrue,
+              reason: 'Comparison remains side by side at 360px and $scale',
+            );
+            expect(
+              _firstLineTop(tester, customName),
+              closeTo(_firstLineTop(tester, masterName), 0.5),
+              reason:
+                  'Names must share a reading line regardless of label '
+                  'wrapping and whether either product has a brand',
+            );
+            for (final name in [customName, masterName]) {
+              expect(_readsLeftToRight(tester, name), isTrue);
+            }
+            expect(tester.takeException(), isNull);
+            await _finish(tester);
+          });
+        }
+      }
+    }
+    testWidgets('$locale comparison remains readable stacked at 360px 2x', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        locale,
+        2,
+        customName: '10% Mine',
+        masterName: '20% Main',
+        customBrand: 'Own Brand',
+        masterBrand: 'App Brand',
+      );
+      final own = tester.getRect(find.text('10% Mine'));
+      final master = tester.getRect(find.text('20% Main'));
+      expect(master.top, greaterThan(own.bottom));
+      expect(own.center.dx, closeTo(master.center.dx, 0.5));
+      for (final name in ['10% Mine', '20% Main']) {
+        await tester.ensureVisible(find.text(name));
+        await tester.pump();
+        expect(find.text(name).hitTestable(), findsOneWidget);
+        expect(_readsLeftToRight(tester, name), isTrue);
+      }
+      expect(tester.takeException(), isNull);
+      await _finish(tester);
+    });
+  }
+
   test('a name follows its own script, not the app language', () {
     expect(nameDirection('10% Vitamin C Serum'), TextDirection.ltr);
     expect(nameDirection('סרום ויטמין C 10%'), TextDirection.rtl);
@@ -429,7 +645,6 @@ void main() {
                   candidates ? 'uc24NoneMatchHint' : 'uc24DifferentProductHint',
                 ),
               ),
-              (l.uc24NotNow, _arb(locale, 'uc24NotNowHint')),
             ];
             for (var i = 0; i < pairs.length; i++) {
               final (label, hintText) = pairs[i];
@@ -463,13 +678,6 @@ void main() {
                 tester.getCenter(hint).dx,
                 closeTo(tester.getCenter(action).dx, 1),
               );
-              if (i == 0) {
-                final nextGap =
-                    tester.getTopLeft(_button(pairs[1].$1)).dy -
-                    tester.getBottomLeft(hint).dy;
-                expect(nextGap, greaterThan(ownGap));
-                expect(nextGap, greaterThanOrEqualTo(12));
-              }
             }
             expect(tester.takeException(), isNull);
             await _finish(tester);
@@ -530,17 +738,22 @@ void main() {
             (w) => w is ProductThumb && w.imageAsset == masterPhotoUrl,
           );
           expect(master, findsOneWidget);
-          expect(tester.getSize(master), const Size(52, 52));
-          expect(tester.getSize(photos.first), const Size(52, 52));
-          expect(
-            tester.getTopLeft(master).dy,
-            greaterThan(tester.getBottomLeft(photos.first).dy),
-          );
-          final review = _button(l.uc24ReviewMatch);
-          await tester.ensureVisible(review);
-          await tester.pump();
-          expect(review.hitTestable(), findsOneWidget);
-          expect(tester.getSize(review).height, greaterThanOrEqualTo(48));
+          expect(tester.getSize(master), const Size(48, 48));
+          expect(tester.getSize(photos.first), const Size(48, 48));
+          if (scale == 1) {
+            expect(
+              tester.getTopLeft(master).dy,
+              closeTo(tester.getTopLeft(photos.first).dy, 1),
+            );
+          }
+          for (final label in [l.uc24SameProduct, l.uc24DifferentProduct]) {
+            final answer = _button(label);
+            await tester.ensureVisible(answer);
+            await tester.pump();
+            expect(answer.hitTestable(), findsOneWidget);
+            expect(tester.getSize(answer).height, greaterThanOrEqualTo(48));
+          }
+          expect(find.bySemanticsLabel(l.uc24CompareDetails), findsOneWidget);
           expect(tester.takeException(), isNull);
           await _finish(tester);
         },
@@ -687,9 +900,7 @@ void main() {
             await tester.pump();
             expect(row.hitTestable(), findsOneWidget);
           }
-          final none = _button(l.uc24NoneMatch);
-          final later = _button(l.uc24NotNow);
-          for (final label in [l.uc24NoneMatch, l.uc24NotNow]) {
+          for (final label in [l.uc24NoneMatch]) {
             await tester.scrollUntilVisible(
               find.text(label),
               100,
@@ -709,11 +920,7 @@ void main() {
             expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
           }
           expect(find.text(_arb(locale, 'uc24NoneMatchHint')), findsOneWidget);
-          expect(find.text(_arb(locale, 'uc24NotNowHint')), findsOneWidget);
-          expect(
-            tester.getTopLeft(later).dy - tester.getBottomLeft(none).dy,
-            greaterThanOrEqualTo(8),
-          );
+          expect(find.byTooltip(l.uc24Close).hitTestable(), findsOneWidget);
           expect(tester.takeException(), isNull);
           await _finish(tester);
         },
@@ -734,18 +941,15 @@ void main() {
               reducedMotion: true,
             );
             final context = tester.element(
-              chooser ? find.byType(TextField) : find.byType(ProductMergeSheet),
+              chooser
+                  ? find.byType(BottomSheet)
+                  : find.byType(ProductMergeSheet),
             );
             final l = AppLocalizations.of(context)!;
             expect(MediaQuery.disableAnimationsOf(context), isTrue);
             final actions = chooser
-                ? [l.uc24Close]
-                : [
-                    l.uc24CopyNotes,
-                    l.uc24SameProduct,
-                    l.uc24DifferentProduct,
-                    l.uc24NotNow,
-                  ];
+                ? <String>[]
+                : [l.uc24CopyNotes, l.uc24SameProduct, l.uc24DifferentProduct];
             for (final label in actions) {
               final action = _button(label);
               await tester.ensureVisible(action);
@@ -786,7 +990,6 @@ void main() {
         final answers = [
           _button(l.uc24SameProduct),
           _button(l.uc24DifferentProduct),
-          _button(l.uc24NotNow),
         ];
         for (final answer in answers) {
           await tester.ensureVisible(answer);
@@ -808,7 +1011,6 @@ void main() {
           find.text(_arb(locale, 'uc24DifferentProductHint')),
           findsOneWidget,
         );
-        expect(find.text(_arb(locale, 'uc24NotNowHint')), findsOneWidget);
         await _finish(tester);
       },
     );
@@ -959,14 +1161,10 @@ void main() {
             find.widgetWithText(OutlinedButton, l.uc24DifferentProduct),
             findsOneWidget,
           );
-          for (final key in ['uc24DifferentProductHint', 'uc24NotNowHint']) {
+          for (final key in ['uc24DifferentProductHint']) {
             expect(find.text(_arb(locale, key)), findsOneWidget);
           }
-          final answers = [
-            same,
-            _button(l.uc24DifferentProduct),
-            _button(l.uc24NotNow),
-          ];
+          final answers = [same, _button(l.uc24DifferentProduct)];
           for (final answer in answers) {
             await tester.ensureVisible(answer);
             await tester.pump();
@@ -997,7 +1195,17 @@ void main() {
           final semantics = tester.ensureSemantics();
           try {
             final row = find.text('Master serum');
-            await tester.ensureVisible(row);
+            await tester.scrollUntilVisible(
+              row,
+              100,
+              scrollable: find
+                  .byWidgetPredicate(
+                    (w) =>
+                        w is Scrollable &&
+                        w.axisDirection == AxisDirection.down,
+                  )
+                  .last,
+            );
             await tester.pump();
             expect(
               tester
@@ -1011,6 +1219,16 @@ void main() {
           } finally {
             semantics.dispose();
           }
+          await tester.scrollUntilVisible(
+            find.byType(TextField),
+            -100,
+            scrollable: find
+                .byWidgetPredicate(
+                  (w) =>
+                      w is Scrollable && w.axisDirection == AxisDirection.down,
+                )
+                .last,
+          );
           await tester.enterText(find.byType(TextField), 'zzzz-no-product');
           tester.view.viewInsets = const FakeViewPadding(bottom: 240);
           await _flush(tester);
@@ -1042,7 +1260,7 @@ void main() {
             isEmpty,
           );
           expect(find.text('Master serum'), findsOneWidget);
-          final close = _button(l.uc24Close);
+          final close = find.byTooltip(l.uc24Close);
           expect(close.hitTestable(), findsOneWidget);
           expect(tester.getSize(close).height, greaterThanOrEqualTo(48));
           expect(tester.takeException(), isNull);
@@ -1055,15 +1273,17 @@ void main() {
     }
     for (final kind in ['suggestion', 'undo']) {
       testWidgets(
-        '$locale 2x $kind card has an outlined surface and start-aligned 48px action',
+        '$locale 2x $kind card has an outlined surface and accessible 48px action',
         (tester) async {
           await _mount(tester, locale, 2, cardKind: kind);
           final l = AppLocalizations.of(
             tester.element(find.byType(GlowCard).first),
           )!;
-          final label = kind == 'undo' ? l.uc24UndoMerge : l.uc24ReviewMatch;
+          final label = kind == 'undo' ? l.uc24UndoMerge : l.uc24SameProduct;
           final heading = find.text(
-            kind == 'undo' ? l.uc24MergedFrom(isolateName('My serum')) : l.uc24PossibleMatch,
+            kind == 'undo'
+                ? l.uc24MergedFrom(isolateName('My serum'))
+                : l.uc24MatchCount(1),
           );
           final action = _button(label);
           await tester.ensureVisible(action);
@@ -1072,12 +1292,14 @@ void main() {
           expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
           final headingRect = tester.getRect(heading);
           final actionRect = tester.getRect(find.text(label));
-          expect(
-            locale == 'he'
-                ? headingRect.right - actionRect.right
-                : actionRect.left - headingRect.left,
-            inInclusiveRange(0, 16),
-          );
+          if (kind == 'undo') {
+            expect(
+              locale == 'he'
+                  ? headingRect.right - actionRect.right
+                  : actionRect.left - headingRect.left,
+              inInclusiveRange(0, 16),
+            );
+          }
           final card = tester.widget<GlowCard>(
             find.ancestor(of: action, matching: find.byType(GlowCard)).first,
           );
@@ -1099,10 +1321,8 @@ void main() {
         final thumbs = find.byType(ProductThumb);
         expect(thumbs, findsNWidgets(2));
         final cards = [
-          for (var i = 0; i < 2; i++)
-            find
-                .ancestor(of: thumbs.at(i), matching: find.byType(GlowCard))
-                .first,
+          find.byKey(const Key('comparison-card-custom')),
+          find.byKey(const Key('comparison-card-master')),
         ];
         expect(
           tester.getSize(cards[0]).height,

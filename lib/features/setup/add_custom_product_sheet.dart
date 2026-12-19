@@ -42,6 +42,8 @@ class AddCustomProductSheet extends ConsumerStatefulWidget {
   /// fields. [isUserProduct] controls whether the edit pencil is enabled.
   final MasterProduct? viewProduct;
   final bool isUserProduct;
+  /// Message host belonging to the screen beneath this modal route.
+  final ScaffoldMessengerState? messageHost;
 
   /// When set and no other content (initialProduct / viewProduct / prefillFromScan)
   /// is provided, pre-fills the name field in the fresh manual-add flow.
@@ -62,6 +64,7 @@ class AddCustomProductSheet extends ConsumerStatefulWidget {
     this.onScanAgain,
     this.viewProduct,
     this.isUserProduct = false,
+    this.messageHost,
     this.initialName,
     this.startRevealed = false,
   });
@@ -1222,11 +1225,13 @@ class _AddCustomProductSheetState
                         ProductReplacementButton(
                           customProductId: widget.viewProduct!.id,
                           closeDetailsSheet: true,
+                          messageHost: widget.messageHost,
                         )
                       else
                         ProductMergeUndoCards(
                           masterProductId: widget.viewProduct!.id,
                           closeDetailsSheet: true,
+                          messageHost: widget.messageHost,
                         ),
                       const SizedBox(height: 12),
                     ],

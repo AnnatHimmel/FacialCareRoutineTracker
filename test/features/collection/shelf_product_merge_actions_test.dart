@@ -217,13 +217,21 @@ void main() {
     await tester.tap(find.text('Master serum').last);
     await _flush(tester);
     expect(find.byType(ProductMergeSheet), findsOneWidget);
+    final same = find.descendant(
+      of: find.byType(ProductMergeSheet),
+      matching: find.widgetWithText(FilledButton, l.uc24SameProduct),
+    );
+    // The chooser leaves fully before comparison opens and its preview loads.
+    for (var attempt = 0; attempt < 100 && same.evaluate().isEmpty; attempt++) {
+      await _flush(tester, 1);
+    }
+    expect(same, findsOneWidget);
     final acknowledgment = find.byType(CheckboxListTile);
     if (acknowledgment.evaluate().isNotEmpty) {
       await tester.ensureVisible(acknowledgment);
       await tester.tap(acknowledgment);
       await tester.pump();
     }
-    final same = find.widgetWithText(FilledButton, l.uc24SameProduct);
     await tester.ensureVisible(same);
     await tester.tap(same);
     await _flush(tester, 35);
@@ -326,6 +334,38 @@ void main() {
         reason:
             'The product page reached by the actual merge uses the master photo',
       );
+      final messageUndo = find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('Undo merge'),
+      );
+      for (
+        var attempt = 0;
+        attempt < 100 && messageUndo.hitTestable().evaluate().isEmpty;
+        attempt++
+      ) {
+        await _flush(tester, 1);
+      }
+      expect(
+        messageUndo.hitTestable(),
+        findsOneWidget,
+        reason: 'Shelf-origin manual merge must expose Undo on the result page',
+      );
+      await tester.tap(messageUndo);
+      await _flush(tester, 35);
+      final restored = await tester.runAsync(
+        () => repo.watchCustomProducts().first,
+      );
+      expect(restored!.single.isDeprecated, isFalse);
+      expect(find.byType(ProductDetailScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<ProductDetailScreen>(find.byType(ProductDetailScreen))
+            .productId,
+        'custom',
+        reason: 'Undo opens the restored product, not the merged master',
+      );
+      expect(router.canPop(), isTrue);
+      expect(find.byType(AddCustomProductSheet), findsNothing);
       expect(tester.takeException(), isNull);
       await assertBackToShelf(tester, router);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -353,6 +393,23 @@ void main() {
         () => repo.watchCustomProducts().first,
       );
       expect(products!.single.isDeprecated, isFalse);
+      final restoredMessage = find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('Merge undone. Your custom product is restored.'),
+      );
+      for (
+        var attempt = 0;
+        attempt < 100 && restoredMessage.hitTestable().evaluate().isEmpty;
+        attempt++
+      ) {
+        await _flush(tester, 1);
+      }
+      expect(
+        restoredMessage.hitTestable(),
+        findsOneWidget,
+        reason:
+            'Undo from Shelf details must show its confirmation on the destination',
+      );
       expect(tester.takeException(), isNull);
       await assertBackToShelf(tester, router);
       await tester.pumpWidget(const SizedBox.shrink());

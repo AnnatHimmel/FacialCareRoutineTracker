@@ -334,8 +334,6 @@ void main() {
       await service.answerProductMatch(
         customProductId: 'custom',
         masterProductId: 'master',
-        differentProduct: true,
-        master: _content(),
       );
       expect(await service.matchSuggestions(master: _content()), isEmpty);
       await merge();
@@ -376,8 +374,6 @@ void main() {
       await service.answerProductMatch(
         customProductId: 'different',
         masterProductId: 'master',
-        differentProduct: true,
-        master: _content(),
       );
       await merge();
       final photos = _Photos();

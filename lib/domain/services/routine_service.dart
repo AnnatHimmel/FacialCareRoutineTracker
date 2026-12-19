@@ -1,9 +1,9 @@
-import 'dart:convert';
 import '../entities/product_merge.dart';
 import '../entities/user_data_export.dart';
 import '../repositories/photo_repository.dart';
 import 'product_merge_engine.dart';
 import 'product_name_matcher.dart';
+import 'manual_product_ranker.dart';
 import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
@@ -201,11 +201,11 @@ class RoutineService {
         )
       : Stream.value(const []);
 
+  /// Waiting local matches. Legacy false answers count as unanswered.
   Future<List<ProductMatchSuggestion>> matchSuggestions({
     required MasterContent master,
   }) async {
     final data = await _repo.exportAllData();
-    final fingerprint = _matchFingerprint(master);
     final result = <ProductMatchSuggestion>[];
     for (final custom in data.customProducts.where((p) => !p.isDeprecated)) {
       for (final product in master.products.where((p) => !p.isDeprecated)) {
@@ -213,7 +213,7 @@ class RoutineService {
           (d) =>
               d.customProductId == custom.id &&
               d.masterProductId == product.id &&
-              (d.differentProduct || d.contentFingerprint == fingerprint),
+              d.differentProduct,
         )) {
           continue;
         }
@@ -236,77 +236,113 @@ class RoutineService {
         result.add(ProductMatchSuggestion(custom, product));
       }
     }
+    result.sort((a, b) {
+      final customOrder = a.customProductId.compareTo(b.customProductId);
+      return customOrder != 0
+          ? customOrder
+          : a.masterProductId.compareTo(b.masterProductId);
+    });
     return result;
   }
-
-  static String _matchFingerprint(MasterContent master) => jsonEncode({
-    'version': master.manifest.contentVersion,
-    'products': master.products
-        .map(
-          (p) => [
-            p.id,
-            p.name,
-            p.brand,
-            p.imageAsset,
-            p.categoryId,
-            p.subCategoryId,
-            p.comment,
-            p.commentEn,
-            p.ingredients,
-            p.barcodes,
-            p.isDeprecated,
-            for (final slot in Slot.values)
-              [
-                p.configForSlot(slot)?.order,
-                switch (p.configForSlot(slot)?.frequencyRule) {
-                  WeeklyMaxRule(:final maxPerWeek) => maxPerWeek,
-                  DailyRule() => 'daily',
-                  null => null,
-                },
-              ],
-          ],
-        )
-        .toList(),
-  });
 
   Future<void> answerProductMatch({
     required String customProductId,
     required String masterProductId,
-    required bool differentProduct,
-    required MasterContent master,
-  }) => _mergeRepo.transformProductData(
-    (data) => data.copyWith(
-      productMatchDecisions: [
-        ...data.productMatchDecisions.where(
-          (d) =>
-              d.customProductId != customProductId ||
-              d.masterProductId != masterProductId,
-        ),
-        ProductMatchDecision(
-          customProductId: customProductId,
-          masterProductId: masterProductId,
-          differentProduct: differentProduct,
-          contentFingerprint: _matchFingerprint(master),
-        ),
-      ],
-    ),
-  );
+  }) async {
+    await answerProductMatches(
+      customProductId: customProductId,
+      masterProductIds: [masterProductId],
+    );
+  }
 
-  Future<List<MasterProduct>> eligibleMergeProducts({
+  /// Saves the whole answer atomically; existing rejections belong to no new Undo.
+  Future<ProductMatchAnswerUndo> answerProductMatches({
+    required String customProductId,
+    required Iterable<String> masterProductIds,
+  }) async {
+    final requested = masterProductIds.toSet();
+    final added = <String>[];
+    await _mergeRepo.transformProductData((data) {
+      final existing = data.productMatchDecisions
+          .where(
+            (d) => d.customProductId == customProductId && d.differentProduct,
+          )
+          .map((d) => d.masterProductId)
+          .toSet();
+      added.addAll(requested.difference(existing));
+      return data.copyWith(
+        productMatchDecisions: [
+          ...data.productMatchDecisions.where(
+            (d) =>
+                d.customProductId != customProductId ||
+                !added.contains(d.masterProductId),
+          ),
+          for (final masterProductId in added)
+            ProductMatchDecision(
+              customProductId: customProductId,
+              masterProductId: masterProductId,
+            ),
+        ],
+      );
+    });
+    return ProductMatchAnswerUndo(
+      customProductId: customProductId,
+      masterProductIds: added,
+    );
+  }
+
+  Future<void> undoProductMatchAnswer(ProductMatchAnswerUndo answer) async {
+    if (answer.masterProductIds.isEmpty) return;
+    final ids = answer.masterProductIds.toSet();
+    await _mergeRepo.transformProductData(
+      (data) => data.copyWith(
+        productMatchDecisions: data.productMatchDecisions
+            .where(
+              (d) =>
+                  d.customProductId != answer.customProductId ||
+                  !ids.contains(d.masterProductId),
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  /// Read-only manual search: earlier rejections remain available to correct.
+  Future<List<ManualMergeProduct>> manualMergeProducts({
     required MasterContent master,
     required String customProductId,
   }) async {
     final data = await _repo.exportAllData();
-    return master.products
-        .where(
-          (p) => ProductMergeEngine.preview(
+    final custom = data.customProducts.firstWhereOrNull(
+      (p) => p.id == customProductId && !p.isDeprecated,
+    );
+    if (custom == null) return const [];
+    final products = master.products.where((p) => !p.isDeprecated).toList();
+    final best = const ManualProductRanker().bestMatches(
+      custom: custom,
+      products: products,
+    );
+    final bestIds = best.map((p) => p.id).toSet();
+    final remaining = products.where((p) => !bestIds.contains(p.id)).toList()
+      ..sort((a, b) {
+        final name = a.name.trim().toLowerCase().compareTo(
+          b.name.trim().toLowerCase(),
+        );
+        return name != 0 ? name : a.id.compareTo(b.id);
+      });
+    return [
+      for (final product in [...best, ...remaining])
+        ManualMergeProduct(
+          product: product,
+          isBestMatch: bestIds.contains(product.id),
+          canMerge: ProductMergeEngine.preview(
             data,
             master,
             customProductId,
-            p.id,
+            product.id,
           ).canMerge,
-        )
-        .toList();
+        ),
+    ];
   }
 
   Future<ProductMergePreview> previewProductMerge({
@@ -319,6 +355,33 @@ class RoutineService {
     customProductId,
     masterProductId,
   );
+
+  /// A card may skip comparison only when no personal or scheduled data is lost.
+  Future<bool> productMergeNeedsConfirmation({
+    required MasterContent master,
+    required String customProductId,
+    required String masterProductId,
+  }) async {
+    final data = await _repo.exportAllData();
+    final preview = ProductMergeEngine.preview(
+      data,
+      master,
+      customProductId,
+      masterProductId,
+    );
+    final custom = data.customProducts.firstWhereOrNull(
+      (p) => p.id == customProductId && !p.isDeprecated,
+    );
+    return !preview.canMerge ||
+        preview.removedSlots.isNotEmpty ||
+        custom == null ||
+        (custom.comment?.values.any((note) => note.trim().isNotEmpty) ??
+            false) ||
+        (custom.photoKey?.isNotEmpty ?? false) ||
+        data.categoryOverrides.any(
+          (override) => override.productId == customProductId,
+        );
+  }
 
   Future<void> mergeCustomProduct({
     required MasterContent master,

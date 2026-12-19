@@ -99,6 +99,36 @@ abstract class AppLocalizations {
     Locale('he', 'MA'),
   ];
 
+  /// No description provided for @uc24CardDisclosure.
+  ///
+  /// In he, this message translates to:
+  /// **'המיזוג משתמש בפרטים מהאפליקציה ושומר על ההיסטוריה. אפשר לבטל תוך 30 יום.'**
+  String get uc24CardDisclosure;
+
+  /// No description provided for @uc24CompareDetails.
+  ///
+  /// In he, this message translates to:
+  /// **'השוואת פרטי המוצרים'**
+  String get uc24CompareDetails;
+
+  /// No description provided for @uc24ChooseMatchingProduct.
+  ///
+  /// In he, this message translates to:
+  /// **'בחירת המוצר המתאים'**
+  String get uc24ChooseMatchingProduct;
+
+  /// No description provided for @uc24DifferentSaved.
+  ///
+  /// In he, this message translates to:
+  /// **'המוצרים סומנו כשונים.'**
+  String get uc24DifferentSaved;
+
+  /// No description provided for @uc24UndoAnswer.
+  ///
+  /// In he, this message translates to:
+  /// **'ביטול'**
+  String get uc24UndoAnswer;
+
   /// No description provided for @navToday.
   ///
   /// In he, this message translates to:
@@ -3480,32 +3510,20 @@ abstract class AppLocalizations {
   /// No description provided for @uc24SameProduct.
   ///
   /// In he, this message translates to:
-  /// **'זה אותו מוצר'**
+  /// **'אותו מוצר'**
   String get uc24SameProduct;
 
   /// No description provided for @uc24DifferentProduct.
   ///
   /// In he, this message translates to:
-  /// **'זה מוצר אחר'**
+  /// **'מוצר אחר'**
   String get uc24DifferentProduct;
-
-  /// No description provided for @uc24NotNow.
-  ///
-  /// In he, this message translates to:
-  /// **'לא עכשיו'**
-  String get uc24NotNow;
 
   /// No description provided for @uc24CopyNotes.
   ///
   /// In he, this message translates to:
   /// **'העתקת ההערות'**
   String get uc24CopyNotes;
-
-  /// No description provided for @uc24ReviewMatch.
-  ///
-  /// In he, this message translates to:
-  /// **'בדיקת ההתאמה'**
-  String get uc24ReviewMatch;
 
   /// No description provided for @uc24UndoMerge.
   ///
@@ -3522,13 +3540,13 @@ abstract class AppLocalizations {
   /// No description provided for @uc24SearchMasterProducts.
   ///
   /// In he, this message translates to:
-  /// **'חיפוש ברשימת המוצרים הראשית'**
+  /// **'חיפוש ברשימת המוצרים באפליקציה'**
   String get uc24SearchMasterProducts;
 
   /// No description provided for @uc24ReplaceProduct.
   ///
   /// In he, this message translates to:
-  /// **'החלפה במוצר מהרשימה הראשית'**
+  /// **'מיזוג עם מוצר מרשימת המוצרים באפליקציה'**
   String get uc24ReplaceProduct;
 
   /// No description provided for @uc24MatchTitle.
@@ -3536,12 +3554,6 @@ abstract class AppLocalizations {
   /// In he, this message translates to:
   /// **'האם זה אותו מוצר?'**
   String get uc24MatchTitle;
-
-  /// No description provided for @uc24PossibleMatch.
-  ///
-  /// In he, this message translates to:
-  /// **'התאמה אפשרית'**
-  String get uc24PossibleMatch;
 
   /// No description provided for @uc24YourProduct.
   ///
@@ -3552,13 +3564,13 @@ abstract class AppLocalizations {
   /// No description provided for @uc24MasterProduct.
   ///
   /// In he, this message translates to:
-  /// **'המוצר ברשימה הראשית'**
+  /// **'המוצר באפליקציה'**
   String get uc24MasterProduct;
 
   /// No description provided for @uc24NoEligibleProducts.
   ///
   /// In he, this message translates to:
-  /// **'אין מוצרים מתאימים ברשימה הראשית. המוצר החלופי צריך לתמוך לפחות באחד מזמני השגרה הפעילים שלך.'**
+  /// **'אין מוצרים זמינים מרשימת המוצרים באפליקציה. למיזוג נדרש לפחות זמן שגרה משותף אחד.'**
   String get uc24NoEligibleProducts;
 
   /// No description provided for @uc24MergeSuccess.
@@ -3636,7 +3648,7 @@ abstract class AppLocalizations {
   /// No description provided for @uc24MasterDetailsTitle.
   ///
   /// In he, this message translates to:
-  /// **'מה יגיע מהרשימה הראשית'**
+  /// **'מה מגיע מרשימת המוצרים באפליקציה'**
   String get uc24MasterDetailsTitle;
 
   /// No description provided for @uc24MasterDetailsBody.
@@ -3672,19 +3684,13 @@ abstract class AppLocalizations {
   /// No description provided for @uc24DifferentProductHint.
   ///
   /// In he, this message translates to:
-  /// **'ההתאמה הזו לא תוצע שוב.'**
+  /// **'ההתאמה הזו לא תוצע שוב, גם אחרי עדכוני האפליקציה.'**
   String get uc24DifferentProductHint;
-
-  /// No description provided for @uc24NotNowHint.
-  ///
-  /// In he, this message translates to:
-  /// **'ההתאמה עשויה להופיע שוב רק כשהרשימה הראשית תשתנה.'**
-  String get uc24NotNowHint;
 
   /// No description provided for @uc24NoneMatchHint.
   ///
   /// In he, this message translates to:
-  /// **'אף אחת מההתאמות האלה לא תוצע שוב.'**
+  /// **'ההתאמות האלה לא יוצעו שוב, גם אחרי עדכוני האפליקציה.'**
   String get uc24NoneMatchHint;
 
   /// No description provided for @uc24NoSearchResults.
@@ -3710,6 +3716,30 @@ abstract class AppLocalizations {
   /// In he, this message translates to:
   /// **'בחירת המוצר המתאים'**
   String get uc24ChooseCandidateTitle;
+
+  /// No description provided for @uc24MatchCount.
+  ///
+  /// In he, this message translates to:
+  /// **'{count, plural, =1{כפילות אפשרית אחת} other{{count} כפילויות אפשריות}}'**
+  String uc24MatchCount(int count);
+
+  /// No description provided for @uc24BestMatches.
+  ///
+  /// In he, this message translates to:
+  /// **'ההתאמות הקרובות ביותר'**
+  String get uc24BestMatches;
+
+  /// No description provided for @uc24AllAppProducts.
+  ///
+  /// In he, this message translates to:
+  /// **'כל המוצרים'**
+  String get uc24AllAppProducts;
+
+  /// No description provided for @uc24UnavailableSlots.
+  ///
+  /// In he, this message translates to:
+  /// **'לא זמין: המוצר לא מתאים לאף אחד מזמני השגרה שנבחרו.'**
+  String get uc24UnavailableSlots;
 }
 
 class _AppLocalizationsDelegate

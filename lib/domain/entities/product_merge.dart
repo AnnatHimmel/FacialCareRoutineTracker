@@ -19,6 +19,19 @@ class ProductMergePreview {
   });
 }
 
+/// A manual-picker row, including products that cannot share an active slot.
+class ManualMergeProduct {
+  final MasterProduct product;
+  final bool isBestMatch;
+  final bool canMerge;
+
+  const ManualMergeProduct({
+    required this.product,
+    required this.isBestMatch,
+    required this.canMerge,
+  });
+}
+
 class ProductMerge {
   final String customProductId;
   final String masterProductId;
@@ -61,24 +74,32 @@ class ProductMatchDecision {
   final String customProductId;
   final String masterProductId;
   final bool differentProduct;
-  final String contentFingerprint;
   const ProductMatchDecision({
     required this.customProductId,
     required this.masterProductId,
-    required this.differentProduct,
-    required this.contentFingerprint,
+    this.differentProduct = true,
   });
   Map<String, dynamic> toJson() => {
     'customProductId': customProductId,
     'masterProductId': masterProductId,
     'differentProduct': differentProduct,
-    'contentFingerprint': contentFingerprint,
   };
   factory ProductMatchDecision.fromJson(Map<String, dynamic> j) =>
       ProductMatchDecision(
         customProductId: j['customProductId'] as String,
         masterProductId: j['masterProductId'] as String,
-        differentProduct: j['differentProduct'] as bool,
-        contentFingerprint: j['contentFingerprint'] as String,
+        // Legacy schema-18 false rows are unanswered, not rejected pairs.
+        differentProduct: j['differentProduct'] as bool? ?? true,
       );
+}
+
+/// The new pair answers owned by one action, used by its message's Undo.
+class ProductMatchAnswerUndo {
+  final String customProductId;
+  final List<String> masterProductIds;
+
+  ProductMatchAnswerUndo({
+    required this.customProductId,
+    required Iterable<String> masterProductIds,
+  }) : masterProductIds = List.unmodifiable(masterProductIds);
 }

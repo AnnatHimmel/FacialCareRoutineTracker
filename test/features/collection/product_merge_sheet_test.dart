@@ -21,7 +21,6 @@ import 'package:skincare_tracker/domain/enums/slot.dart';
 import 'package:skincare_tracker/domain/repositories/master_content_repository.dart';
 import 'package:skincare_tracker/features/collection/product_merge_sheet.dart';
 import 'package:skincare_tracker/shared/providers/root_providers.dart';
-import 'package:skincare_tracker/shared/widgets/glow_card.dart';
 import 'package:skincare_tracker/shared/widgets/product_thumb.dart';
 
 const _content = MasterContent(
@@ -179,8 +178,8 @@ void main() {
         final thumbs = find.byType(ProductThumb);
         expect(thumbs, findsNWidgets(2));
         final cards = [
-          for (var i = 0; i < 2; i++)
-            find.ancestor(of: thumbs.at(i), matching: find.byType(GlowCard)),
+          find.byKey(const Key('comparison-card-custom')),
+          find.byKey(const Key('comparison-card-master')),
         ];
         expect(
           tester.getTopLeft(thumbs.at(0)).dy,
@@ -286,7 +285,7 @@ void main() {
         await tester.pump();
         expect(tester.widget<FilledButton>(same).onPressed, isNotNull);
         expect(find.text(l10n.uc24DifferentProduct), findsOneWidget);
-        expect(find.text(l10n.uc24NotNow), findsOneWidget);
+        expect(find.byTooltip(l10n.uc24Close), findsOneWidget);
         final products = await tester.runAsync(
           () => repo.watchCustomProducts().first,
         );
