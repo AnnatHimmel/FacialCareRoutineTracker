@@ -209,6 +209,7 @@ There is one shared master list for all users in v1.0. In the free product each 
 - **Main flow:**
   1. User opens the barcode scanner from the product selection screen.
   2. System captures the barcode value.
+     A shared master barcode identifies a bundle. For unmapped codes, compare explicit product names from lookup results against the catalog. Ignore package sizes and repeated units. Preserve concentrations as distinct variants. Show all members for one confirmation only when every member resolves uniquely to an active, selectable product. Otherwise continue the unknown-product flow without adding any subset.
   3. System checks the master product list for a matching barcode. If found: shows the recognized master product with its name, brand, slots, and admin comment; user taps "Add to Routine" to add it to all applicable slots in one tap. If the product is already in all applicable slots, shows "Already in your routine" — no action needed.
   4. If no master match: System queries 5 external databases in parallel (OpenBeautyFacts, OpenFoodFacts, UPCItemDB, InciBeauty, BarcodeSpider), merges results, and pre-fills the Add Custom Product sheet with name, brand, and ingredients. User completes any remaining fields and saves.
   5. If no match anywhere: user proceeds to manual entry via Add Custom Product.

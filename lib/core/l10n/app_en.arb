@@ -619,6 +619,7 @@
   "barcodeScanCategoryHint": "Category suggestion",
   "barcodeScanFromScanLabel": "Info from barcode scan",
   "barcodeScanMasterProductFound": "Recognized product",
+  "barcodeScanBundleFound": "Recognized bundle",
   "barcodeScanAddToRoutine": "Add to Routine",
   "barcodeScanAlreadyInRoutine": "Already in your routine",
   "barcodeScanFromGallery": "Scan from gallery",

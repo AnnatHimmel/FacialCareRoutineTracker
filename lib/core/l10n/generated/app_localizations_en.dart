@@ -1253,6 +1253,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get barcodeScanMasterProductFound => 'Recognized product';
 
   @override
+  String get barcodeScanBundleFound => 'Recognized bundle';
+
+  @override
   String get barcodeScanAddToRoutine => 'Add to Routine';
 
   @override

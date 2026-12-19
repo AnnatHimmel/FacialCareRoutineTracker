@@ -2484,3 +2484,9 @@ After TASK-018 (Providers):
 - After TASK-020: TASK-021, TASK-024, TASK-025, TASK-027 can all start in parallel
 
 Domain services (TASK-012–016) can all be developed in parallel once repositories are ready.
+
+### MOD-BAR-002 — Bundle scans (UC-22)
+
+No dependencies. First exercise shared codes, exact lookup lists, incomplete sets and existing slots in barcode_scan_sheet_test.dart. Run red, implement matching and multi-product confirmation in barcode_scan_sheet.dart with localized labels, then refactor. Accept when one tap adds every missing slot, unknown sets add nothing automatically and existing tests still pass.
+
+Extend barcode_bundle_matcher_test.dart with both Real Barrier pack titles and size and concentration variations. Confirm failures before updating barcode_bundle_matcher.dart. Each pack should resolve to one cream, with different concentrations retaining their own product IDs.

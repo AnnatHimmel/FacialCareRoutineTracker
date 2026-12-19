@@ -1,17 +1,16 @@
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:uuid/uuid.dart';
 import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../domain/entities/master_product.dart';
-import '../../domain/repositories/master_content_repository.dart';
-import '../../domain/entities/product_selection.dart';
 import '../../domain/entities/scanned_product_info.dart';
 import '../../domain/enums/slot.dart';
+import '../../domain/repositories/master_content_repository.dart';
+import '../../domain/services/barcode_bundle_matcher.dart';
 import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/product_thumb.dart';
 import '../../shared/widgets/soft_icon_button.dart';
@@ -145,7 +144,8 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
   bool _cameraAvailable = false;
   _ScanState _state = _ScanState.scanning;
   String? _scannedBarcode;
-  MasterProduct? _matchedMasterProduct;
+  List<MasterProduct> _matches = const [];
+  bool _adding = false;
   bool _matchedProductAlreadyInRoutine = false;
 
   @override
@@ -198,7 +198,7 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
     setState(() {
       _state = _ScanState.lookingUp;
       _scannedBarcode = code;
-      _matchedMasterProduct = null;
+      _matches = const [];
     });
     _performLookup(code);
   }
@@ -211,53 +211,63 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
       // If master content fails to load, fall through to external APIs
     }
 
-    if (kDebugMode) {
-      if (content == null) {
-        debugPrint('[Barcode:$barcode] master content unavailable, skipping master check');
-      } else {
-        final withBarcodes = content.products.where((p) => p.barcodes.isNotEmpty).length;
-        final match = content.products
-            .where((p) => !p.isDeprecated && p.barcodes.contains(barcode))
-            .firstOrNull;
-        debugPrint('[Barcode:$barcode] master check: '
-            '${match != null ? "✓ matched ${match.id}" : "no match"} '
-            '($withBarcodes/${content.products.length} products have barcodes)');
-      }
-    }
-
-    if (content != null) {
-      final match = content.products
-          .where((p) => !p.isDeprecated && p.barcodes.contains(barcode))
-          .firstOrNull;
-      if (match != null) {
-        final scheduler = ref.read(routineServiceProvider);
-        final morningList = await scheduler.watchSelections(Slot.morning).first;
-        final eveningList = await scheduler.watchSelections(Slot.evening).first;
-        final alreadyMorning = match.morningConfig == null ||
-            morningList.any((s) => s.productId == match.id && s.isSelected);
-        final alreadyEvening = match.eveningConfig == null ||
-            eveningList.any((s) => s.productId == match.id && s.isSelected);
-
-        if (!mounted) return;
-        setState(() {
-          _matchedMasterProduct = match;
-          _matchedProductAlreadyInRoutine = alreadyMorning && alreadyEvening;
-          _state = _ScanState.masterProductFound;
-        });
-        return;
-      }
+    if (!mounted) return;
+    final products = content?.products ?? const <MasterProduct>[];
+    final matches = products.where((p) => p.barcodes.contains(barcode)).toList();
+    if (matches.isNotEmpty && matches.every(isScannableProduct)) {
+      await _showMatches(matches);
+      return;
     }
 
     final service = ref.read(barcodeProductLookupServiceProvider);
     final result = await service.lookup(barcode);
     if (!mounted) return;
     if (result != null && result.hasUsefulData) {
-      _handleExternalFound(result);
+      // Never replace an incomplete catalog bundle with a subset from lookup.
+      final bundle = matches.isEmpty
+          ? matchBundleTitle(result, products)
+          : const <MasterProduct>[];
+      if (bundle.isNotEmpty) {
+        await _showMatches(bundle);
+      } else {
+        _handleExternalFound(result);
+      }
     } else {
       setState(() {
         _state = _ScanState.productNotFound;
       });
     }
+  }
+
+  Future<List<(MasterProduct, Slot)>> _missingSlots(
+    List<MasterProduct> products,
+  ) async {
+    final routine = ref.read(routineServiceProvider);
+    final missing = <(MasterProduct, Slot)>[];
+    for (final slot in Slot.values) {
+      final selections = await routine.watchSelections(slot).first;
+      final selected = selections
+          .where((s) => s.isSelected)
+          .map((s) => s.productId)
+          .toSet();
+      for (final product in products) {
+        if (product.configForSlot(slot) != null &&
+            !selected.contains(product.id)) {
+          missing.add((product, slot));
+        }
+      }
+    }
+    return missing;
+  }
+
+  Future<void> _showMatches(List<MasterProduct> products) async {
+    final missing = await _missingSlots(products);
+    if (!mounted) return;
+    setState(() {
+      _matches = products;
+      _matchedProductAlreadyInRoutine = missing.isEmpty;
+      _state = _ScanState.masterProductFound;
+    });
   }
 
   void _handleExternalFound(ScannedProductInfo result) {
@@ -272,67 +282,28 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
     }
   }
 
-  Future<void> _addMasterProduct(MasterProduct product) async {
-    final scheduler = ref.read(routineServiceProvider);
-    final morningList = await scheduler.watchSelections(Slot.morning).first;
-    final eveningList = await scheduler.watchSelections(Slot.evening).first;
-
-    final alreadyMorning =
-        morningList.any((s) => s.productId == product.id && s.isSelected);
-    final alreadyEvening =
-        eveningList.any((s) => s.productId == product.id && s.isSelected);
-
-    const uuid = Uuid();
-    if (product.morningConfig != null && !alreadyMorning) {
-      await scheduler.upsertSelection(ProductSelection(
-        id: uuid.v4(),
-        productId: product.id,
-        slot: Slot.morning,
-        isSelected: true,
-        lastModified: DateTime.now(),
-      ));
-    }
-    if (product.eveningConfig != null && !alreadyEvening) {
-      await scheduler.upsertSelection(ProductSelection(
-        id: uuid.v4(),
-        productId: product.id,
-        slot: Slot.evening,
-        isSelected: true,
-        lastModified: DateTime.now(),
-      ));
-    }
-
-    // Place the product correctly if a manual order override is active for a
-    // newly-selected slot — otherwise it silently falls to the end of the
-    // routine, past everything the override lists. Mirrors the shelf-toggle
-    // flow in product_selection_screen.dart.
+  Future<void> _addProducts() async {
+    if (_adding) return;
+    final routine = ref.read(routineServiceProvider);
     final master = ref.read(masterContentProvider).valueOrNull;
-    if (master != null) {
-      if (product.morningConfig != null && !alreadyMorning) {
-        await scheduler.syncProductIntoOrderOverrides(
+    if (master == null) return;
+    setState(() => _adding = true);
+    try {
+      for (final (product, slot) in await _missingSlots(_matches)) {
+        await routine.addProduct(
           master: master,
           productId: product.id,
-          slot: Slot.morning,
-          product: product,
+          slot: slot,
         );
       }
-      if (product.eveningConfig != null && !alreadyEvening) {
-        await scheduler.syncProductIntoOrderOverrides(
-          master: master,
-          productId: product.id,
-          slot: Slot.evening,
-          product: product,
-        );
+      if (!mounted) return;
+      if (widget.onClose != null) {
+        widget.onClose!();
+      } else {
+        setState(() => _matchedProductAlreadyInRoutine = true);
       }
-    }
-
-    if (!mounted) return;
-    if (widget.onClose != null) {
-      widget.onClose!();
-    } else {
-      // Embedded: keep the view, flip to the "already in routine" confirmation
-      // and let the user scan the next product.
-      setState(() => _matchedProductAlreadyInRoutine = true);
+    } finally {
+      if (mounted) setState(() => _adding = false);
     }
   }
 
@@ -360,7 +331,7 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
   void _scanAgain() {
     setState(() {
       _state = _ScanState.scanning;
-      _matchedMasterProduct = null;
+      _matches = const [];
       _matchedProductAlreadyInRoutine = false;
     });
     if (_cameraAvailable) {
@@ -373,7 +344,7 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
       setState(() {
         _state = _ScanState.lookingUp;
         _scannedBarcode = code;
-        _matchedMasterProduct = null;
+        _matches = const [];
       });
       _performLookup(code);
     } else {
@@ -423,11 +394,11 @@ class _BarcodeScanViewState extends ConsumerState<BarcodeScanView> {
           l: l,
         ),
       _ScanState.masterProductFound => _MasterProductFoundState(
-          product: _matchedMasterProduct!,
+          products: _matches,
           isAlreadyInRoutine: _matchedProductAlreadyInRoutine,
           l: l,
-          onAddToRoutine: () => _addMasterProduct(_matchedMasterProduct!),
-          onScanAgain: _scanAgain,
+          onAddToRoutine: _adding ? null : _addProducts,
+          onScanAgain: _adding ? null : _scanAgain,
         ),
       _ScanState.productNotFound => _ProductNotFoundState(
           barcode: _scannedBarcode ?? '',
@@ -874,14 +845,14 @@ class _LookingUpState extends StatelessWidget {
 // ── Master-product-found state ────────────────────────────────────────────────
 
 class _MasterProductFoundState extends StatelessWidget {
-  final MasterProduct product;
+  final List<MasterProduct> products;
   final bool isAlreadyInRoutine;
   final AppLocalizations l;
-  final VoidCallback onAddToRoutine;
-  final VoidCallback onScanAgain;
+  final VoidCallback? onAddToRoutine;
+  final VoidCallback? onScanAgain;
 
   const _MasterProductFoundState({
-    required this.product,
+    required this.products,
     required this.isAlreadyInRoutine,
     required this.l,
     required this.onAddToRoutine,
@@ -890,10 +861,6 @@ class _MasterProductFoundState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasMorning = product.morningConfig != null;
-    final hasEvening = product.eveningConfig != null;
-    final comment = product.comment ?? product.commentEn ?? '';
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
@@ -906,7 +873,9 @@ class _MasterProductFoundState extends StatelessWidget {
                   color: AppColors.secondary, size: 20),
               const SizedBox(width: 8),
               Text(
-                l.barcodeScanMasterProductFound,
+                products.length > 1
+                    ? l.barcodeScanBundleFound
+                    : l.barcodeScanMasterProductFound,
                 style: AppTypography.labelMd.copyWith(
                   color: AppColors.secondary,
                   fontWeight: FontWeight.w700,
@@ -922,83 +891,9 @@ class _MasterProductFoundState extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.outlineVariant),
-                      boxShadow: AppColors.glowSm,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ProductThumb(imageAsset: product.imageAsset, size: 80),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (product.brand != null)
-                                Text(
-                                  product.brand!,
-                                  style: AppTypography.labelMd.copyWith(
-                                    color: AppColors.onSurfaceVariant,
-                                    fontSize: 12,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              Text(
-                                product.name,
-                                style: AppTypography.headlineMd.copyWith(
-                                  color: AppColors.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              if (hasMorning || hasEvening) ...[
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  children: [
-                                    if (hasMorning)
-                                      _SlotChip(
-                                        label: l.slotMorning,
-                                        color: AppColors.secondary,
-                                      ),
-                                    if (hasEvening)
-                                      _SlotChip(
-                                        label: l.slotEvening,
-                                        color: AppColors.tertiary,
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (comment.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        _truncate(comment, 180),
-                        style: AppTypography.bodyMd.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
+                  for (final product in products) ...[
+                    if (product != products.first) const SizedBox(height: 16),
+                    _productCard(product),
                   ],
                 ],
               ),
@@ -1074,6 +969,95 @@ class _MasterProductFoundState extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _productCard(MasterProduct product) {
+    final hasMorning = product.morningConfig != null;
+    final hasEvening = product.eveningConfig != null;
+    final comment = product.comment ?? product.commentEn ?? '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.outlineVariant),
+            boxShadow: AppColors.glowSm,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProductThumb(imageAsset: product.imageAsset, size: 80),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (product.brand != null)
+                      Text(
+                        product.brand!,
+                        style: AppTypography.labelMd.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                          fontSize: 12,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    Text(
+                      product.name,
+                      style: AppTypography.headlineMd.copyWith(
+                        color: AppColors.onSurface,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                    if (hasMorning || hasEvening) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          if (hasMorning)
+                            _SlotChip(
+                              label: l.slotMorning,
+                              color: AppColors.secondary,
+                            ),
+                          if (hasEvening)
+                            _SlotChip(
+                              label: l.slotEvening,
+                              color: AppColors.tertiary,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (comment.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLow,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              _truncate(comment, 180),
+              style: AppTypography.bodyMd.copyWith(
+                color: AppColors.onSurfaceVariant,
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 

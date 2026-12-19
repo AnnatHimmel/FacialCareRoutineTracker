@@ -328,7 +328,7 @@ Expanded deprecated: shows banner "מוצר זה אינו מומלץ עוד — 
 
 ### S1c — Barcode Scan Sheet
 
-**Purpose:** Modal bottom sheet. User aims camera at a product barcode; app detects it. Product lookup is deferred (TBD); for now, detected barcode leads directly to Add Custom Product flow. **Android only** — FAB is hidden on Web.
+**Purpose:** Scan a barcode with the camera or from a photo and review the result. **Android only** — FAB is hidden on Web.
 
 **Wireframe (dark camera UI):**
 ```
@@ -352,21 +352,14 @@ Expanded deprecated: shows banner "מוצר זה אינו מומלץ עוד — 
 └─────────────────────────────────────────────┘
 ```
 
-**Found state (after barcode detected):**
-```
-│  ✓  ברקוד זוהה                             │
-│  ┌──── [barcode value chip] ─────┐          │
-│  ℹ חיפוש אוטומטי יתווסף בעדכון הבא         │  ← TBD info card
-│                                             │
-│  [הוסיפי ידנית →]                           │  ← Opens AddCustomProductSheet
-│  [סריקה חוזרת]                              │  ← Reset
-```
+**Recognized bundle** — Scroll through the product cards with their individual slots. A single Add to Routine button applies to the whole list. A double pack of the same product uses the ordinary single-product card.
 
 **States:**
 | State | Description |
 |-------|-------------|
 | Scanning | Live viewfinder; aiming frame + corner brackets; hint text |
-| Found | Checkmark + barcode chip + TBD info + "Add manually" CTA + "Scan again" |
+| Found | Review one product or a complete bundle. Show Already in your routine when every applicable slot is selected. |
+| Unknown or incomplete | Prefill Add Custom Product from lookup data when available, otherwise offer manual entry or another scan. |
 | Permission denied | Camera-blocked icon + localized message |
 
 ---

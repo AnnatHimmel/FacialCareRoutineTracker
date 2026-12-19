@@ -346,7 +346,7 @@ class MasterProduct {
   final bool isDeprecated;
   final bool editable;           // true for user-authored custom products (default false)
   final List<String> ingredients; // ingredient list from admin/external source
-  final List<String> barcodes;   // EAN/UPC barcodes for scanner matching
+  final List<String> barcodes;   // Include a bundle EAN/UPC on every member alongside its own codes.
 }
 
 class SlotConfig {
@@ -958,7 +958,7 @@ Dependencies flow from foundation to feature. Each step assumes prior steps are 
 | UC-19 Version + changelog (S13) | `AboutFeature`; `MasterListManifest`; `assets/data/changelog.json` |
 | UC-20 Backup reminder (S16) | `BackupReminderFeature`; `SettingsRepository.lastExportDate`; `SoftWarningBanner` |
 | UC-21 Premium backup (deferred) | `PremiumRepository` stub interface; `S15` placeholder screen; archive format (UC-16) is the natural seed |
-| UC-22 Barcode scanning | BarcodeScanSheet; BarcodeProductLookupService; MasterProduct.barcodes; barcode_scan_sheet.dart |
+| UC-22 Barcode scanning | BarcodeScanView resolves all master barcode matches before external lookup. For unmatched codes, barcode_bundle_matcher.dart compares ScannedProductInfo titles with catalog names. It recognizes pack counts independently of brand and retailer, ignores sizes, and preserves concentration and formula names containing “+”. Deduplicate by product ID and reject incomplete sets before writing. RoutineService.addProduct handles selection, scheduling and order overrides per missing slot. |
 | Supabase remote content | RemoteCachedMasterContentRepositoryImpl; SupabaseMasterContentDataSource; `get_master_content()` RPC; supabase/*.sql |
 | NFR-L1–L4 Hebrew RTL, bidi | `AppRoot` (locale + `TextDirection.rtl`); `BidiTextHelper`; `RoutineItemRow` bidi-safe names |
 | NFR-M1–M7 Data durability | Stable UUID IDs on all records; `lastModified` on all rows; Drift schema migrations; `ReconciliationService`; export archive versioning |
