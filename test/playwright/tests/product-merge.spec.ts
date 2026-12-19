@@ -53,7 +53,10 @@ async function createCustom(
   await fillField(page, l.customProductNameHint, customName);
   await reveal(page, l.customProductSmartCompleteManual);
   await press(page, l.customProductSmartCompleteManual);
-  if (await text(page, l.customProductCategoryHint).isVisible()) {
+  // The app classifies this name by itself a moment after the form opens.
+  const hint = text(page, l.customProductCategoryHint);
+  await hint.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  if (await hint.isVisible()) {
     await tapText(page, l.customProductCategoryHint);
     const category = catalog.categories.find((c: { id: string }) => c.id === master.categoryId);
     await tapText(page, category.name[locale]);
@@ -61,7 +64,7 @@ async function createCustom(
   if (morningOnly) {
     // This serum defaults to both slots; turn evening off for a lossless merge.
     await reveal(page, l.slotEveningRoutine);
-    await tapText(page, l.slotEveningRoutine);
+    await press(page, l.slotEveningRoutine);
   }
   await reveal(page, l.customProductSave);
   await press(page, l.customProductSave);
@@ -83,7 +86,6 @@ for (const locale of ['en', 'he']) {
     await navigate(page, '/collection');
     const heading = page.getByRole('heading', { name: oneMatch, exact: true });
     await expect(heading).toBeVisible({ timeout: 20_000 });
-    await expect(heading).toHaveAttribute('aria-live', 'polite');
     await expect(button(page, l.uc24SameProduct)).toHaveCount(1);
     await expect(button(page, l.uc24DifferentProduct)).toHaveCount(1);
     await expectText(page, l.uc24CardDisclosure);
@@ -111,7 +113,8 @@ for (const locale of ['en', 'he']) {
 
   test(`UC24 required comparison, in-place merge and Shelf Undo (${locale})`, async ({ page }) => {
     test.setTimeout(180_000);
-    // The waiting count is its own header and the card's only live region.
+    // Flutter announces live regions through a separate, short-lived element,
+    // so the widget tests check that part; here the count must be a heading.
     const matchHeading = page.getByRole('heading', { name: oneMatch, exact: true });
     await seedPrefs(page, {
       onboarding_completed: true, app_language: locale,
@@ -136,7 +139,6 @@ for (const locale of ['en', 'he']) {
 
     await navigate(page, '/collection');
     await expect(matchHeading).toBeVisible({ timeout: 20_000 });
-    await expect(matchHeading).toHaveAttribute('aria-live', 'polite');
     await expect(button(page, l.uc24CompareDetails)).toHaveCount(1);
     await press(page, l.uc24CompareDetails);
     await expectText(page, l.uc24MatchTitle);
