@@ -18,7 +18,8 @@ This is the live store copy. Update before each release when features change, th
 - תזכורת שבועית — הזכרי לעצמך לתעד את מצב העור פעם בשבוע, בלחיצה אחת מהמסך הראשי
 - לוח שנה — ראי אחורה כמה עקבית הייתה השגרה שלך
 - סטריק שגרה — מוטיבציה להמשיך
-- סריקת ברקוד — זהי מוצרים מהירות וקבלי פרטים אוטומטית
+- סריקת ברקוד — זהי מוצרים במהירות והוסיפי את כל המוצרים במארז מזוהה בסריקה אחת
+- מיזוג כפילויות — השווי מוצר שהוספת ידנית למוצר בקטלוג ובחרי אם לאחד אותם או להשאיר אותם בנפרד
 - מוצרים מותאמים אישית — הוסיפי מוצרים שלא ברשימה ועדכני את הפרטים ידנית
 - יצירת קשר — שלחי לנו הודעה ישירות מתוך האפליקציה
 
@@ -40,7 +41,8 @@ Choose the products you own, and the app builds your morning and evening routine
 - Weekly reminder — a gentle nudge to log your skin once a week, in one tap from the home screen
 - Calendar view — look back and see how consistent your routine has been
 - Routine streak — motivation to keep going
-- Barcode scanning — quickly identify products and auto-fill details
+- Barcode scanning — identify products and add the contents of a recognized set with one scan
+- Duplicate products — compare a custom product with a catalog match and choose whether to merge them or keep them separate
 - Custom products — add products not in the list and edit their details manually
 - Contact us — send us a message directly from the app
 
