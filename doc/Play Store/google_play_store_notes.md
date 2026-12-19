@@ -4,30 +4,30 @@ This document tracks what needs to be done in the Play Console for each release 
 
 ---
 
-## Next release — Product sets, duplicate matching and Android display improvements
+## Next release — Product sets, one-tap duplicate merging and Android display improvements
 
-**Version** `1.6.1+15` follows Play build `1.5.4+13`. Build 14 was never uploaded.
+**Version** `1.6.2+16`. The last release recorded below is `1.5.4+13`, so these notes cover everything since build 13. Build 14 was never uploaded. Build `1.6.1+15` was built before the one-tap fix; use build 16 instead.
 
 ### Changes since build 13
 
-- Scan a recognized set and add each distinct product once. Compare custom products with possible catalog matches, merge or keep them separate, and undo a merge.
+- Scan a recognized set and add each distinct product once. Custom products with a possible catalog match appear on one Shelf card, and can be merged with one tap or marked as different. Both answers can be undone.
+- Since build 15: **Same product** merges immediately instead of opening the comparison first. The card names anything the merge would drop. Undo also removes schedule and order entries that the merge created.
 - The catalog has more products and an updated serum order. Custom product edits from the shelf now save reliably.
 - Android release builds use R8. Controls respect side cutouts and landscape navigation bars.
 
 ### What's new
 
 **Hebrew**
-> כעת אפשר לסרוק מארז מזוהה ולהוסיף את כל המוצרים שבו בבת אחת. כשמוצר שהוספת ידנית מופיע גם בקטלוג, אפשר להשוות בין הרשומות ולבחור אם לאחד אותן. שיפרנו גם את התצוגה ליד שולי המסך במכשירי Android.
+> כעת אפשר לסרוק מארז מזוהה ולהוסיף את כל המוצרים שבו בבת אחת. כשמוצר שהוספת ידנית מופיע גם בקטלוג, אפשר לאחד ביניהם בלחיצה אחת, ולבטל אם התחרטת. שיפרנו גם את התצוגה ליד שולי המסך במכשירי Android.
 
 **English**
-> Scan a recognized set to add all its products at once. When a product you added manually matches a catalog item, you can compare them and decide whether to merge them. We also improved the layout around Android system bars.
+> Scan a recognized set to add all its products at once. When a product you added manually matches a catalog item, merge them with one tap, and undo it if you change your mind. We also improved the layout around Android system bars.
 
 ### Submission checklist
 
-- [x] Confirmed the signed AAB reports version code 15 and matches the previous local release certificate.
-- [x] Checked the scanner, Hebrew and English onboarding, and landscape navigation on Android emulators.
+- [ ] Upload the signed AAB with version code 16 (`build/app/outputs/bundle/release/app-release.aab`).
 - [ ] Paste both locales from `release_notes.md` and update the full description. The short description is unchanged.
-- [ ] Consider adding screenshots of the set review and duplicate comparison screens.
+- [ ] Consider adding screenshots of the set review and the duplicates card.
 - [ ] Review Play Console's DEX metrics and edge-to-edge recommendation after processing.
 
 No new permissions, personal data categories or external services require changes to the privacy policy or Data safety answers.
