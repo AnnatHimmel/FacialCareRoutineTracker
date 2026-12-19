@@ -6,7 +6,7 @@ This document tracks what needs to be done in the Play Console for each release 
 
 ## Next release — Product sets, duplicate matching and Android display improvements
 
-**Version** `1.6.0+15` follows Play build `1.5.4+13`. Build 14 was never uploaded.
+**Version** `1.6.1+15` follows Play build `1.5.4+13`. Build 14 was never uploaded.
 
 ### Changes since build 13
 
