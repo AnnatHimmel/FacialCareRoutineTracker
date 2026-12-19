@@ -18,6 +18,15 @@ Persists architectural and implementation decisions across task contexts. Each a
 **Codex sandbox**: `.codex/config.toml` lets Codex trust the Flutter SDK checkout, gives it its own `%APPDATA%` and Dart analyzer cache, and opens only the Flutter, Pub and Dart cache folders for writing. Without it every `flutter` command fails there. Taken from HaKupa, minus its Firebase folders.
 **Affects Files**: `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.codex/agents/`, `.codex/config.toml`, `scripts/sync_codex_config.dart`, `test/core/config/codex_config_test.dart`.
 
+### MOD-DEC-PROD-002: 21 More Products, and Bundled Photos Named After Their URL
+**Date**: 2026-12-19
+**Status**: Already live in Supabase; the bundle matches it exactly (66 products, every field and every photo).
+**Request**: Ship the finished product update with working offline photos.
+**Finding**: Photos uploaded with a content hash in the name (`prod-041-30075db78f45.jpg`) were bundled under other names (`prod-052.jpg`, `kisocare_vitamin_c_30_serum.jpg`). Offline, the app looks for the last part of the image URL, so 32 products would have shown the placeholder.
+**Decision**: Adds `prod-052` … `prod-073` (no `prod-066`) and new photos for `prod-039`, `prod-041` … `prod-045` and `prod-047` … `prod-051`. The bundled file is always named exactly as in the URL; the 32 files were renamed and their content is unchanged. An integrity test fails when a product has no bundled photo under that name. `admin/upload_images.js` uses the new names, so running it keeps the live URLs.
+**Impact**: When a photo is replaced in Supabase under a new name, download it to `assets/images/products/` under that same name and remove the old file.
+**Affects Files**: `assets/data/master_products.json`, `assets/images/products/`, `admin/upload_images.js`, `test/data/master_products_json_integrity_test.dart`.
+
 ### MOD-DEC-PROD-001: 12 Products Added to the Master List
 **Date**: 2026-12-18
 **Status**: Applied to the live Supabase project on 2026-12-18; bundle regenerated.
