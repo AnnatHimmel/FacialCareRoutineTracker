@@ -1130,6 +1130,27 @@ class $DayRecordsTable extends DayRecords
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $DayRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _completionPlannedCountMeta =
+      const VerificationMeta('completionPlannedCount');
+  @override
+  late final GeneratedColumn<int> completionPlannedCount = GeneratedColumn<int>(
+    'completion_planned_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completionRecordedCountMeta =
+      const VerificationMeta('completionRecordedCount');
+  @override
+  late final GeneratedColumn<int> completionRecordedCount =
+      GeneratedColumn<int>(
+        'completion_recorded_count',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -1203,6 +1224,8 @@ class $DayRecordsTable extends DayRecords
   );
   @override
   List<GeneratedColumn> get $columns => [
+    completionPlannedCount,
+    completionRecordedCount,
     id,
     date,
     slot,
@@ -1223,6 +1246,24 @@ class $DayRecordsTable extends DayRecords
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('completion_planned_count')) {
+      context.handle(
+        _completionPlannedCountMeta,
+        completionPlannedCount.isAcceptableOrUnknown(
+          data['completion_planned_count']!,
+          _completionPlannedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completion_recorded_count')) {
+      context.handle(
+        _completionRecordedCountMeta,
+        completionRecordedCount.isAcceptableOrUnknown(
+          data['completion_recorded_count']!,
+          _completionRecordedCountMeta,
+        ),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -1297,6 +1338,14 @@ class $DayRecordsTable extends DayRecords
   DayRecordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return DayRecordRow(
+      completionPlannedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completion_planned_count'],
+      ),
+      completionRecordedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completion_recorded_count'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1335,6 +1384,8 @@ class $DayRecordsTable extends DayRecords
 }
 
 class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
+  final int? completionPlannedCount;
+  final int? completionRecordedCount;
   final String id;
   final String date;
   final String slot;
@@ -1343,6 +1394,8 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   final String resolvedAtMasterVersion;
   final int lastModifiedMs;
   const DayRecordRow({
+    this.completionPlannedCount,
+    this.completionRecordedCount,
     required this.id,
     required this.date,
     required this.slot,
@@ -1354,6 +1407,12 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || completionPlannedCount != null) {
+      map['completion_planned_count'] = Variable<int>(completionPlannedCount);
+    }
+    if (!nullToAbsent || completionRecordedCount != null) {
+      map['completion_recorded_count'] = Variable<int>(completionRecordedCount);
+    }
     map['id'] = Variable<String>(id);
     map['date'] = Variable<String>(date);
     map['slot'] = Variable<String>(slot);
@@ -1368,6 +1427,12 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
 
   DayRecordsCompanion toCompanion(bool nullToAbsent) {
     return DayRecordsCompanion(
+      completionPlannedCount: completionPlannedCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completionPlannedCount),
+      completionRecordedCount: completionRecordedCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completionRecordedCount),
       id: Value(id),
       date: Value(date),
       slot: Value(slot),
@@ -1384,6 +1449,12 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return DayRecordRow(
+      completionPlannedCount: serializer.fromJson<int?>(
+        json['completionPlannedCount'],
+      ),
+      completionRecordedCount: serializer.fromJson<int?>(
+        json['completionRecordedCount'],
+      ),
       id: serializer.fromJson<String>(json['id']),
       date: serializer.fromJson<String>(json['date']),
       slot: serializer.fromJson<String>(json['slot']),
@@ -1403,6 +1474,10 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'completionPlannedCount': serializer.toJson<int?>(completionPlannedCount),
+      'completionRecordedCount': serializer.toJson<int?>(
+        completionRecordedCount,
+      ),
       'id': serializer.toJson<String>(id),
       'date': serializer.toJson<String>(date),
       'slot': serializer.toJson<String>(slot),
@@ -1420,6 +1495,8 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   }
 
   DayRecordRow copyWith({
+    Value<int?> completionPlannedCount = const Value.absent(),
+    Value<int?> completionRecordedCount = const Value.absent(),
     String? id,
     String? date,
     String? slot,
@@ -1428,6 +1505,12 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
     String? resolvedAtMasterVersion,
     int? lastModifiedMs,
   }) => DayRecordRow(
+    completionPlannedCount: completionPlannedCount.present
+        ? completionPlannedCount.value
+        : this.completionPlannedCount,
+    completionRecordedCount: completionRecordedCount.present
+        ? completionRecordedCount.value
+        : this.completionRecordedCount,
     id: id ?? this.id,
     date: date ?? this.date,
     slot: slot ?? this.slot,
@@ -1441,6 +1524,12 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   );
   DayRecordRow copyWithCompanion(DayRecordsCompanion data) {
     return DayRecordRow(
+      completionPlannedCount: data.completionPlannedCount.present
+          ? data.completionPlannedCount.value
+          : this.completionPlannedCount,
+      completionRecordedCount: data.completionRecordedCount.present
+          ? data.completionRecordedCount.value
+          : this.completionRecordedCount,
       id: data.id.present ? data.id.value : this.id,
       date: data.date.present ? data.date.value : this.date,
       slot: data.slot.present ? data.slot.value : this.slot,
@@ -1462,6 +1551,8 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   @override
   String toString() {
     return (StringBuffer('DayRecordRow(')
+          ..write('completionPlannedCount: $completionPlannedCount, ')
+          ..write('completionRecordedCount: $completionRecordedCount, ')
           ..write('id: $id, ')
           ..write('date: $date, ')
           ..write('slot: $slot, ')
@@ -1475,6 +1566,8 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
 
   @override
   int get hashCode => Object.hash(
+    completionPlannedCount,
+    completionRecordedCount,
     id,
     date,
     slot,
@@ -1487,6 +1580,8 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is DayRecordRow &&
+          other.completionPlannedCount == this.completionPlannedCount &&
+          other.completionRecordedCount == this.completionRecordedCount &&
           other.id == this.id &&
           other.date == this.date &&
           other.slot == this.slot &&
@@ -1497,6 +1592,8 @@ class DayRecordRow extends DataClass implements Insertable<DayRecordRow> {
 }
 
 class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
+  final Value<int?> completionPlannedCount;
+  final Value<int?> completionRecordedCount;
   final Value<String> id;
   final Value<String> date;
   final Value<String> slot;
@@ -1506,6 +1603,8 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
   final Value<int> lastModifiedMs;
   final Value<int> rowid;
   const DayRecordsCompanion({
+    this.completionPlannedCount = const Value.absent(),
+    this.completionRecordedCount = const Value.absent(),
     this.id = const Value.absent(),
     this.date = const Value.absent(),
     this.slot = const Value.absent(),
@@ -1516,6 +1615,8 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
     this.rowid = const Value.absent(),
   });
   DayRecordsCompanion.insert({
+    this.completionPlannedCount = const Value.absent(),
+    this.completionRecordedCount = const Value.absent(),
     required String id,
     required String date,
     required String slot,
@@ -1532,6 +1633,8 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
        resolvedAtMasterVersion = Value(resolvedAtMasterVersion),
        lastModifiedMs = Value(lastModifiedMs);
   static Insertable<DayRecordRow> custom({
+    Expression<int>? completionPlannedCount,
+    Expression<int>? completionRecordedCount,
     Expression<String>? id,
     Expression<String>? date,
     Expression<String>? slot,
@@ -1542,6 +1645,10 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (completionPlannedCount != null)
+        'completion_planned_count': completionPlannedCount,
+      if (completionRecordedCount != null)
+        'completion_recorded_count': completionRecordedCount,
       if (id != null) 'id': id,
       if (date != null) 'date': date,
       if (slot != null) 'slot': slot,
@@ -1557,6 +1664,8 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
   }
 
   DayRecordsCompanion copyWith({
+    Value<int?>? completionPlannedCount,
+    Value<int?>? completionRecordedCount,
     Value<String>? id,
     Value<String>? date,
     Value<String>? slot,
@@ -1567,6 +1676,10 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
     Value<int>? rowid,
   }) {
     return DayRecordsCompanion(
+      completionPlannedCount:
+          completionPlannedCount ?? this.completionPlannedCount,
+      completionRecordedCount:
+          completionRecordedCount ?? this.completionRecordedCount,
       id: id ?? this.id,
       date: date ?? this.date,
       slot: slot ?? this.slot,
@@ -1584,6 +1697,16 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (completionPlannedCount.present) {
+      map['completion_planned_count'] = Variable<int>(
+        completionPlannedCount.value,
+      );
+    }
+    if (completionRecordedCount.present) {
+      map['completion_recorded_count'] = Variable<int>(
+        completionRecordedCount.value,
+      );
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -1620,6 +1743,8 @@ class DayRecordsCompanion extends UpdateCompanion<DayRecordRow> {
   @override
   String toString() {
     return (StringBuffer('DayRecordsCompanion(')
+          ..write('completionPlannedCount: $completionPlannedCount, ')
+          ..write('completionRecordedCount: $completionRecordedCount, ')
           ..write('id: $id, ')
           ..write('date: $date, ')
           ..write('slot: $slot, ')
@@ -4996,6 +5121,8 @@ typedef $$OrderOverridesTableProcessedTableManager =
     >;
 typedef $$DayRecordsTableCreateCompanionBuilder =
     DayRecordsCompanion Function({
+      Value<int?> completionPlannedCount,
+      Value<int?> completionRecordedCount,
       required String id,
       required String date,
       required String slot,
@@ -5007,6 +5134,8 @@ typedef $$DayRecordsTableCreateCompanionBuilder =
     });
 typedef $$DayRecordsTableUpdateCompanionBuilder =
     DayRecordsCompanion Function({
+      Value<int?> completionPlannedCount,
+      Value<int?> completionRecordedCount,
       Value<String> id,
       Value<String> date,
       Value<String> slot,
@@ -5026,6 +5155,16 @@ class $$DayRecordsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get completionPlannedCount => $composableBuilder(
+    column: $table.completionPlannedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completionRecordedCount => $composableBuilder(
+    column: $table.completionRecordedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -5071,6 +5210,16 @@ class $$DayRecordsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get completionPlannedCount => $composableBuilder(
+    column: $table.completionPlannedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completionRecordedCount => $composableBuilder(
+    column: $table.completionRecordedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -5116,6 +5265,16 @@ class $$DayRecordsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get completionPlannedCount => $composableBuilder(
+    column: $table.completionPlannedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get completionRecordedCount => $composableBuilder(
+    column: $table.completionRecordedCount,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -5177,6 +5336,8 @@ class $$DayRecordsTableTableManager
               $$DayRecordsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int?> completionPlannedCount = const Value.absent(),
+                Value<int?> completionRecordedCount = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> date = const Value.absent(),
                 Value<String> slot = const Value.absent(),
@@ -5186,6 +5347,8 @@ class $$DayRecordsTableTableManager
                 Value<int> lastModifiedMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DayRecordsCompanion(
+                completionPlannedCount: completionPlannedCount,
+                completionRecordedCount: completionRecordedCount,
                 id: id,
                 date: date,
                 slot: slot,
@@ -5197,6 +5360,8 @@ class $$DayRecordsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<int?> completionPlannedCount = const Value.absent(),
+                Value<int?> completionRecordedCount = const Value.absent(),
                 required String id,
                 required String date,
                 required String slot,
@@ -5206,6 +5371,8 @@ class $$DayRecordsTableTableManager
                 required int lastModifiedMs,
                 Value<int> rowid = const Value.absent(),
               }) => DayRecordsCompanion.insert(
+                completionPlannedCount: completionPlannedCount,
+                completionRecordedCount: completionRecordedCount,
                 id: id,
                 date: date,
                 slot: slot,

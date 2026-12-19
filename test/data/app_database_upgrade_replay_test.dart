@@ -20,7 +20,7 @@
 
 import 'dart:io';
 
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
@@ -56,6 +56,23 @@ void main() {
     // 2. Downgrade in-place with raw sqlite3.
     final s = raw.sqlite3.open(dbFile.path);
     // Tables created after the target version.
+    if (targetVersion < 18) {
+      s.execute('DROP TABLE IF EXISTS product_merges');
+      s.execute('DROP TABLE IF EXISTS product_match_decisions');
+      s.execute('DROP TABLE IF EXISTS pending_photo_deletions');
+      final dayColumns = s
+          .select('PRAGMA table_info(day_records)')
+          .map((row) => row['name'])
+          .toSet();
+      for (final column in [
+        'completion_planned_count',
+        'completion_recorded_count',
+      ]) {
+        if (dayColumns.contains(column)) {
+          s.execute('ALTER TABLE day_records DROP COLUMN $column');
+        }
+      }
+    }
     if (targetVersion < 14) s.execute('DROP TABLE product_use_timestamps');
     if (targetVersion < 8) s.execute('DROP TABLE category_overrides');
     if (targetVersion < 6) s.execute('DROP TABLE collection_items');
@@ -84,16 +101,28 @@ void main() {
     }
     if (targetVersion < 3) {
       // v3's TableMigration backfills this column.
-      s.execute('ALTER TABLE day_records DROP COLUMN resolved_at_master_version');
+      s.execute(
+        'ALTER TABLE day_records DROP COLUMN resolved_at_master_version',
+      );
     }
     // skin_state exists from v2 onward — kept for targetVersion >= 2.
+    if (targetVersion < 2) {
+      s.execute('ALTER TABLE skin_log_entries DROP COLUMN skin_state');
+    }
 
     // 3. Seed representative user data that must survive the upgrade.
-    s.execute(
-      "INSERT INTO skin_log_entries (id, date, notes, skin_state, "
-      "photo_paths_json, last_modified_ms) "
-      "VALUES ('sl-1', '2025-01-05', 'old note', 'calm', '[]', 1736000000000)",
-    );
+    if (targetVersion < 2) {
+      s.execute(
+        "INSERT INTO skin_log_entries (id, date, notes, photo_paths_json, last_modified_ms) "
+        "VALUES ('sl-1', '2025-01-05', 'old note', '[]', 1736000000000)",
+      );
+    } else {
+      s.execute(
+        "INSERT INTO skin_log_entries (id, date, notes, skin_state, "
+        "photo_paths_json, last_modified_ms) "
+        "VALUES ('sl-1', '2025-01-05', 'old note', 'calm', '[]', 1736000000000)",
+      );
+    }
     if (targetVersion < 3) {
       s.execute(
         "INSERT INTO day_records (id, date, slot, resolved_product_ids_json, "
@@ -114,20 +143,31 @@ void main() {
     s.dispose();
   }
 
-  Future<void> assertUpgradeSucceeds() async {
+  Future<void> assertUpgradeSucceeds({int from = 2}) async {
     final upgraded = AppDatabase(NativeDatabase(dbFile));
     addTearDown(upgraded.close);
 
     // Any query forces open + onUpgrade. Must not throw.
     final logs = await upgraded.skinLogDao.watchAll().first;
-    expect(logs, hasLength(1),
-        reason: 'seeded skin log must survive the upgrade');
-    expect(logs.single.skinState, 'calm',
-        reason: 'pre-existing skin_state value must be preserved');
+    expect(
+      logs,
+      hasLength(1),
+      reason: 'seeded skin log must survive the upgrade',
+    );
+    expect(
+      logs.single.skinState,
+      from < 2 ? null : 'calm',
+      reason: 'pre-existing skin_state value must be preserved',
+    );
 
     final records = await upgraded.dayRecordsDao.getAll();
-    expect(records, hasLength(1),
-        reason: 'seeded day record must survive the upgrade');
+    expect(
+      records,
+      hasLength(1),
+      reason: 'seeded day record must survive the upgrade',
+    );
+    expect(records.single.completionPlannedCount, isNull);
+    expect(records.single.completionRecordedCount, isNull);
 
     // The custom-products table must be usable at the current shape.
     await upgraded.userCustomProductsDao.upsert(
@@ -147,6 +187,42 @@ void main() {
   }
 
   group('onUpgrade replay from historical schema versions', () {
+    for (var version = 1; version <= 17; version++) {
+      test('v$version completion counters start null after upgrade', () async {
+        await createHistoricalDb(version);
+        await assertUpgradeSucceeds(from: version);
+      });
+    }
+
+    const v18Steps = [
+      'CREATE TABLE product_merges (custom_product_id TEXT PRIMARY KEY, data_json TEXT NOT NULL)',
+      'CREATE TABLE product_match_decisions (custom_product_id TEXT NOT NULL, master_product_id TEXT NOT NULL, data_json TEXT NOT NULL, PRIMARY KEY (custom_product_id, master_product_id))',
+      'CREATE TABLE pending_photo_deletions (photo_key TEXT PRIMARY KEY)',
+      'ALTER TABLE day_records ADD COLUMN completion_planned_count INTEGER NULL',
+      'ALTER TABLE day_records ADD COLUMN completion_recorded_count INTEGER NULL',
+    ];
+    for (var completed = 1; completed <= v18Steps.length; completed++) {
+      test('v18 resumes after $completed completed schema operations', () async {
+        await createHistoricalDb(17);
+        final partial = raw.sqlite3.open(dbFile.path);
+        for (final statement in v18Steps.take(completed)) {
+          partial.execute(statement);
+        }
+        partial.execute(
+          "INSERT INTO product_merges VALUES ('retained-marker', 'retained-data')",
+        );
+        partial.dispose();
+        await assertUpgradeSucceeds(from: 17);
+        final inspection = raw.sqlite3.open(dbFile.path);
+        expect(
+          inspection
+              .select('SELECT data_json FROM product_merges')
+              .single['data_json'],
+          'retained-data',
+        );
+        inspection.dispose();
+      });
+    }
     test('v2 → current: must not re-add skin_state (added in v2)', () async {
       await createHistoricalDb(2);
       await assertUpgradeSucceeds();
@@ -164,11 +240,13 @@ void main() {
       await assertUpgradeSucceeds();
     });
 
-    test('v4 → current: comment_json added exactly once on a genuine v4 table',
-        () async {
-      await createHistoricalDb(4);
-      await assertUpgradeSucceeds();
-    });
+    test(
+      'v4 → current: comment_json added exactly once on a genuine v4 table',
+      () async {
+        await createHistoricalDb(4);
+        await assertUpgradeSucceeds();
+      },
+    );
 
     test('v16 → current: data-only cleanup migration still runs', () async {
       await createHistoricalDb(16);
@@ -184,8 +262,11 @@ void main() {
       final upgraded = AppDatabase(NativeDatabase(dbFile));
       addTearDown(upgraded.close);
       final logs = await upgraded.skinLogDao.watchAll().first;
-      expect(logs.map((r) => r.id), ['sl-1'],
-          reason: "v17 must delete rows whose date is not YYYY-MM-DD");
+      expect(
+        logs.map((r) => r.id),
+        ['sl-1'],
+        reason: "v17 must delete rows whose date is not YYYY-MM-DD",
+      );
     });
   });
 }

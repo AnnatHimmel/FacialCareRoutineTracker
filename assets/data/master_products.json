@@ -591,6 +591,39 @@
   ],
   "products": [
     {
+      "id": "prod-045",
+      "brand": "DERMA E",
+      "name": "Advanced Peptides & Collagen Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-045-35cd93641f45.jpg",
+      "comment": {
+        "he": "סרום פפטידים עם קולגן ממקור צמחי ללחות ולשיפור גמישות ומוצקות העור",
+        "en": "Peptide serum with plant-derived collagen for hydration and improved elasticity and firmness"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-peptides",
+      "isDeprecated": false,
+      "ingredients": [
+        "Acetyl Hexapeptide-8",
+        "Palmitoyl Tripeptide-38",
+        "Acacia Seyal Gum Extract (Plant-Derived Collagen)",
+        "Panthenol",
+        "Ascorbyl Palmitate (Vitamin C Ester)"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 29,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 30,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-021",
       "name": "Niacinamide 20 Serum",
       "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/jumiso_niacinamide_20_serum.jpg",
@@ -927,6 +960,69 @@
       ]
     },
     {
+      "id": "prod-052",
+      "brand": "Real Barrier",
+      "name": "Extreme Cream",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-052-344fc75cb6f9.jpg",
+      "comment": {
+        "he": "קרם לחות עשיר עם גליצרין ופנתנול לתמיכה במחסום העור",
+        "en": "Rich moisturizer with glycerin and panthenol to support the skin barrier"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisturizer",
+      "isDeprecated": false,
+      "ingredients": [
+        "Glycerin",
+        "Panthenol",
+        "Meadowfoam Seed Oil",
+        "Sodium Hyaluronate",
+        "Madecassoside"
+      ],
+      "barcodes": [
+        "8809723781249"
+      ],
+      "morningConfig": {
+        "order": 33,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 37,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-054",
+      "brand": "ROUND LAB",
+      "name": "Birch Juice Moisturizing Cleanser",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-054-6ea1a0ff3ca4.jpg",
+      "comment": {
+        "he": "תכשיר ניקוי על בסיס מים עם מוהל ליבנה וחומצה היאלורונית",
+        "en": "Water-based cleanser with birch sap and hyaluronic acid"
+      },
+      "categoryId": "cat-cleanser",
+      "subCategoryId": "sub-second-cleanser",
+      "isDeprecated": false,
+      "ingredients": [
+        "Betula Platyphylla Japonica Juice",
+        "Hyaluronic Acid",
+        "Sodium Hyaluronate"
+      ],
+      "barcodes": [
+        "8809738600238"
+      ],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 39,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-035",
       "name": "The 6 Peptide Skin Booster",
       "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/cosrx_the_6_peptide_skin_booster.jpg",
@@ -999,9 +1095,330 @@
       ]
     },
     {
+      "id": "prod-055",
+      "brand": "mixsoon",
+      "name": "Centella Cleansing Foam",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-055-2e0b8ff6adaf.jpg",
+      "comment": {
+        "he": "קצף לניקוי הפנים עם סנטלה אסיאטיקה",
+        "en": "Foaming facial cleanser with centella asiatica"
+      },
+      "categoryId": "cat-cleanser",
+      "subCategoryId": "sub-second-cleanser",
+      "isDeprecated": false,
+      "ingredients": [
+        "Centella Asiatica Extract",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809732910807"
+      ],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 40,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-056",
+      "brand": "ETUDE",
+      "name": "Soon Jung pH 6.5 Whip Cleanser",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-056-fbe8dec41372.jpg",
+      "comment": {
+        "he": "קצף ניקוי עם פנתנול ומדקסוסייד",
+        "en": "Foam cleanser with panthenol and madecassoside"
+      },
+      "categoryId": "cat-cleanser",
+      "subCategoryId": "sub-second-cleanser",
+      "isDeprecated": false,
+      "ingredients": [
+        "Panthenol",
+        "Madecassoside",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809820696538"
+      ],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 41,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-057",
+      "brand": "Pyunkang Yul",
+      "name": "Black Tea Deep Infusion Toner",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-057-f03fc1f4faaf.jpg",
+      "comment": {
+        "he": "טונר תה שחור להענקת לחות עם ניאצינאמיד ופנתנול",
+        "en": "Hydrating black tea toner with niacinamide and panthenol"
+      },
+      "categoryId": "cat-toner",
+      "subCategoryId": "sub-toner",
+      "isDeprecated": false,
+      "ingredients": [
+        "Niacinamide",
+        "Panthenol",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809486682265"
+      ],
+      "morningConfig": {
+        "order": 38,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 42,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-061",
+      "brand": "Timeless Skin Care",
+      "name": "10% Vitamin C + E Ferulic Acid Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-061-e70ad962af3f.jpg",
+      "comment": {
+        "he": "סרום עם 10% ויטמין C, ויטמין E וחומצה פרולית",
+        "en": "Serum with 10% vitamin C, vitamin E and ferulic acid"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-vitamin-c",
+      "isDeprecated": false,
+      "ingredients": [
+        "Ascorbic Acid (10%)",
+        "Vitamin E",
+        "Ferulic Acid"
+      ],
+      "barcodes": [
+        "858588004923",
+        "0858588004923"
+      ],
+      "morningConfig": {
+        "order": 42,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": null
+    },
+    {
+      "id": "prod-062",
+      "brand": "Timeless Skin Care",
+      "name": "20% Vitamin C + E Ferulic Acid Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-062-5178946ed845.jpg",
+      "comment": {
+        "he": "סרום עם 20% ויטמין C, ויטמין E וחומצה פרולית",
+        "en": "Serum with 20% vitamin C, vitamin E and ferulic acid"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-vitamin-c",
+      "isDeprecated": false,
+      "ingredients": [
+        "Ascorbic Acid (20%)",
+        "Vitamin E",
+        "Ferulic Acid"
+      ],
+      "barcodes": [
+        "858588004725",
+        "0858588004725"
+      ],
+      "morningConfig": {
+        "order": 43,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": null
+    },
+    {
+      "id": "prod-063",
+      "brand": "Benton",
+      "name": "Vitamin C Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-063-018a44b17c5b.jpg",
+      "comment": {
+        "he": "סרום ויטמין C עם פנתנול וגליצרין",
+        "en": "Vitamin C serum with panthenol and glycerin"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-vitamin-c",
+      "isDeprecated": false,
+      "ingredients": [
+        "Ascorbic Acid",
+        "3-O-Ethyl Ascorbic Acid",
+        "Panthenol",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809566992857"
+      ],
+      "morningConfig": {
+        "order": 44,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": null
+    },
+    {
+      "id": "prod-064",
+      "brand": "goodal",
+      "name": "Green Tangerine Vita-C Dark Spot Care Serum α",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-064-09e20a21082e.jpg",
+      "comment": {
+        "he": "סרום מנדרינה ירוקה עם ניאצינאמיד ונגזרת של ויטמין C",
+        "en": "Green tangerine serum with niacinamide and a vitamin C derivative"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-vitamin-c",
+      "isDeprecated": false,
+      "ingredients": [
+        "Green Tangerine Extract",
+        "Niacinamide",
+        "Ascorbyl Glucoside"
+      ],
+      "barcodes": [
+        "8800290367959"
+      ],
+      "morningConfig": {
+        "order": 45,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": null
+    },
+    {
+      "id": "prod-065",
+      "brand": "Kisocare",
+      "name": "Azelaic Acid Cream 15%",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-065-ed512157cad8.jpg",
+      "comment": {
+        "he": "קרם עם 15% חומצה אזלאית",
+        "en": "Cream with 15% azelaic acid"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-azelaic",
+      "isDeprecated": false,
+      "ingredients": [
+        "Azelaic Acid (15%)"
+      ],
+      "barcodes": [
+        "4580050290942"
+      ],
+      "morningConfig": {
+        "order": 46,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 50,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-067",
+      "brand": "Cos De BAHA",
+      "name": "G Glycolic Acid 10 AHA Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-067-71a971645577.jpg",
+      "comment": {
+        "he": "סרום פילינג עם 10% חומצה גליקולית",
+        "en": "Exfoliating serum with 10% glycolic acid"
+      },
+      "categoryId": "cat-exfoliate",
+      "subCategoryId": "sub-aha-glycolic",
+      "isDeprecated": false,
+      "ingredients": [
+        "Glycolic Acid (10%)"
+      ],
+      "barcodes": [
+        "8809240317839"
+      ],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 52,
+        "frequency": {
+          "type": "weeklyMax",
+          "maxPerWeek": 2
+        }
+      }
+    },
+    {
+      "id": "prod-068",
+      "brand": "Isntree",
+      "name": "Chestnut BHA 2% Clear Liquid",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-068-d110b0ac81a6.jpg",
+      "comment": {
+        "he": "פילינג נוזלי עם 2% חומצה סליצילית",
+        "en": "Liquid exfoliant with 2% salicylic acid"
+      },
+      "categoryId": "cat-exfoliate",
+      "subCategoryId": "sub-bha-salicylic",
+      "isDeprecated": false,
+      "ingredients": [
+        "Salicylic Acid (2%)"
+      ],
+      "barcodes": [
+        "8809783322666"
+      ],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 53,
+        "frequency": {
+          "type": "weeklyMax",
+          "maxPerWeek": 2
+        }
+      }
+    },
+    {
+      "id": "prod-069",
+      "brand": "epii",
+      "name": "HPT6 Ultra Cream 10%",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-069-dc3a59a9a233.jpg",
+      "comment": {
+        "he": "קרם לחות עם סקוואלן ורכיב HPT6",
+        "en": "Moisturizing cream with HPT6 and squalane"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisturizer",
+      "isDeprecated": false,
+      "ingredients": [
+        "Hydroxypropyl Tetrahydropyrantriol",
+        "Squalane",
+        "Panthenol"
+      ],
+      "barcodes": [
+        "8800375070033"
+      ],
+      "morningConfig": {
+        "order": 52,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 56,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-039",
       "name": "Generic Cleansing Gel",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/generic_cleansing_gel.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-039-116599563c41.jpg",
       "categoryId": "cat-cleanser",
       "comment": {
         "he": "ג'ל ניקוי פנים עדין על בסיס מים לניקוי יסודי של העור, הסרת שאריות לכלוך ורענון מבלי לייבש",
@@ -1287,10 +1704,74 @@
       }
     },
     {
+      "id": "prod-071",
+      "brand": "haruharu wonder",
+      "name": "Centella 5% Niacinamide Radiance Gel Cream",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-071-42cebdc5ad17.jpg",
+      "comment": {
+        "he": "קרם ג׳ל קליל עם סנטלה ו־5% ניאצינאמיד",
+        "en": "Light gel cream with centella and 5% niacinamide"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisturizer",
+      "isDeprecated": false,
+      "ingredients": [
+        "Niacinamide (5%)",
+        "Centella Asiatica"
+      ],
+      "barcodes": [
+        "8809532222155"
+      ],
+      "morningConfig": {
+        "order": 51,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 55,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-073",
+      "brand": "S.NATURE",
+      "name": "Blanche Lotion",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-073-cbed854f0ee3.jpg",
+      "comment": {
+        "he": "תחליב לחות עם סקוואלן",
+        "en": "Moisturizing lotion with squalane"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisturizer",
+      "isDeprecated": false,
+      "ingredients": [
+        "Squalane",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809506310000"
+      ],
+      "morningConfig": {
+        "order": 50,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 54,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-041",
       "brand": "Kisocare",
       "name": "Vitamin C 30% Serum",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/kisocare_vitamin_c_30_serum.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-041-30075db78f45.jpg",
       "comment": {
         "he": "סרום עם 30% נגזרת יציבה של ויטמין C להבהרה, זוהר והגנה נוגדת חמצון",
         "en": "Serum with 30% of a stable vitamin C derivative for brightening, radiance, and antioxidant protection"
@@ -1315,10 +1796,42 @@
       "eveningConfig": null
     },
     {
+      "id": "prod-070",
+      "brand": "Abib",
+      "name": "Jericho Rose Crème Nutrition Tube",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-070-36367f970348.jpg",
+      "comment": {
+        "he": "קרם לחות עשיר עם תמצית שושנת יריחו",
+        "en": "Rich moisturizer with rose of Jericho extract"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisturizer",
+      "isDeprecated": false,
+      "ingredients": [
+        "Anastatica Hierochuntica Extract",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809738603406"
+      ],
+      "morningConfig": {
+        "order": 54,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 58,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-042",
       "brand": "PURCELL",
       "name": "8B/mL L-Glutathione TXA Capsule Cream",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/purcell_txa_capsule_cream.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-042-c4de76888abf.jpg",
       "comment": {
         "he": "קרם טיפולי עם 5% חומצה טרנקסמית, ניאצינמיד וגלוטתיון לטשטוש מראה כתמים והאחדת גוון העור",
         "en": "Treatment cream with 5% tranexamic acid, niacinamide, and glutathione for fading the look of dark spots and evening skin tone"
@@ -1351,7 +1864,7 @@
       "id": "prod-043",
       "brand": "It's Skin",
       "name": "Power 10 Formula LI Effector",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/its_skin_li_effector.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-043-a43ac9d3c718.jpg",
       "comment": {
         "he": "סרום ליקריץ קליל להרגעת עור רגיש, הפחתת מראה אדמומיות ולחות",
         "en": "Lightweight licorice serum for soothing sensitive skin, reducing the look of redness, and hydrating"
@@ -1587,72 +2100,6 @@
       "barcodes": []
     },
     {
-      "id": "prod-044",
-      "brand": "Kisocare",
-      "name": "MATRIXYL 3000 + Argirelox Blended Serum",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/kisocare_matrixyl_argirelox_serum.jpg",
-      "comment": {
-        "he": "סרום פפטידים לטשטוש מראה קמטי הבעה ולשיפור מוצקות העור",
-        "en": "Peptide serum for softening the look of expression lines and improving firmness"
-      },
-      "categoryId": "cat-serum",
-      "subCategoryId": "sub-peptides",
-      "isDeprecated": false,
-      "ingredients": [
-        "Palmitoyl Tripeptide-1",
-        "Palmitoyl Tetrapeptide-7",
-        "Acetyl Hexapeptide-8",
-        "Pentapeptide-18",
-        "Sodium Ascorbyl Phosphate"
-      ],
-      "barcodes": [],
-      "morningConfig": {
-        "order": 28,
-        "frequency": {
-          "type": "daily"
-        }
-      },
-      "eveningConfig": {
-        "order": 29,
-        "frequency": {
-          "type": "daily"
-        }
-      }
-    },
-    {
-      "id": "prod-045",
-      "brand": "DERMA E",
-      "name": "Advanced Peptides & Collagen Serum",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/derma_e_peptides_collagen_serum.jpg",
-      "comment": {
-        "he": "סרום פפטידים עם קולגן ממקור צמחי ללחות ולשיפור גמישות ומוצקות העור",
-        "en": "Peptide serum with plant-derived collagen for hydration and improved elasticity and firmness"
-      },
-      "categoryId": "cat-serum",
-      "subCategoryId": "sub-peptides",
-      "isDeprecated": false,
-      "ingredients": [
-        "Acetyl Hexapeptide-8",
-        "Palmitoyl Tripeptide-38",
-        "Acacia Seyal Gum Extract (Plant-Derived Collagen)",
-        "Panthenol",
-        "Ascorbyl Palmitate (Vitamin C Ester)"
-      ],
-      "barcodes": [],
-      "morningConfig": {
-        "order": 29,
-        "frequency": {
-          "type": "daily"
-        }
-      },
-      "eveningConfig": {
-        "order": 30,
-        "frequency": {
-          "type": "daily"
-        }
-      }
-    },
-    {
       "id": "prod-046",
       "brand": "numbuzin",
       "name": "No.9 NAD Bio Lifting-sil Essence",
@@ -1686,10 +2133,76 @@
       }
     },
     {
+      "id": "prod-044",
+      "brand": "Kisocare",
+      "name": "MATRIXYL 3000 + Argirelox Blended Serum",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-044-2bf08cb54675.jpg",
+      "comment": {
+        "he": "סרום פפטידים לטשטוש מראה קמטי הבעה ולשיפור מוצקות העור",
+        "en": "Peptide serum for softening the look of expression lines and improving firmness"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-peptides",
+      "isDeprecated": false,
+      "ingredients": [
+        "Palmitoyl Tripeptide-1",
+        "Palmitoyl Tetrapeptide-7",
+        "Acetyl Hexapeptide-8",
+        "Pentapeptide-18",
+        "Sodium Ascorbyl Phosphate"
+      ],
+      "barcodes": [],
+      "morningConfig": {
+        "order": 28,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 29,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-060",
+      "brand": "id PLACOSMETICS",
+      "name": "ID EXO-V Booster Ampoule",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-060-d2632ba8436b.jpg",
+      "comment": {
+        "he": "אמפולה עם שילוב פפטידים וניאצינאמיד",
+        "en": "Booster ampoule with a peptide complex and niacinamide"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-peptides",
+      "isDeprecated": false,
+      "ingredients": [
+        "Copper Tripeptide-1",
+        "Acetyl Hexapeptide-8",
+        "Niacinamide"
+      ],
+      "barcodes": [
+        "8809453462524"
+      ],
+      "morningConfig": {
+        "order": 40,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 44,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-047",
       "brand": "Cos De BAHA",
       "name": "SH Snail Mucin Hyaluronic Acid Serum",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/cos_de_baha_sh_snail_serum.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-047-17f43aede80e.jpg",
       "comment": {
         "he": "סרום לחות עם 83% תסנין הפרשת חלזונות וחומצה היאלורונית ללחות, הרגעה ותמיכה במחסום העור",
         "en": "Hydrating serum with 83% snail secretion filtrate and hyaluronic acid for moisture, soothing, and skin barrier support"
@@ -1722,7 +2235,7 @@
       "id": "prod-048",
       "brand": "Meditherapy",
       "name": "Shumage Gold Seal Lifting Cream",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/meditherapy_shumage_cream.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-048-7524443fae70.jpg",
       "comment": {
         "he": "קרם לחות עשיר עם סקוואלן, ניאצינמיד, זהב ורטינול להזנה ולשיפור מראה מוצקות העור. מכיל רטינול, ולכן חשוב להקפיד על הגנה מהשמש",
         "en": "Rich moisturizer with squalane, niacinamide, gold, and retinol for nourishment and a firmer look. Contains retinol, so use sun protection"
@@ -1918,10 +2431,107 @@
       ]
     },
     {
+      "id": "prod-058",
+      "brand": "Dr. Althea",
+      "name": "345 Relief Cream Mist",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-058-b3ebe2669346.jpg",
+      "comment": {
+        "he": "תרסיס לחות דו־שכבתי לפנים המשלב קרם ותמצית",
+        "en": "Moisturizing facial mist with cream and essence layers"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisture-serum",
+      "isDeprecated": false,
+      "ingredients": [
+        "Panthenol",
+        "Madecassoside"
+      ],
+      "barcodes": [
+        "8809447256115"
+      ],
+      "morningConfig": {
+        "order": 39,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 43,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-059",
+      "brand": "epii",
+      "name": "HPT6 Ultra Drop 10%",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-059-596d0ed332d3.jpg",
+      "comment": {
+        "he": "סרום למיצוק העור עם פפטיד ורכיב HPT6",
+        "en": "Firming serum with HPT6 and a peptide"
+      },
+      "categoryId": "cat-serum",
+      "subCategoryId": "sub-peptides",
+      "isDeprecated": false,
+      "ingredients": [
+        "Hydroxypropyl Tetrahydropyrantriol",
+        "Palmitoyl Tripeptide-38"
+      ],
+      "barcodes": [
+        "8800375070019"
+      ],
+      "morningConfig": {
+        "order": 41,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 45,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
+      "id": "prod-072",
+      "brand": "ETUDE",
+      "name": "Soon Jung 2x Barrier Intensive Cream",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-072-828e2917709a.jpg",
+      "comment": {
+        "he": "קרם לחות עם פנתנול ומדקסוסייד לתמיכה במחסום העור",
+        "en": "Moisturizer with panthenol and madecassoside for the skin barrier"
+      },
+      "categoryId": "cat-moisturizer",
+      "subCategoryId": "sub-moisturizer",
+      "isDeprecated": false,
+      "ingredients": [
+        "Panthenol",
+        "Madecassoside",
+        "Glycerin"
+      ],
+      "barcodes": [
+        "8809820688618"
+      ],
+      "morningConfig": {
+        "order": 53,
+        "frequency": {
+          "type": "daily"
+        }
+      },
+      "eveningConfig": {
+        "order": 57,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-049",
       "brand": "Medicube",
       "name": "Zero Pore Pad",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/medicube_zero_pore_pad.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-049-f090ca4b6cda.jpg",
       "comment": {
         "he": "פדים לפילינג עדין עם חומצה לקטית וחומצה סליצילית לניקוי נקבוביות ולהחלקת מרקם העור",
         "en": "Exfoliating pads with lactic acid and salicylic acid for clearing pores and smoothing skin texture"
@@ -2014,10 +2624,39 @@
       ]
     },
     {
+      "id": "prod-053",
+      "brand": "ROUND LAB",
+      "name": "Pine Cica Deep Pore Cleansing Oil",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-053-393419ff7566.jpg",
+      "comment": {
+        "he": "שמן ניקוי להסרת איפור וקרם הגנה",
+        "en": "Oil cleanser for removing makeup and sunscreen"
+      },
+      "categoryId": "cat-cleanser",
+      "subCategoryId": "sub-first-cleanser",
+      "isDeprecated": false,
+      "ingredients": [
+        "Pinus Densiflora Leaf Extract",
+        "Centella Asiatica",
+        "Panthenol",
+        "Tocopherol"
+      ],
+      "barcodes": [
+        "8809962542892"
+      ],
+      "morningConfig": null,
+      "eveningConfig": {
+        "order": 38,
+        "frequency": {
+          "type": "daily"
+        }
+      }
+    },
+    {
       "id": "prod-050",
       "brand": "Cos De BAHA",
       "name": "LS Lactic Acid 12.5 Serum",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/cos_de_baha_ls_lactic_serum.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-050-3b96b91d781a.jpg",
       "comment": {
         "he": "סרום פילינג עם 12.5% חומצה לקטית לחידוש מרקם העור, החלקה והבהרה",
         "en": "Exfoliating serum with 12.5% lactic acid for renewing skin texture, smoothing, and brightening"
@@ -2046,7 +2685,7 @@
       "id": "prod-051",
       "brand": "CTS",
       "name": "Ret-Avit Cream (Tretinoin)",
-      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/ret_avit_tretinoin_cream.jpg",
+      "imageAsset": "https://ddrxzzeplokmkzizailn.supabase.co/storage/v1/object/public/product-images/prod-051-f19b36de70d8.jpg",
       "comment": {
         "he": "תרופת מרשם עם טרטינואין (רטינואיד) לטיפול באקנה. יש להשתמש רק לפי הנחיות רופא/ה. אין להשתמש בהיריון, ויש להקפיד על הגנה מהשמש",
         "en": "Prescription medicine with tretinoin (a retinoid) for acne. Use only as directed by a doctor. Do not use during pregnancy, and protect skin from the sun"

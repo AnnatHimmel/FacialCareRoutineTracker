@@ -69,6 +69,26 @@ void main() {
     });
 
     group('products', () {
+      // Offline, the app looks for the last part of the image URL in this
+      // folder; a photo under any other name shows the placeholder instead.
+      test('every product photo has a bundled copy under its URL file name',
+          () {
+        final missing = <String>[];
+        for (final raw in data['products'] as List<dynamic>) {
+          final p = raw as Map<String, dynamic>;
+          final image = p['imageAsset'] as String?;
+          if (image == null) {
+            missing.add('${p['id']}: no imageAsset');
+            continue;
+          }
+          final name = Uri.parse(image).pathSegments.last;
+          if (!File('assets/images/products/$name').existsSync()) {
+            missing.add('${p['id']}: $name');
+          }
+        }
+        expect(missing, isEmpty);
+      });
+
       test('every product comment is a {"he","en"} map', () {
         final products = data['products'] as List<dynamic>;
         expect(products, isNotEmpty);

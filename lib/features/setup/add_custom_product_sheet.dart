@@ -25,7 +25,9 @@ import '../../domain/services/default_schedule.dart';
 import '../../domain/services/routine_service.dart';
 import '../../domain/services/product_classifier.dart';
 import '../../shared/providers/root_providers.dart';
+import '../../shared/widgets/bundled_product_photo.dart';
 import '../../shared/widgets/soft_icon_button.dart';
+import '../collection/product_merge_sheet.dart';
 
 const _uuid = Uuid();
 
@@ -40,6 +42,8 @@ class AddCustomProductSheet extends ConsumerStatefulWidget {
   /// fields. [isUserProduct] controls whether the edit pencil is enabled.
   final MasterProduct? viewProduct;
   final bool isUserProduct;
+  /// Message host belonging to the screen beneath this modal route.
+  final ScaffoldMessengerState? messageHost;
 
   /// When set and no other content (initialProduct / viewProduct / prefillFromScan)
   /// is provided, pre-fills the name field in the fresh manual-add flow.
@@ -60,6 +64,7 @@ class AddCustomProductSheet extends ConsumerStatefulWidget {
     this.onScanAgain,
     this.viewProduct,
     this.isUserProduct = false,
+    this.messageHost,
     this.initialName,
     this.startRevealed = false,
   });
@@ -540,12 +545,21 @@ class _AddCustomProductSheetState
       );
     } else if (imageAsset.startsWith('https://') ||
         imageAsset.startsWith('http://')) {
+      Widget localPhoto() => bundledProductPhoto(
+        imageUrl: imageAsset,
+        width: double.infinity,
+        height: 160,
+        fit: BoxFit.contain,
+        fallback: const Center(
+          child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon),
+        ),
+      );
       imageWidget = CachedNetworkImage(
         imageUrl: imageAsset,
         fit: BoxFit.contain,
         width: double.infinity,
-        errorWidget: (_, _, _) => const Center(
-            child: Icon(Icons.spa_rounded, size: 60, color: AppColors.productFallbackIcon)),
+        placeholder: (_, _) => localPhoto(),
+        errorWidget: (_, _, _) => localPhoto(),
       );
     } else {
       imageWidget = Image.asset(
@@ -1206,6 +1220,21 @@ class _AddCustomProductSheetState
                   direction: Axis.vertical,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_readOnly && widget.viewProduct != null) ...[
+                      if (widget.isUserProduct)
+                        ProductReplacementButton(
+                          customProductId: widget.viewProduct!.id,
+                          closeDetailsSheet: true,
+                          messageHost: widget.messageHost,
+                        )
+                      else
+                        ProductMergeUndoCards(
+                          masterProductId: widget.viewProduct!.id,
+                          closeDetailsSheet: true,
+                          messageHost: widget.messageHost,
+                        ),
+                      const SizedBox(height: 12),
+                    ],
                     // Autofill banner (scan variant only)
                     if (isScan && !_isEditing) ...[
                       Container(

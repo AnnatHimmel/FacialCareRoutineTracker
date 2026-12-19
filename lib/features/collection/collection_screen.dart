@@ -11,6 +11,7 @@ import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/product_thumb.dart';
 import '../setup/add_custom_product_sheet.dart';
+import 'product_merge_sheet.dart';
 
 // Stateless since the Pro-tier removal — no local state remains.
 class CollectionScreen extends ConsumerWidget {
@@ -25,85 +26,105 @@ class CollectionScreen extends ConsumerWidget {
     final eveningSelections =
         ref.watch(selectionsProvider(Slot.evening)).valueOrNull ?? [];
     final masterAsync = ref.watch(masterContentProvider);
-    final allProductsList = ref.watch(allProductsProvider).valueOrNull ?? const <MasterProduct>[];
+    final allProductsList =
+        ref.watch(allProductsProvider).valueOrNull ?? const <MasterProduct>[];
 
     final selectedIds = {
       ...morningSelections.where((s) => s.isSelected).map((s) => s.productId),
       ...eveningSelections.where((s) => s.isSelected).map((s) => s.productId),
     };
+    final shelfIds = (ref.watch(collectionItemsProvider).valueOrNull ?? [])
+        .where((item) => item.id.startsWith('merge-shelf-'))
+        .map((item) => item.productId)
+        .toSet();
 
-    return masterAsync.when(
-      loading: () => Scaffold(
-        backgroundColor: AppColors.surface,
-        appBar: GlowAppBar(title: l.navCollection),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-      error: (e, _) => Scaffold(
-        backgroundColor: AppColors.surface,
-        appBar: GlowAppBar(title: l.navCollection),
-        body: Center(child: Text(l.genericError(e.toString()))),
-      ),
-      data: (master) {
-        final allDisplayProducts = allProductsList
-            .where((p) => !p.isDeprecated &&
-                (selectedIds.contains(p.id) || p.editable))
-            .toList();
-
-        final catById = {for (final c in master.categories) c.id: c};
-        final subById = {for (final s in master.subcategories) s.id: s};
-        String? categoryLabel(MasterProduct p) {
-          final catName = catById[p.categoryId]?.localizedName(l.localeName);
-          final subName = p.subCategoryId == null
-              ? null
-              : subById[p.subCategoryId]?.localizedName(l.localeName);
-          final cn = (catName != null && catName.isNotEmpty) ? catName : null;
-          final sn = (subName != null && subName.isNotEmpty) ? subName : null;
-          if (cn == null) return sn;
-          if (sn == null) return cn;
-          return '$cn · $sn';
-        }
-
-        return Scaffold(
+    // Keep answer Undo messages above this screen's floating action button,
+    // including when the Shelf lives inside the navigation shell's Scaffold.
+    return ScaffoldMessenger(
+      child: masterAsync.when(
+        loading: () => Scaffold(
           backgroundColor: AppColors.surface,
           appBar: GlowAppBar(title: l.navCollection),
-          floatingActionButton: FloatingActionButton.extended(
-                  onPressed: () => context.push('/products'),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 4,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9999),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 22),
-                  label: Text(
-                    l.collectionAddRemoveProduct,
-                    style: GoogleFonts.quicksand(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-          body: CustomScrollView(
-            slivers: [
-              // ── Week Glance entry card (always visible) ──────────────────
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: WeekGlanceEntryCard(),
+          body: const Center(child: CircularProgressIndicator()),
+        ),
+        error: (e, _) => Scaffold(
+          backgroundColor: AppColors.surface,
+          appBar: GlowAppBar(title: l.navCollection),
+          body: Center(child: Text(l.genericError(e.toString()))),
+        ),
+        data: (master) {
+          final allDisplayProducts = allProductsList
+              .where(
+                (p) =>
+                    !p.isDeprecated &&
+                    (selectedIds.contains(p.id) ||
+                        shelfIds.contains(p.id) ||
+                        p.editable),
+              )
+              .toList();
+
+          final catById = {for (final c in master.categories) c.id: c};
+          final subById = {for (final s in master.subcategories) s.id: s};
+          String? categoryLabel(MasterProduct p) {
+            final catName = catById[p.categoryId]?.localizedName(l.localeName);
+            final subName = p.subCategoryId == null
+                ? null
+                : subById[p.subCategoryId]?.localizedName(l.localeName);
+            final cn = (catName != null && catName.isNotEmpty) ? catName : null;
+            final sn = (subName != null && subName.isNotEmpty) ? subName : null;
+            if (cn == null) return sn;
+            if (sn == null) return cn;
+            return '$cn · $sn';
+          }
+
+          return Scaffold(
+            backgroundColor: AppColors.surface,
+            appBar: GlowAppBar(title: l.navCollection),
+            floatingActionButton: FloatingActionButton.extended(
+              onPressed: () => context.push('/products'),
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9999),
+              ),
+              icon: const Icon(Icons.add_rounded, size: 22),
+              label: Text(
+                l.collectionAddRemoveProduct,
+                style: GoogleFonts.quicksand(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
                 ),
               ),
-              _FreeProductSliver(
-                products: allDisplayProducts,
-                l: l,
-                categoryLabel: categoryLabel,
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
-            ],
-          ),
-        );
-      },
+            ),
+            floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+            body: CustomScrollView(
+              slivers: [
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: ProductMatchCards(),
+                  ),
+                ),
+                // ── Week Glance entry card (always visible) ──────────────────
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: WeekGlanceEntryCard(),
+                  ),
+                ),
+                _FreeProductSliver(
+                  products: allDisplayProducts,
+                  l: l,
+                  categoryLabel: categoryLabel,
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -194,14 +215,15 @@ class _FreeProductSliver extends StatelessWidget {
                   product: product,
                   categoryLabel: categoryLabel(product),
                   onTap: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => AddCustomProductSheet(
-                  viewProduct: product,
-                  isUserProduct: product.editable,
-                ),
-              ),
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => AddCustomProductSheet(
+                      viewProduct: product,
+                      isUserProduct: product.editable,
+                      messageHost: ScaffoldMessenger.of(context),
+                    ),
+                  ),
                 ),
               );
             }),
@@ -226,70 +248,73 @@ class _FreeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: AppColors.glowSm,
-          border: Border.all(color: AppColors.outlineVariant.withAlpha(51)),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ProductThumb(imageAsset: product.imageAsset, size: 52),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    product.name,
-                    style: GoogleFonts.quicksand(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
-                    ),
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.right,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-                  if (product.brand != null && product.brand!.isNotEmpty)
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: AppColors.glowSm,
+            border: Border.all(color: AppColors.outlineVariant.withAlpha(51)),
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ProductThumb(imageAsset: product.imageAsset, size: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      product.brand!,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        color: AppColors.onSurfaceVariant,
+                      product.name,
+                      style: GoogleFonts.quicksand(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
                       ),
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.right,
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                     ),
-                  if (categoryLabel != null) ...[
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: _CategoryChip(label: categoryLabel!),
-                    ),
+                    if (product.brand != null && product.brand!.isNotEmpty)
+                      Text(
+                        product.brand!,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11.5,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.right,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    if (categoryLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _CategoryChip(label: categoryLabel!),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Directionality.of(context) == TextDirection.rtl
-                  ? Icons.chevron_left
-                  : Icons.chevron_right,
-              textDirection: TextDirection.ltr,
-              size: 22,
-              color: AppColors.outline,
-            ),
-          ],
+              const SizedBox(width: 4),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left
+                    : Icons.chevron_right,
+                textDirection: TextDirection.ltr,
+                size: 22,
+                color: AppColors.outline,
+              ),
+            ],
+          ),
         ),
       ),
     );

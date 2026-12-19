@@ -15,6 +15,7 @@ class SkincareApp extends ConsumerWidget {
     ref.watch(localeSyncProvider);
     // Run one-time user-data migrations (fire-and-forget; non-blocking).
     ref.watch(startupMigrationProvider);
+    ref.watch(mergedProductCleanupProvider);
     final locale = ref.watch(appLocaleProvider);
 
     final isRtl = locale.languageCode != 'en';

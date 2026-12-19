@@ -18,6 +18,15 @@ Persists architectural and implementation decisions across task contexts. Each a
 **Codex sandbox**: `.codex/config.toml` lets Codex trust the Flutter SDK checkout, gives it its own `%APPDATA%` and Dart analyzer cache, and opens only the Flutter, Pub and Dart cache folders for writing. Without it every `flutter` command fails there. Taken from HaKupa, minus its Firebase folders.
 **Affects Files**: `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.codex/agents/`, `.codex/config.toml`, `scripts/sync_codex_config.dart`, `test/core/config/codex_config_test.dart`.
 
+### MOD-DEC-PROD-002: 21 More Products, and Bundled Photos Named After Their URL
+**Date**: 2026-12-19
+**Status**: Already live in Supabase; the bundle matches it exactly (66 products, every field and every photo).
+**Request**: Ship the finished product update with working offline photos.
+**Finding**: Photos uploaded with a content hash in the name (`prod-041-30075db78f45.jpg`) were bundled under other names (`prod-052.jpg`, `kisocare_vitamin_c_30_serum.jpg`). Offline, the app looks for the last part of the image URL, so 32 products would have shown the placeholder.
+**Decision**: Adds `prod-052` … `prod-073` (no `prod-066`) and new photos for `prod-039`, `prod-041` … `prod-045` and `prod-047` … `prod-051`. The bundled file is always named exactly as in the URL; the 32 files were renamed and their content is unchanged. An integrity test fails when a product has no bundled photo under that name. `admin/upload_images.js` uses the new names, so running it keeps the live URLs.
+**Impact**: When a photo is replaced in Supabase under a new name, download it to `assets/images/products/` under that same name and remove the old file.
+**Affects Files**: `assets/data/master_products.json`, `assets/images/products/`, `admin/upload_images.js`, `test/data/master_products_json_integrity_test.dart`.
+
 ### MOD-DEC-PROD-001: 12 Products Added to the Master List
 **Date**: 2026-12-18
 **Status**: Applied to the live Supabase project on 2026-12-18; bundle regenerated.
@@ -515,6 +524,76 @@ The routine-summary CTA change applies only to the onboarding in-tree summary (`
 **Rationale**: The ordering logic itself (`ProductSorter`, `RoutineResolver`, `syncProductIntoOrderOverrides`) was correct and already covered by `addProduct()`'s tests; the gap was purely two UI call sites not honoring the documented contract. Fixing it at the call site (rather than, say, defaulting missing ids to admin order in the resolver) preserves the existing, intentional semantics: a manual override is meant to win for everything it lists, and the fix is to keep every newly-selected product correctly listed in it.
 **Alternatives Rejected**: Changing `RoutineResolver` to fall back to admin order for ids missing from the override (would silently change behavior for any other legitimate reason an id might be absent, and masks the real bug instead of fixing the two call sites that skip the documented contract).
 **Affects Files**: `lib/features/setup/add_custom_product_sheet.dart` (`_save`), `lib/features/setup/barcode_scan_sheet.dart` (`_addMasterProduct`), `test/features/setup/add_custom_product_sheet_test.dart`, `test/features/setup/barcode_scan_sheet_test.dart`.
+
+#### MOD-DEC-UC24-001: Reversible custom-to-master identity merge
+**Date**: 2026-12-19
+**Request**: Implement UC-24 without changing schedules, ordering, history, or normal custom-product retention.
+**Decision**: Use a separate merged-copy marker and versioned, scoped before/after images. RoutineService owns merge, Undo, matching decisions and expiration; repository transactions enclose all database changes. Preserve original historical completion counts when duplicate references collapse. Match names locally with strength and brand guards; originally scope Not now to the master-content fingerprint (superseded by MOD-DEC-UC24-010).
+**Rationale**: Undo must restore migrated data while preserving unrelated later activity. A distinct marker protects normally removed products from expiration. Completion counts preserve historical percentages even when two product identities become one.
+**Alternatives rejected**: Whole-database Undo snapshots, cleanup based on isDeprecated, network matching, and recalculating historical ratios from deduplicated lists.
+**Affected areas**: RoutineService, user-data repository and schema, export/import, matching, calendar statistics, and UC-24 screens. Implementation contract: ARCHITECTURE.md §3.0.1.
+
+#### MOD-DEC-UC24-002: Shared comparison sheet and persistent Undo
+**Date**: 2026-12-19
+**Decision**: Present matching suggestions on the Shelf and Update Review, using one scrollable comparison sheet. Custom details offer a searchable manual replacement action; master details retain Undo with its last available date. Show both images, brands and names, explain the master metadata replacement, and provide selectable notes with Copy before confirmation. Require an unchecked acknowledgement when a used slot will be removed.
+**Rationale**: Existing destinations keep discovery and reversal near the products. Explicit slot acknowledgement makes the only schedule-loss case visible before the transaction. Different product and Not now were separate choices in this iteration; MOD-DEC-UC24-010 replaces deferral with unsaved dismissal.
+**Affected areas**: doc/UI_DESIGN.md UC-24 extension; collection details, update review and localized merge components. Hebrew RTL, Hebrew masculine and English use the existing Radiant Dew tokens and localized accessible labels.
+
+#### MOD-DEC-UC24-003: Retain shelf ownership and dependent Undo
+**Date**: 2026-12-19
+**Decision**: Preserve every distinct lifecycle row while deduplicating shelf product IDs. For every shelf-only replacement, persist explicit merge-shelf- sealed/unopened ownership with the existing 12-month default. Legacy lifecycle rows alone never grant shelf ownership; normal removal clears explicit ownership once both slots are off. Never add a routine slot merely to keep a shelf item visible. Dependent merges into one master are unwound and replayed during out-of-order Undo, retaining their original expiration dates. Custom snapshots include only their own source product.
+**Rationale**: A replacement must survive cleanup on the shelf, distinct bottles must not lose lifecycle data, and Undo of one copy must not consume another copy or retain unrelated personal notes.
+
+
+#### MOD-DEC-UC24-004: Safe backup identities and bounded Undo storage
+**Date**: 2026-12-19
+**Decision**: Resolve each custom product and merge marker together. Normalize imported source references through retained merges and extend Undo provenance. Missing legacy customProducts means preserve local products/photos; explicit empty means replace. Reactivate referenced hidden copies on legacy replacement. Cleanup requires expiration, a deprecated marked copy and no remaining references. Use changed-row snapshots with sparse master-reference provenance and linear indexed ordering. Make v18 additions resumable and historical completion fields nullable.
+**Rationale**: Old archives cannot replace data they never contained. Cleanup must not turn inconsistent references into permanent loss. Sparse provenance keeps Undo exact without copying unrelated history.
+**UI**: Preserve Edit appearance, announce copied notes, localize conflict names, and distinguish explicit merge shelf ownership from legacy lifecycle data.
+
+
+#### MOD-DEC-UC24-005: Shelf entry points and Android Back
+**Date**: 2026-12-19
+**Decision**: Reuse merge actions in both ProductDetailScreen and the read-only AddCustomProductSheet opened from Shelf rows. Put Undo/manual replacement immediately after the sheet header. Close obsolete sheets before navigating after success, preserve the origin in the route stack, and guard asynchronous UI callbacks after disposal. Copy feedback stays inline and accessible; named backup conflicts use a Name label; detail categories use localized names.
+**Rationale**: Persistent Undo must be discoverable through the actual Shelf interaction, Android Back must return to the prior screen, and copying notes must not obstruct confirmation or queue the merge snackbar.
+
+
+#### MOD-DEC-UC24-006: Accessible merge presentation within Radiant Dew
+**Date**: 2026-12-19
+**Decision**: Keep centered equal-size comparison imagery and RTL-leading acknowledgement. Use outlined pebble cards, three short disclosure sections, 48px actions with 8px gaps, start-aligned contextual actions, and distinct permanent-dismissal/deferral helpers (the deferral choice is superseded by MOD-DEC-UC24-010). Make chooser header/search/list scroll together; keep manual Close in a separated footer and candidate answers in the scroll content to preserve room at large text sizes and in landscape. Provide a search-specific empty state with Clear search. Wrap backup choice labels, expose button roles, and paint local pressed feedback above card decoration.
+**Rationale**: ui-ux-pro-max checks for touch spacing, dynamic type, readable hierarchy, visible surface boundaries, labelled fields and actionable empty states identified presentation gaps. The skill style/font/palette recommendations are superseded by the existing Radiant Dew system. No domain, database or matching behavior changes. Full notes, all advance disclosures, explicit slot acknowledgement and prior navigation/feedback fixes stay intact.
+
+
+#### MOD-DEC-UC24-007: Recognizable master products and offline photo fallback
+**Date**: 2026-12-19
+**Decision**: Single-candidate suggestions show the custom and master identities in two compact, labelled rows with equal-size thumbnails and wrapping names. Multiple-candidate cards retain the custom identity and candidate count; individual master identities appear in the chooser. ProductThumb and the product-detail hero share one bundled-image fallback for both network loading and network failure, retaining their respective cover/contain sizing. If the URL filename has no usable bundled copy, retain the existing flower.
+**Rationale**: The ui-ux-pro-max checks for text alternatives, stable image dimensions, progressive disclosure and large text support favor recognizable labelled identities without a cramped side-by-side layout. Network failure must not discard an available offline photo. Existing master content, image files, sync logic and other screen-specific image implementations are outside this fix.
+
+#### MOD-DEC-UC24-008: Truthful slot-loss disclosure and consistent photo fallback
+**Date**: 2026-12-19
+**Decision**: Disclosure and success copy promise preservation of history and product order in the remaining routine, never unconditional preservation of all routine slots. The single acknowledgement card uses the warning icon and SoftWarningBanner color tokens. Answer hints use centered labelMd text with onSurfaceVariant, 4px from their own button and 12px before the next choice. Extend the shared bundled-photo fallback to the Shelf details master hero and Daily Home product photo; leave barcode previews and the shared app bar unchanged. Remove the two superseded disclosure strings.
+**Rationale**: Slot loss must be explicit and recognizable without relying on color alone. Smaller, closely grouped hints clarify which answer they explain. Merged products need the same offline photo treatment at the actual Shelf Undo entry point and in daily use. These are presentation changes; merge, Undo and persistence rules are unchanged.
+
+#### MOD-DEC-UC24-009: Product names keep their own reading direction
+**Date**: 2026-12-19
+**Decision**: The merge screens draw product and brand names in the direction of their own script and align them with the layout. Names inside a sentence (Undo card, backup conflict) are wrapped in Unicode isolates.
+**Rationale**: In Hebrew, "10% Vitamin C + E Ferulic Acid Serum" was drawn with the "10%" moved to the other end, so two strengths of one product were easy to confuse. Other screens force left-to-right; using the name's own script also keeps Hebrew custom names correct.
+
+
+#### MOD-DEC-UC24-010: Pending queue, aligned names and complete manual choice
+**Date**: 2026-12-19
+**Decision**: Following Annat's final brief, remove Not now and fingerprint-based deferral. Store only permanent Different answers by stable custom/app-product IDs. None of these saves every shown pair; closing a sheet saves nothing and pending matches survive relaunch/content changes. Ignore legacy false answers and fingerprints on read without rewriting data or bumping schema. Different remains permanent through product edits, updates, file reopening and backup; correcting it through manual merge and Undo restores its prior answer.
+**Presentation**: Shelf and Update Review show one pending custom-product group with a count, stable ID order, 200ms RTL-aware fade/slide, size continuity, reduced-motion bypass and polite live-region updates. Card-origin merge stays on its screen and advances the queue; details-origin merge/Undo closes stale sheets and opens result details with Back preserved. Comparison uses shared image/label/name/brand rows, placing brand after name so first name lines align regardless of label wrapping. Large text stacks. Keep nameDirection/isolateName and Radiant Dew tokens.
+**Manual selection**: Retain the existing custom-details replacement entry. A separate pure offline ManualProductRanker suggests at most three products using names, brand, small typos and strength; category-only unrelated guesses are excluded. RoutineService supplies ranked options then the full remaining active list sorted by name/ID, no duplicates. Prior Different pairs remain available. Unsupported occupied-slot products stay visible but disabled with an explanation. All selection still passes preview and explicit merge confirmation.
+**Rejected option**: A separate on-demand duplicate-check entry/API was considered and dropped by Annat on this date. No tab, route, banner, badge or secondary check state is added. Existing manual replacement is the recovery path for false rejections and names the automatic matcher cannot recognize.
+**Rationale**: Comparison alignment improves direct visual comparison; progressive disclosure makes a complete manual list easier to use without pretending category-only guesses are matches. A single pending queue avoids a stack of competing cards. Unsaved Close has an unambiguous effect and removes hidden revision-based state. Existing automatic matcher rules, merge safety, Undo retention, backup and generated content remain intact.
+
+#### MOD-DEC-UC24-011: Direct card answers with loss-gated confirmation and Undo
+**Date / decision owner**: 2026-12-19, Annat.
+**Decision**: Replace Review match with Same/Different for a single candidate and Choose the matching product/None for several. Show photos, aligned names and brands, plus a brief app-details/history/30-day disclosure. Tapping the identities opens full comparison without a third button. RoutineService requires comparison for lost slots, notes, own photo or category correction; safe card selections merge directly. Manual replacement always confirms. Every answer gets operation-specific Undo, with a new message replacing the old one; batch rejection is atomic and Undo preserves earlier/unrelated answers.
+**Transition and access**: Lock from tap until saving, refreshed absence and any sheet's complete exit, then through a 200ms details-only directional transition. Keep frame, heading and buttons stable, exclude outgoing semantics/input, and bypass motion when requested. Recover from save/refresh failures without allowing stale answers. The count is a separate header and the only live region. Compact shared rows and adaptive 48px actions keep the first Shelf row visible at 360x800 normal text.
+**Ranking and cleanup retained**: Manual ranking measures informative typed words against name plus brand; generic type words/plurals alone provide no evidence. Requested strengths can be a subset of a combination product. Keep ranking deterministic/offline and automatic matching unchanged. Remove unused eligibleMergeProducts and uc24PossibleMatch. The separate duplicate check remains rejected.
+**Rationale**: Direct answers reduce unnecessary steps while the domain loss gate protects personal data and schedules. Immediate precise Undo makes mistaken one-tap answers recoverable. Skill checks for spatial continuity, limited motion, reduced motion, semantic structure, touch targets and large fonts guide presentation within Radiant Dew. This supersedes the Review-only interaction in MOD-DEC-UC24-010.
 
 #### MOD-DEC-BAR-002 — Bundle scans (2026-12-19)
 
