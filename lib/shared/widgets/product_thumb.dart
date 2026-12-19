@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../providers/root_providers.dart';
+import 'bundled_product_photo.dart';
 
 final userPhotoProvider = FutureProvider.family<Uint8List?, String>(
   (ref, key) => ref.watch(photoRepositoryProvider).readPhoto(key),
@@ -38,21 +39,20 @@ class ProductThumb extends ConsumerWidget {
       );
     } else if (asset != null &&
         (asset.startsWith('https://') || asset.startsWith('http://'))) {
-      final localFilename = asset.split('/').last;
-      final localAsset = 'assets/images/products/$localFilename';
+      Widget localPhoto() => bundledProductPhoto(
+        imageUrl: asset,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        fallback: _fallback(),
+      );
       child = CachedNetworkImage(
         imageUrl: asset,
         width: size,
         height: size,
         fit: BoxFit.cover,
-        placeholder: (_, _) => Image.asset(
-          localAsset,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _fallback(),
-        ),
-        errorWidget: (_, _, _) => _fallback(),
+        placeholder: (_, _) => localPhoto(),
+        errorWidget: (_, _, _) => localPhoto(),
       );
     } else if (asset != null) {
       child = Image.asset(
@@ -71,7 +71,9 @@ class ProductThumb extends ConsumerWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: (asset != null) ? AppColors.surfaceContainer : AppColors.primaryFixed,
+        color: (asset != null)
+            ? AppColors.surfaceContainer
+            : AppColors.primaryFixed,
         boxShadow: AppColors.glowSm,
       ),
       clipBehavior: Clip.antiAlias,
@@ -80,10 +82,10 @@ class ProductThumb extends ConsumerWidget {
   }
 
   Widget _fallback() => Center(
-        child: Icon(
-          fallbackIcon,
-          size: size * 0.5,
-          color: AppColors.onPrimaryFixedVariant,
-        ),
-      );
+    child: Icon(
+      fallbackIcon,
+      size: size * 0.5,
+      color: AppColors.onPrimaryFixedVariant,
+    ),
+  );
 }

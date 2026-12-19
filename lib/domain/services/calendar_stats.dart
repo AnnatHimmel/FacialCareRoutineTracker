@@ -20,8 +20,8 @@ double computeMonthAvg(List<DayRecord> records, {required String? today}) {
     int done = 0;
     for (final r in dayRecs) {
       if (r.resolvedProductIds.isNotEmpty) {
-        scheduled += r.resolvedProductIds.length;
-        done += r.recordedProductIds.length;
+        scheduled += r.plannedCount;
+        done += r.recordedCount;
       }
     }
     if (scheduled > 0) {

@@ -4,12 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/theme/radiant_dew_theme.dart';
+import '../../core/utils/name_direction.dart';
 import '../../domain/services/export_import_service.dart';
+import '../../domain/entities/master_product.dart';
+import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/glow_card.dart';
 
-final pendingMergeSessionProvider =
-    StateProvider<MergeSession?>((ref) => null);
+final pendingMergeSessionProvider = StateProvider<MergeSession?>((ref) => null);
 
 class MergeConflictScreen extends ConsumerStatefulWidget {
   const MergeConflictScreen({super.key});
@@ -19,8 +22,7 @@ class MergeConflictScreen extends ConsumerStatefulWidget {
       _MergeConflictScreenState();
 }
 
-class _MergeConflictScreenState
-    extends ConsumerState<MergeConflictScreen> {
+class _MergeConflictScreenState extends ConsumerState<MergeConflictScreen> {
   int _currentIndex = 0;
   bool _completing = false;
 
@@ -84,8 +86,48 @@ class _MergeConflictScreenState
     );
   }
 
+  String _recordDescription(
+    MergeConflict conflict,
+    MergeSession session,
+    AppLocalizations l,
+  ) {
+    final label = switch (conflict.recordType) {
+      'customProducts' => l.uc24BackupCustomProduct,
+      'productMerges' => l.uc24BackupProductMerge,
+      'productMatchDecisions' => l.uc24BackupMatchAnswer,
+      _ => null,
+    };
+    if (label == null) {
+      return l.mergeRecordInfo(conflict.recordType, conflict.recordId);
+    }
+    final records = [
+      conflict.localRecord,
+      conflict.archiveRecord,
+    ].whereType<Map<String, dynamic>>();
+    String? name;
+    String? productId;
+    for (final record in records) {
+      name ??= record['name'] as String?;
+      productId ??= (record['customProductId'] ?? record['id']) as String?;
+    }
+    for (final product in session.archiveData.customProducts) {
+      if (product.id == productId) name ??= product.name;
+    }
+    if (name == null) {
+      for (final product
+          in ref.watch(allProductsProvider).valueOrNull ??
+              const <MasterProduct>[]) {
+        if (product.id == productId) name = product.name;
+      }
+    }
+    return name == null ? label : l.mergeNamedRecordInfo(label, isolateName(name));
+  }
+
   Widget _buildConflictCard(
-      MergeConflict conflict, MergeSession session, AppLocalizations l) {
+    MergeConflict conflict,
+    MergeSession session,
+    AppLocalizations l,
+  ) {
     final total = session.conflicts.length;
     final current = _currentIndex + 1;
 
@@ -117,7 +159,7 @@ class _MergeConflictScreenState
               ),
               const SizedBox(height: 4),
               Text(
-                l.mergeRecordInfo(conflict.recordType, conflict.recordId),
+                _recordDescription(conflict, session, l),
                 style: AppTypography.labelSm.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -219,9 +261,9 @@ class _MergeConflictScreenState
       await session.complete();
       ref.read(pendingMergeSessionProvider.notifier).state = null;
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.mergeSuccess)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l.mergeSuccess)));
       context.go('/settings');
     } finally {
       if (mounted) setState(() => _completing = false);
@@ -246,45 +288,55 @@ class _ConflictOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlowCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  textAlign: TextAlign.start,
-                  style: AppTypography.bodyMd.copyWith(
-                    fontWeight: FontWeight.w700,
+    return Semantics(
+      button: true,
+      child: GlowCard(
+        padding: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(RadiantDewTheme.cardRadius),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(icon, color: color, size: 28),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          textAlign: TextAlign.start,
+                          style: AppTypography.bodyMd.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          description,
+                          textAlign: TextAlign.start,
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  description,
-                  textAlign: TextAlign.start,
-                  style: AppTypography.labelSm.copyWith(
-                    color: AppColors.onSurfaceVariant,
+                  Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left
+                        : Icons.chevron_right,
+                    textDirection: TextDirection.ltr,
+                    color: color,
+                    size: 20,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          Icon(
-            Directionality.of(context) == TextDirection.rtl
-                ? Icons.chevron_left
-                : Icons.chevron_right,
-            textDirection: TextDirection.ltr,
-            color: color,
-            size: 20,
-          ),
-        ],
+        ),
       ),
     );
   }

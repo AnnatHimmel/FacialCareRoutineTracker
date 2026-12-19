@@ -9,6 +9,22 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get uc24CardDisclosure =>
+      'Merging uses the app’s details and keeps your history. Undo within 30 days.';
+
+  @override
+  String get uc24CompareDetails => 'Compare product details';
+
+  @override
+  String get uc24ChooseMatchingProduct => 'Choose the matching product';
+
+  @override
+  String get uc24DifferentSaved => 'Marked as different products.';
+
+  @override
+  String get uc24UndoAnswer => 'Undo';
+
+  @override
   String get navToday => 'My Day';
 
   @override
@@ -856,6 +872,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String mergeRecordInfo(Object recordType, Object recordId) {
     return 'Type: $recordType  ·  ID: $recordId';
+  }
+
+  @override
+  String mergeNamedRecordInfo(Object recordType, Object recordName) {
+    return 'Type: $recordType  ·  Name: $recordName';
   }
 
   @override
@@ -1930,4 +1951,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsContactUsCannotSend => 'Could not open email app';
+
+  @override
+  String get uc24SameProduct => 'Same product';
+
+  @override
+  String get uc24DifferentProduct => 'Different product';
+
+  @override
+  String get uc24CopyNotes => 'Copy notes';
+
+  @override
+  String get uc24UndoMerge => 'Undo merge';
+
+  @override
+  String uc24SlotLossAcknowledge(String slots) {
+    return 'I understand this product will leave: $slots.';
+  }
+
+  @override
+  String get uc24SearchMasterProducts => 'Search the app’s products';
+
+  @override
+  String get uc24ReplaceProduct => 'Merge with a product from the app’s list';
+
+  @override
+  String get uc24MatchTitle => 'Is this the same product?';
+
+  @override
+  String get uc24YourProduct => 'Your product';
+
+  @override
+  String get uc24MasterProduct => 'App’s product';
+
+  @override
+  String get uc24NoEligibleProducts =>
+      'No available products from the app’s list. A merge needs at least one shared routine time.';
+
+  @override
+  String get uc24MergeSuccess =>
+      'Product merged. Your history and order in the remaining routine are preserved.';
+
+  @override
+  String get uc24UndoSuccess =>
+      'Merge undone. Your custom product is restored.';
+
+  @override
+  String uc24UndoThrough(String date) {
+    return 'Undo available through $date (until 6:00am the next morning).';
+  }
+
+  @override
+  String uc24MergedFrom(String name) {
+    return 'Merged from $name';
+  }
+
+  @override
+  String uc24ChooseMatch(int count) {
+    return 'Choose a match ($count)';
+  }
+
+  @override
+  String get uc24NoneMatch => 'None of these';
+
+  @override
+  String get uc24Close => 'Close';
+
+  @override
+  String get uc24NotesCopied => 'Notes copied';
+
+  @override
+  String get uc24OperationFailed =>
+      'The change could not be completed. Please try again.';
+
+  @override
+  String get uc24BackupCustomProduct => 'Custom product';
+
+  @override
+  String get uc24BackupProductMerge => 'Product merge and Undo';
+
+  @override
+  String get uc24BackupMatchAnswer => 'Product match answer';
+
+  @override
+  String get uc24MasterDetailsTitle => 'From the app’s list';
+
+  @override
+  String get uc24MasterDetailsBody =>
+      'Image, name, category, sub-category, ingredients and comment.';
+
+  @override
+  String get uc24PersonalDetailsTitle => 'Not carried over';
+
+  @override
+  String get uc24PersonalDetailsBody =>
+      'Your own photo, notes and category correction. Copy any notes you want to keep before merging.';
+
+  @override
+  String get uc24HistoryTitle => 'What stays';
+
+  @override
+  String get uc24HistoryBody =>
+      'Your history and this product’s order in the remaining routine are preserved. You can undo the merge for 30 days.';
+
+  @override
+  String get uc24DifferentProductHint =>
+      'This pair won’t be suggested again, even after app updates.';
+
+  @override
+  String get uc24NoneMatchHint =>
+      'These pairs won’t be suggested again, even after app updates.';
+
+  @override
+  String get uc24NoSearchResults => 'No products match your search.';
+
+  @override
+  String get uc24ClearSearch => 'Clear search';
+
+  @override
+  String get uc24RoutineChange => 'Routine change';
+
+  @override
+  String get uc24ChooseCandidateTitle => 'Choose the matching product';
+
+  @override
+  String uc24MatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count possible duplicates',
+      one: '1 possible duplicate',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uc24BestMatches => 'Best matches';
+
+  @override
+  String get uc24AllAppProducts => 'All products';
+
+  @override
+  String get uc24UnavailableSlots =>
+      'Unavailable: this product doesn’t support any of your selected routine times.';
 }

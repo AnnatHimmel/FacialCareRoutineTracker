@@ -12,6 +12,7 @@ import '../../domain/entities/master_product.dart';
 import '../../domain/entities/skin_log_entry.dart';
 import '../../domain/enums/slot.dart';
 import '../../shared/providers/root_providers.dart';
+import '../../shared/widgets/bundled_product_photo.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/product_thumb.dart';
 import '../../shared/widgets/routine_item_row.dart';
@@ -855,17 +856,18 @@ class _ProductGridTile extends ConsumerWidget {
       );
     } else if (asset != null &&
         (asset.startsWith('https://') || asset.startsWith('http://'))) {
-      final localFilename = asset.split('/').last;
-      final localAsset = 'assets/images/products/$localFilename';
+      Widget localPhoto() => bundledProductPhoto(
+        imageUrl: asset,
+        width: double.infinity,
+        height: double.infinity,
+        fit: BoxFit.cover,
+        fallback: _fallback(),
+      );
       return CachedNetworkImage(
         imageUrl: asset,
         fit: BoxFit.cover,
-        placeholder: (_, _) => Image.asset(
-          localAsset,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _fallback(),
-        ),
-        errorWidget: (_, _, _) => _fallback(),
+        placeholder: (_, _) => localPhoto(),
+        errorWidget: (_, _, _) => localPhoto(),
       );
     } else if (asset != null) {
       return Image.asset(

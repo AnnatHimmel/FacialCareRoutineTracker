@@ -1,4 +1,9 @@
 {
+  "uc24CardDisclosure": "Merging uses the app’s details and keeps your history. Undo within 30 days.",
+  "uc24CompareDetails": "Compare product details",
+  "uc24ChooseMatchingProduct": "Choose the matching product",
+  "uc24DifferentSaved": "Marked as different products.",
+  "uc24UndoAnswer": "Undo",
   "@@locale": "en",
   "navToday": "My Day",
   "navCalendar": "Journal",
@@ -427,6 +432,13 @@
     "placeholders": {
       "recordType": {},
       "recordId": {}
+    }
+  },
+  "mergeNamedRecordInfo": "Type: {recordType}  ·  Name: {recordName}",
+  "@mergeNamedRecordInfo": {
+    "placeholders": {
+      "recordType": {},
+      "recordName": {}
     }
   },
   "mergeChooseVersion": "Choose which version to keep:",
@@ -1084,5 +1096,79 @@
   "settingsContactUsMessageHint": "Write your message here...",
   "settingsContactUsSend": "Send",
   "settingsContactUsCannotSend": "Could not open email app",
-  "commonDone": "Done"
+  "commonDone": "Done",
+  "uc24SameProduct": "Same product",
+  "uc24DifferentProduct": "Different product",
+  "uc24CopyNotes": "Copy notes",
+  "uc24UndoMerge": "Undo merge",
+  "uc24SlotLossAcknowledge": "I understand this product will leave: {slots}.",
+  "uc24SearchMasterProducts": "Search the app’s products",
+  "uc24ReplaceProduct": "Merge with a product from the app’s list",
+  "uc24MatchTitle": "Is this the same product?",
+  "uc24YourProduct": "Your product",
+  "uc24MasterProduct": "App’s product",
+  "uc24NoEligibleProducts": "No available products from the app’s list. A merge needs at least one shared routine time.",
+  "uc24MergeSuccess": "Product merged. Your history and order in the remaining routine are preserved.",
+  "uc24UndoSuccess": "Merge undone. Your custom product is restored.",
+  "uc24UndoThrough": "Undo available through {date} (until 6:00am the next morning).",
+  "uc24MergedFrom": "Merged from {name}",
+  "uc24ChooseMatch": "Choose a match ({count})",
+  "uc24NoneMatch": "None of these",
+  "uc24Close": "Close",
+  "uc24NotesCopied": "Notes copied",
+  "uc24OperationFailed": "The change could not be completed. Please try again.",
+  "@uc24SlotLossAcknowledge": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24UndoThrough": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24MergedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@uc24ChooseMatch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uc24BackupCustomProduct": "Custom product",
+  "uc24BackupProductMerge": "Product merge and Undo",
+  "uc24BackupMatchAnswer": "Product match answer",
+  "uc24MasterDetailsTitle": "From the app’s list",
+  "uc24MasterDetailsBody": "Image, name, category, sub-category, ingredients and comment.",
+  "uc24PersonalDetailsTitle": "Not carried over",
+  "uc24PersonalDetailsBody": "Your own photo, notes and category correction. Copy any notes you want to keep before merging.",
+  "uc24HistoryTitle": "What stays",
+  "uc24HistoryBody": "Your history and this product’s order in the remaining routine are preserved. You can undo the merge for 30 days.",
+  "uc24DifferentProductHint": "This pair won’t be suggested again, even after app updates.",
+  "uc24NoneMatchHint": "These pairs won’t be suggested again, even after app updates.",
+  "uc24NoSearchResults": "No products match your search.",
+  "uc24ClearSearch": "Clear search",
+  "uc24RoutineChange": "Routine change",
+  "uc24ChooseCandidateTitle": "Choose the matching product",
+  "uc24MatchCount": "{count, plural, =1{1 possible duplicate} other{{count} possible duplicates}}",
+  "uc24BestMatches": "Best matches",
+  "uc24AllAppProducts": "All products",
+  "uc24UnavailableSlots": "Unavailable: this product doesn’t support any of your selected routine times.",
+  "@uc24MatchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

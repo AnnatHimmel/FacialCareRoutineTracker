@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'product_merge_engine.dart';
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
+import 'package:collection/collection.dart';
 import '../entities/category_override.dart';
 import '../entities/collection_item.dart';
 import '../entities/day_record.dart';
@@ -57,11 +59,15 @@ class MergeSession {
     required this.photos,
     required UserDataRepository userRepo,
     required PhotoRepository photoRepo,
-  })  : _userRepo = userRepo, // ignore: prefer_initializing_formals
-        _photoRepo = photoRepo; // ignore: prefer_initializing_formals
+  }) : _userRepo = userRepo, // ignore: prefer_initializing_formals
+       _photoRepo = photoRepo; // ignore: prefer_initializing_formals
 
   void resolveConflict({required int index, required bool useArchive}) {
-    _resolutions[conflicts[index].recordId] = useArchive;
+    final conflict = conflicts[index];
+    final key = _portableProductTypes.contains(conflict.recordType)
+        ? '${conflict.recordType}/${conflict.recordId}'
+        : conflict.recordId;
+    _resolutions[key] = useArchive;
   }
 
   Future<void> complete() async {
@@ -160,9 +166,89 @@ class MergeSession {
       categoryOverrides: mergedCategoryOverrides.values.toList(),
     );
 
-    await _userRepo.replaceAllData(merged);
-    for (final e in photos.entries) {
-      await _photoRepo.savePhoto(e.key, e.value);
+    final localJson = currentData.toJson();
+    final archiveJson = archiveData.toJson();
+    final mergedExtra = <String, dynamic>{};
+    for (final type in _portableProductTypes) {
+      final records = {
+        for (final record in _records(localJson, type))
+          _portableRecordId(type, record): record,
+      };
+      for (final record in _records(archiveJson, type)) {
+        final id = _portableRecordId(type, record);
+        if (_resolutions['$type/$id'] == true || !records.containsKey(id)) {
+          records[id] = record;
+        }
+      }
+      mergedExtra[type] = records.values.toList();
+    }
+    // The custom product and its undo marker are one conflict decision.
+    // Never import the marker from the side whose product was rejected.
+    final localProductsById = {
+      for (final p in currentData.customProducts) p.id: p,
+    };
+    final archiveProductsById = {
+      for (final p in archiveData.customProducts) p.id: p,
+    };
+    final localMergesById = {
+      for (final m in currentData.productMerges) m.customProductId: m,
+    };
+    final archiveMergesById = {
+      for (final m in archiveData.productMerges) m.customProductId: m,
+    };
+    final selectedMarkers = <Map<String, dynamic>>[];
+    for (final id in {...localProductsById.keys, ...archiveProductsById.keys}) {
+      final archiveSelected =
+          !localProductsById.containsKey(id) ||
+          _resolutions['customProducts/$id'] == true;
+      final product = archiveSelected
+          ? archiveProductsById[id]
+          : localProductsById[id];
+      final marker = archiveSelected
+          ? archiveMergesById[id]
+          : localMergesById[id];
+      if (product?.isDeprecated == true && marker != null) {
+        selectedMarkers.add(marker.toJson());
+      }
+    }
+    mergedExtra['productMerges'] = selectedMarkers;
+    await _userRepo.replaceAllData(
+      ProductMergeEngine.normalizeMergedReferences(
+        UserDataExport.fromJson({...merged.toJson(), ...mergedExtra}),
+      ),
+    );
+    // Keep local photo bytes when the user kept the local record.
+    final acceptedPhotoKeys = <String>{};
+    final protectedPhotoKeys = <String>{};
+    final localProducts = {
+      for (final r in _records(localJson, 'customProducts')) r['id']: r,
+    };
+    for (final r in _records(archiveJson, 'customProducts')) {
+      final key = r['photoKey'] as String?;
+      if (key == null) continue;
+      final local = localProducts[r['id']];
+      if (local == null || _resolutions['customProducts/${r['id']}'] == true) {
+        acceptedPhotoKeys.add(key);
+      } else if (const DeepCollectionEquality().equals(r, local) &&
+          await _photoRepo.readPhoto(key) == null) {
+        acceptedPhotoKeys.add(key);
+      } else {
+        final localKey = local['photoKey'] as String?;
+        if (localKey != null) protectedPhotoKeys.add(localKey);
+      }
+    }
+    final localLogs = {for (final e in currentData.skinLogs) e.id: e};
+    for (final log in archiveData.skinLogs) {
+      final local = localLogs[log.id];
+      if (local == null || _resolutions[log.id] == true) {
+        acceptedPhotoKeys.addAll(log.photoPaths);
+      } else {
+        protectedPhotoKeys.addAll(local.photoPaths);
+      }
+    }
+    for (final key in acceptedPhotoKeys.difference(protectedPhotoKeys)) {
+      final bytes = photos[key];
+      if (bytes != null) await _photoRepo.savePhoto(key, bytes);
     }
   }
 
@@ -202,13 +288,15 @@ class ExportImportService {
     for (final log in export.skinLogs) {
       photoKeys.addAll(log.photoPaths);
     }
+    for (final product in _records(export.toJson(), 'customProducts')) {
+      final key = product['photoKey'] as String?;
+      if (key != null) photoKeys.add(key);
+    }
 
     for (final key in photoKeys) {
       final bytes = await _photoRepo.readPhoto(key);
       if (bytes != null) {
-        archive.addFile(
-          ArchiveFile('photos/$key.jpg', bytes.length, bytes),
-        );
+        archive.addFile(ArchiveFile('photos/$key.jpg', bytes.length, bytes));
       }
     }
 
@@ -238,14 +326,16 @@ class ExportImportService {
       final photos = <String, Uint8List>{};
       for (final f in archive.files) {
         if (f.name.startsWith('photos/') && f.name.endsWith('.jpg')) {
-          final key = f.name
-              .replaceFirst('photos/', '')
-              .replaceAll('.jpg', '');
+          final key = f.name.replaceFirst('photos/', '').replaceAll('.jpg', '');
           photos[key] = Uint8List.fromList(f.content as List<int>);
         }
       }
 
-      return ArchiveValidationResult(isValid: true, data: export, photos: photos);
+      return ArchiveValidationResult(
+        isValid: true,
+        data: export,
+        photos: photos,
+      );
     } catch (e) {
       return ArchiveValidationResult(
         isValid: false,
@@ -274,12 +364,14 @@ class ExportImportService {
     for (final r in archiveData.dayRecords) {
       final local = currentDayMap[r.id];
       if (local != null && local.lastModified != r.lastModified) {
-        conflicts.add(MergeConflict(
-          recordId: r.id,
-          recordType: 'dayRecord',
-          archiveRecord: r,
-          localRecord: local,
-        ));
+        conflicts.add(
+          MergeConflict(
+            recordId: r.id,
+            recordType: 'dayRecord',
+            archiveRecord: r,
+            localRecord: local,
+          ),
+        );
       }
     }
 
@@ -288,28 +380,69 @@ class ExportImportService {
     for (final e in archiveData.skinLogs) {
       final local = currentLogMap[e.id];
       if (local != null && local.lastModified != e.lastModified) {
-        conflicts.add(MergeConflict(
-          recordId: e.id,
-          recordType: 'skinLog',
-          archiveRecord: e,
-          localRecord: local,
-        ));
+        conflicts.add(
+          MergeConflict(
+            recordId: e.id,
+            recordType: 'skinLog',
+            archiveRecord: e,
+            localRecord: local,
+          ),
+        );
       }
     }
 
     // Find conflicting collection (lifecycle) items
-    final currentCiMap = {
-      for (final c in currentData.collectionItems) c.id: c,
-    };
+    final currentCiMap = {for (final c in currentData.collectionItems) c.id: c};
     for (final c in archiveData.collectionItems) {
       final local = currentCiMap[c.id];
       if (local != null && local.lastModified != c.lastModified) {
-        conflicts.add(MergeConflict(
-          recordId: c.id,
-          recordType: 'collectionItem',
-          archiveRecord: c,
-          localRecord: local,
-        ));
+        conflicts.add(
+          MergeConflict(
+            recordId: c.id,
+            recordType: 'collectionItem',
+            archiveRecord: c,
+            localRecord: local,
+          ),
+        );
+      }
+    }
+
+    final localJson = currentData.toJson();
+    final archiveJson = archiveData.toJson();
+    for (final type in _portableProductTypes.where(
+      (t) => t != 'productMerges',
+    )) {
+      final localRecords = {
+        for (final record in _records(localJson, type))
+          _portableRecordId(type, record): record,
+      };
+      for (final record in _records(archiveJson, type)) {
+        final id = _portableRecordId(type, record);
+        final local = localRecords[id];
+        final markerDiffers =
+            type == 'customProducts' &&
+            !const DeepCollectionEquality().equals(
+              currentData.productMerges
+                  .where((m) => m.customProductId == id)
+                  .map((m) => m.toJson())
+                  .toList(),
+              archiveData.productMerges
+                  .where((m) => m.customProductId == id)
+                  .map((m) => m.toJson())
+                  .toList(),
+            );
+        if (local != null &&
+            (!const DeepCollectionEquality().equals(local, record) ||
+                markerDiffers)) {
+          conflicts.add(
+            MergeConflict(
+              recordId: id,
+              recordType: type,
+              archiveRecord: record,
+              localRecord: local,
+            ),
+          );
+        }
       }
     }
 
@@ -322,3 +455,20 @@ class ExportImportService {
     );
   }
 }
+
+const _portableProductTypes = [
+  'customProducts',
+  'productMerges',
+  'productMatchDecisions',
+];
+
+List<Map<String, dynamic>> _records(Map<String, dynamic> data, String type) =>
+    (data[type] as List? ?? const []).cast<Map<String, dynamic>>();
+
+String _portableRecordId(String type, Map<String, dynamic> record) =>
+    switch (type) {
+      'productMerges' => record['customProductId'] as String,
+      'productMatchDecisions' =>
+        '${record['customProductId']}/${record['masterProductId']}',
+      _ => record['id'] as String,
+    };

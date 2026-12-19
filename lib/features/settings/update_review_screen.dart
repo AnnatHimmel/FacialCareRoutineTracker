@@ -8,13 +8,13 @@ import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/glow_card.dart';
 import '../../shared/widgets/routine_item_row.dart';
+import '../collection/product_merge_sheet.dart';
 
 class UpdateReviewScreen extends ConsumerStatefulWidget {
   const UpdateReviewScreen({super.key});
 
   @override
-  ConsumerState<UpdateReviewScreen> createState() =>
-      _UpdateReviewScreenState();
+  ConsumerState<UpdateReviewScreen> createState() => _UpdateReviewScreenState();
 }
 
 class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
@@ -38,15 +38,21 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final reconcileAsync = ref.watch(_reconcileProvider);
+    final suggestedIds =
+        (ref.watch(productMatchSuggestionsProvider).valueOrNull ?? [])
+            .map((m) => m.masterProductId)
+            .toSet();
 
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: const GlowAppBar(showBack: true),
       body: reconcileAsync.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(l.genericError(e))),
         data: (result) {
+          final newProducts = result.newProducts
+              .where((p) => !suggestedIds.contains(p.id))
+              .toList();
           if (!result.isUpdateDetected) {
             return Center(
               child: GlowCard(
@@ -60,10 +66,7 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
                       color: AppColors.primary,
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      l.updateAllUpToDate,
-                      style: AppTypography.headlineMd,
-                    ),
+                    Text(l.updateAllUpToDate, style: AppTypography.headlineMd),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () => context.go('/today'),
@@ -80,7 +83,9 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
             children: [
               GlowCard(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 14),
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 color: AppColors.secondaryFixed,
                 shadow: AppColors.glowSm,
                 child: Row(
@@ -108,7 +113,9 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
 
               GlowCard(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 10),
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -132,14 +139,15 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
               ),
               const SizedBox(height: 16),
 
-              if (result.newProducts.isNotEmpty) ...[
+              const ProductMatchCards(),
+              if (newProducts.isNotEmpty) ...[
                 GlowCard(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l.updateNewProducts(result.newProducts.length),
+                        l.updateNewProducts(newProducts.length),
                         style: AppTypography.headlineMd.copyWith(
                           color: AppColors.primary,
                         ),
@@ -156,10 +164,10 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 12),
-                      for (int i = 0; i < result.newProducts.length; i++) ...[
+                      for (int i = 0; i < newProducts.length; i++) ...[
                         if (i > 0) const SizedBox(height: 8),
                         RoutineItemRow(
-                          product: result.newProducts[i],
+                          product: newProducts[i],
                           isToggled: false,
                           onToggle: () {},
                         ),
@@ -177,7 +185,9 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l.updateDeprecated(result.newlyDeprecatedSelected.length),
+                        l.updateDeprecated(
+                          result.newlyDeprecatedSelected.length,
+                        ),
                         style: AppTypography.headlineMd.copyWith(
                           color: AppColors.error,
                         ),
@@ -194,9 +204,11 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 12),
-                      for (int i = 0;
-                          i < result.newlyDeprecatedSelected.length;
-                          i++) ...[
+                      for (
+                        int i = 0;
+                        i < result.newlyDeprecatedSelected.length;
+                        i++
+                      ) ...[
                         if (i > 0) const SizedBox(height: 8),
                         RoutineItemRow(
                           product: result.newlyDeprecatedSelected[i],
@@ -216,9 +228,9 @@ class _UpdateReviewScreenState extends ConsumerState<UpdateReviewScreen> {
                   onPressed: _acknowledging
                       ? null
                       : () => _acknowledge(
-                            result.currentContentVersion,
-                            result.currentMasterProductIds,
-                          ),
+                          result.currentContentVersion,
+                          result.currentMasterProductIds,
+                        ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.onPrimary,

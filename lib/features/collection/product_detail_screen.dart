@@ -8,9 +8,11 @@ import '../../core/theme/app_colors.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/master_product.dart';
 import '../../shared/providers/root_providers.dart';
+import '../../shared/widgets/bundled_product_photo.dart';
 import '../../shared/widgets/glow_app_bar.dart';
 import '../../shared/widgets/product_thumb.dart' show userPhotoProvider;
 import '../setup/add_custom_product_sheet.dart';
+import 'product_merge_sheet.dart';
 
 // Read-only product detail view. The former draft/save machinery (opened
 // date, PAO, status editing) was removed with the Pro tier; what remained
@@ -67,12 +69,13 @@ class ProductDetailScreen extends ConsumerWidget {
     // Resolve category name — requires master categories.
     Category? category;
     try {
-      category =
-          master.categories.firstWhere((c) => c.id == product.categoryId);
+      category = master.categories.firstWhere(
+        (c) => c.id == product.categoryId,
+      );
     } catch (_) {
       category = null;
     }
-    final categoryName = category?.name ?? '';
+    final categoryName = category?.localizedName(l.localeName) ?? '';
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -81,11 +84,7 @@ class ProductDetailScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _DetailHero(
-              product: product,
-              categoryName: categoryName,
-              ref: ref,
-            ),
+            _DetailHero(product: product, categoryName: categoryName, ref: ref),
 
             Transform.translate(
               offset: const Offset(0, -8),
@@ -125,8 +124,11 @@ class ProductDetailScreen extends ConsumerWidget {
                     if (product.editable) ...[
                       const SizedBox(height: 12),
                       _EditCustomProductButton(productId: productId),
+                      ProductReplacementButton(customProductId: productId),
                     ],
 
+                    if (!product.editable)
+                      ProductMergeUndoCards(masterProductId: productId),
                     const SizedBox(height: 20),
 
                     _RoutineInfoGrid(product: product),
@@ -155,40 +157,48 @@ class _EditCustomProductButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
-    return GestureDetector(
-      onTap: () async {
-        final customProduct =
-            await ref.read(routineServiceProvider).getCustomProduct(productId);
-        if (customProduct == null) return;
-        if (!context.mounted) return;
-        showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => AddCustomProductSheet(initialProduct: customProduct),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.primaryFixed.withAlpha(102),
-          borderRadius: BorderRadius.circular(9999),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.edit_outlined,
-                size: 16, color: AppColors.primary),
-            const SizedBox(width: 8),
-            Text(
-              l.customProductEditButton,
-              style: GoogleFonts.quicksand(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: () async {
+          final customProduct = await ref
+              .read(routineServiceProvider)
+              .getCustomProduct(productId);
+          if (customProduct == null) return;
+          if (!context.mounted) return;
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) =>
+                AddCustomProductSheet(initialProduct: customProduct),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.primaryFixed.withAlpha(102),
+            borderRadius: BorderRadius.circular(9999),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.edit_outlined,
+                size: 16,
                 color: AppColors.primary,
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Text(
+                l.customProductEditButton,
+                style: GoogleFonts.quicksand(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -218,7 +228,10 @@ class _DetailHero extends StatelessWidget {
     gradient: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [AppColors.productHeroGradientStart, AppColors.productHeroGradientEnd],
+      colors: [
+        AppColors.productHeroGradientStart,
+        AppColors.productHeroGradientEnd,
+      ],
     ),
   );
 
@@ -246,21 +259,20 @@ class _DetailHero extends StatelessWidget {
     }
 
     if (asset.startsWith('https://') || asset.startsWith('http://')) {
-      final localFilename = asset.split('/').last;
-      final localAsset = 'assets/images/products/$localFilename';
+      Widget localPhoto() => bundledProductPhoto(
+        imageUrl: asset,
+        width: double.infinity,
+        height: 210,
+        fit: BoxFit.contain,
+        fallback: const Center(child: _heroFallback),
+      );
       return CachedNetworkImage(
         imageUrl: asset,
         width: double.infinity,
         height: 210,
         fit: BoxFit.contain,
-        placeholder: (ctx, url) => Image.asset(
-          localAsset,
-          width: double.infinity,
-          height: 210,
-          fit: BoxFit.contain,
-          errorBuilder: (ctx2, err, st) => const Center(child: _heroFallback),
-        ),
-        errorWidget: (ctx, url, err) => const Center(child: _heroFallback),
+        placeholder: (_, _) => localPhoto(),
+        errorWidget: (_, _, _) => localPhoto(),
       );
     }
 
@@ -432,7 +444,9 @@ class _RoutineInfoGrid extends StatelessWidget {
   bool get _hasEvening => product.eveningConfig != null;
 
   String _slotName(AppLocalizations l) {
-    if (_hasMorning && _hasEvening) return '${l.slotMorning} + ${l.slotEvening}';
+    if (_hasMorning && _hasEvening) {
+      return '${l.slotMorning} + ${l.slotEvening}';
+    }
     if (_hasMorning) return l.slotMorning;
     if (_hasEvening) return l.slotEvening;
     return '';
@@ -449,7 +463,9 @@ class _RoutineInfoGrid extends StatelessWidget {
     if (config == null) return '';
     final rule = config.frequencyRule;
     if (rule is DailyRule) return l.onboardingFrequencyDaily;
-    if (rule is WeeklyMaxRule) return l.onboardingFrequencyWeekly(rule.maxPerWeek);
+    if (rule is WeeklyMaxRule) {
+      return l.onboardingFrequencyWeekly(rule.maxPerWeek);
+    }
     return '';
   }
 

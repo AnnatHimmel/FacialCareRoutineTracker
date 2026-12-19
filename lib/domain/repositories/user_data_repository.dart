@@ -1,3 +1,4 @@
+import '../entities/product_merge.dart';
 import '../entities/category_override.dart';
 import '../entities/collection_item.dart';
 import '../entities/product_selection.dart';
@@ -64,4 +65,18 @@ abstract class UserDataRepository {
   /// skin log entries, muted conflicts) while preserving product selections and
   /// custom products. Use on logout so the auto-resolver starts clean.
   Future<void> clearRoutineData();
+}
+
+/// Atomic UC-24 capability; existing routine-only repository implementations remain valid.
+abstract class ProductMergeRepository {
+  /// Reads and transforms the latest state inside one database transaction.
+  Future<void> transformProductData(
+    UserDataExport Function(UserDataExport) transform, {
+    List<String> Function(UserDataExport)? deletedPhotoKeys,
+  });
+  Stream<List<ProductMerge>> watchProductMerges();
+  Stream<List<ProductMatchDecision>> watchProductMatchDecisions();
+  Future<void> queuePhotoDeletions(List<String> keys);
+  Future<List<String>> pendingPhotoDeletions();
+  Future<void> completePhotoDeletion(String key);
 }
