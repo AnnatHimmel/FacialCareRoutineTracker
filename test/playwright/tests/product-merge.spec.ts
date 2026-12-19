@@ -95,7 +95,8 @@ for (const locale of ['en', 'he']) {
     await press(page, l.uc24SameProduct);
     // Pushing details preserves Back without necessarily updating the hash.
     // Wait for the completed transaction and dismissed comparison before reload.
-    await expectText(page, l.uc24MergeSuccess);
+    // The message text leaves the semantics tree quickly, so use the Undo card.
+    await expect(button(page, l.uc24UndoMerge).first()).toBeVisible({ timeout: 20_000 });
     await expect(button(page, l.uc24SameProduct)).toHaveCount(0);
 
     // Reload deliberately: discover persistent Undo by tapping the actual Shelf

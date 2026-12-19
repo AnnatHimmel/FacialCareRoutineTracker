@@ -168,6 +168,6 @@ Per the user, no web build or Playwright execution ran in this sandbox. This fol
 
 ### External verification after the Android follow-up (2026-12-19)
 
-- PASS: flutter analyze clean; full Dart suite 1,048 passed; flutter build web; full Playwright suite 17 passed (English and Hebrew, Undo and replacement reached from the Shelf).
+- PASS: flutter analyze clean; full Dart suite 1,050 passed; flutter build web; all 17 Playwright tests pass (English and Hebrew, Undo and replacement reached from the Shelf). On the final build the Hebrew merge test failed once because it waited for the short-lived merge message; it now waits for the Undo card and passed 3 of 3 repeats in each language.
 - PASS: Android emulator (API 34), upgrade from 1.5.4 (schema 17) with 2,502 day records: all user rows identical. Merge, exact Undo, gallery photo, export, Replace with a real pre-UC-24 backup, restore on a clean install, and the backup conflict screen.
-- PASS: Galaxy S24 Ultra (Android 17), debug app 1.5.0 upgraded in place with its data kept. Merge, Back to the Shelf, Undo from the Shelf and an exact database comparison with 2,500 day records.
+- PASS: Galaxy S24 Ultra (Android 17), debug app 1.5.0 upgraded in place with its data kept. Merge, Back to the Shelf, Undo from the Shelf details sheet and an exact database comparison with 2,500 day records. The merge message now closes after 8 seconds instead of staying until dismissed.

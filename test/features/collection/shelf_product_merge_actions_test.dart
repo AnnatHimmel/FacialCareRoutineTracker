@@ -352,4 +352,49 @@ void main() {
       await _flush(tester, 2);
     },
   );
+
+  testWidgets('merge message disappears on its own', (tester) async {
+    final (_, router) = await mount(tester);
+    router.push('/collection/custom');
+    await _flush(tester);
+    await replace(tester);
+    expect(find.byType(SnackBar), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await _flush(tester);
+    expect(
+      find.byType(SnackBar),
+      findsNothing,
+      reason: 'A message with an action stays until dismissed by default',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _flush(tester, 2);
+  });
+
+  testWidgets('Undo card replaces the merge message', (tester) async {
+    final (_, router) = await mount(tester);
+    router.push('/collection/custom');
+    await _flush(tester);
+    await replace(tester);
+    final undo = find.descendant(
+      of: find.byType(ProductMergeUndoCards),
+      matching: find.text('Undo merge'),
+    );
+    await tester.ensureVisible(undo);
+    await tester.tap(undo);
+    await _flush(tester, 45);
+    expect(
+      find.text('Merge undone. Your custom product is restored.'),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('Undo merge'),
+      ),
+      findsNothing,
+      reason: 'The merge is already undone',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _flush(tester, 2);
+  });
 }

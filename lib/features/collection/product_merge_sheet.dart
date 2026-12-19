@@ -166,6 +166,10 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(l.uc24MergeSuccess),
+            // Messages with an action otherwise stay until dismissed and cover
+            // the Shelf. The Undo card remains available.
+            persist: false,
+            duration: const Duration(seconds: 8),
             action: SnackBarAction(
               label: l.uc24UndoMerge,
               onPressed: () async {
@@ -728,9 +732,11 @@ class _ProductMergeUndoCardsState extends ConsumerState<ProductMergeUndoCards> {
                                     customProductId: merge.customProductId,
                                   );
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(l.uc24UndoSuccess)),
-                              );
+                              ScaffoldMessenger.of(context)
+                                ..clearSnackBars()
+                                ..showSnackBar(
+                                  SnackBar(content: Text(l.uc24UndoSuccess)),
+                                );
                               final router = GoRouter.maybeOf(context);
                               if (widget.closeDetailsSheet) {
                                 Navigator.of(context).pop();
