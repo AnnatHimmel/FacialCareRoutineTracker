@@ -26,6 +26,7 @@ import '../../domain/services/routine_service.dart';
 import '../../domain/services/product_classifier.dart';
 import '../../shared/providers/root_providers.dart';
 import '../../shared/widgets/soft_icon_button.dart';
+import '../collection/product_merge_sheet.dart';
 
 const _uuid = Uuid();
 
@@ -1206,6 +1207,19 @@ class _AddCustomProductSheetState
                   direction: Axis.vertical,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_readOnly && widget.viewProduct != null) ...[
+                      if (widget.isUserProduct)
+                        ProductReplacementButton(
+                          customProductId: widget.viewProduct!.id,
+                          closeDetailsSheet: true,
+                        )
+                      else
+                        ProductMergeUndoCards(
+                          masterProductId: widget.viewProduct!.id,
+                          closeDetailsSheet: true,
+                        ),
+                      const SizedBox(height: 12),
+                    ],
                     // Autofill banner (scan variant only)
                     if (isScan && !_isEditing) ...[
                       Container(

@@ -74,7 +74,7 @@ class ProductDetailScreen extends ConsumerWidget {
     } catch (_) {
       category = null;
     }
-    final categoryName = category?.name ?? '';
+    final categoryName = category?.localizedName(l.localeName) ?? '';
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -123,13 +123,7 @@ class ProductDetailScreen extends ConsumerWidget {
                     if (product.editable) ...[
                       const SizedBox(height: 12),
                       _EditCustomProductButton(productId: productId),
-                      TextButton(
-                        onPressed: () => showMasterProductChooser(
-                          context,
-                          customProductId: productId,
-                        ),
-                        child: Text(l.uc24ReplaceProduct),
-                      ),
+                      ProductReplacementButton(customProductId: productId),
                     ],
 
                     if (!product.editable)

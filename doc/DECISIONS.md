@@ -541,3 +541,9 @@ The routine-summary CTA change applies only to the onboarding in-tree summary (`
 **Decision**: Resolve each custom product and merge marker together. Normalize imported source references through retained merges and extend Undo provenance. Missing legacy customProducts means preserve local products/photos; explicit empty means replace. Reactivate referenced hidden copies on legacy replacement. Cleanup requires expiration, a deprecated marked copy and no remaining references. Use changed-row snapshots with sparse master-reference provenance and linear indexed ordering. Make v18 additions resumable and historical completion fields nullable.
 **Rationale**: Old archives cannot replace data they never contained. Cleanup must not turn inconsistent references into permanent loss. Sparse provenance keeps Undo exact without copying unrelated history.
 **UI**: Preserve Edit appearance, announce copied notes, localize conflict names, and distinguish explicit merge shelf ownership from legacy lifecycle data.
+
+
+#### MOD-DEC-UC24-005: Shelf entry points and Android Back
+**Date**: 2026-12-19
+**Decision**: Reuse merge actions in both ProductDetailScreen and the read-only AddCustomProductSheet opened from Shelf rows. Put Undo/manual replacement immediately after the sheet header. Close obsolete sheets before navigating after success, preserve the origin in the route stack, and guard asynchronous UI callbacks after disposal. Copy feedback stays inline and accessible; named backup conflicts use a Name label; detail categories use localized names.
+**Rationale**: Persistent Undo must be discoverable through the actual Shelf interaction, Android Back must return to the prior screen, and copying notes must not obstruct confirmation or queue the merge snackbar.

@@ -1587,6 +1587,12 @@ abstract class AppLocalizations {
   /// **'סוג: {recordType}  ·  מזהה: {recordId}'**
   String mergeRecordInfo(Object recordType, Object recordId);
 
+  /// No description provided for @mergeNamedRecordInfo.
+  ///
+  /// In he, this message translates to:
+  /// **'סוג: {recordType}  ·  שם: {recordName}'**
+  String mergeNamedRecordInfo(Object recordType, Object recordName);
+
   /// No description provided for @mergeChooseVersion.
   ///
   /// In he, this message translates to:

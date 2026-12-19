@@ -429,6 +429,13 @@
       "recordId": {}
     }
   },
+  "mergeNamedRecordInfo": "סוג: {recordType}  ·  שם: {recordName}",
+  "@mergeNamedRecordInfo": {
+    "placeholders": {
+      "recordType": {},
+      "recordName": {}
+    }
+  },
   "mergeChooseVersion": "בחרי איזו גרסה לשמור:",
   "mergeKeepLocal": "שמור גרסה מקומית",
   "mergeKeepLocalDesc": "המשיכי עם הנתונים הנוכחיים במכשיר",

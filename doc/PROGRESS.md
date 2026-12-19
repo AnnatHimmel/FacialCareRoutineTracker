@@ -156,3 +156,18 @@ Regression tests were run RED in the writable temporary mirror before source fix
 The user's pre-review external run reported 964 Dart passes / 8 failures and 15 existing Playwright passes / 2 new failures. Those are historical input, not the result of this corrected change.
 
 Final logs are in C:\Users\annat\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\CodexSandboxAppData\Temp: uc24-final-dart.log, uc24-final-analyze.log, uc24-web-build.log and uc24-playwright.log. The later final analysis (8.0 seconds) and 55-test focused run are also recorded in the task tool output.
+
+
+## UC-24 Android follow-up review (2026-12-19)
+
+This section supersedes earlier UC-24 verification status. The user verified and committed the prior change as b6cf820: real Android v17 to v18 migration with 2,500 records, merge/Undo, photo backup, old-backup restore and conflict UI; external runs passed 1,041 Dart tests and all 17 Playwright tests. Those results are the baseline, not verification of this follow-up.
+
+The follow-up addresses Shelf details entry points, Android Back after merge/Undo, inline copy feedback, named conflict labels, localized categories and Shelf-based bilingual Playwright coverage. Regression RED confirmed: 9 presentation failures (copy overlay, six named-label cases, English category) plus 4 Shelf/navigation failures (missing actions/semantics and missing Back stack). Existing Hebrew category behavior passed. All five focused Shelf/navigation tests pass, including direct-address Undo with a Shelf Back destination. Copy/category tests (6) and named conflict-label tests (6) pass. Final flutter analyze --no-pub passes with no issues (12.7 seconds). The final full flutter test --no-pub --reporter expanded run passes: 1,048 passed, 0 failed, 0 skipped (2 minutes 25 seconds). Tests and analysis ran serially from the writable temporary mirror; the worktree build/cache files were not deleted or unlocked. Final logs: uc24-android-final-analyze.log and uc24-android-final-dart.log in the mirror parent Temp directory. git diff --check passes; no generated platform content or version changes.
+
+Per the user, no web build or Playwright execution ran in this sandbox. This follow-up has not been manually verified on an Android device. The updated browser spec must be run externally. Work remains uncommitted in the authorized worktree; no push, Supabase change, version bump or release.
+
+### External verification after the Android follow-up (2026-12-19)
+
+- PASS: flutter analyze clean; full Dart suite 1,048 passed; flutter build web; full Playwright suite 17 passed (English and Hebrew, Undo and replacement reached from the Shelf).
+- PASS: Android emulator (API 34), upgrade from 1.5.4 (schema 17) with 2,502 day records: all user rows identical. Merge, exact Undo, gallery photo, export, Replace with a real pre-UC-24 backup, restore on a clean install, and the backup conflict screen.
+- PASS: Galaxy S24 Ultra (Android 17), debug app 1.5.0 upgraded in place with its data kept. Merge, Back to the Shelf, Undo from the Shelf and an exact database comparison with 2,500 day records.

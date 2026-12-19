@@ -859,6 +859,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mergeNamedRecordInfo(Object recordType, Object recordName) {
+    return 'Type: $recordType  ·  Name: $recordName';
+  }
+
+  @override
   String get mergeChooseVersion => 'Choose which version to keep:';
 
   @override

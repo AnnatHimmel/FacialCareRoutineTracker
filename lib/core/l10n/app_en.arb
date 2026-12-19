@@ -429,6 +429,13 @@
       "recordId": {}
     }
   },
+  "mergeNamedRecordInfo": "Type: {recordType}  ·  Name: {recordName}",
+  "@mergeNamedRecordInfo": {
+    "placeholders": {
+      "recordType": {},
+      "recordName": {}
+    }
+  },
   "mergeChooseVersion": "Choose which version to keep:",
   "mergeKeepLocal": "Keep local version",
   "mergeKeepLocalDesc": "Continue with the current data on this device",

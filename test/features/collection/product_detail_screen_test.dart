@@ -223,10 +223,12 @@ final _kCustomProduct = UserCustomProduct(
 Widget _wrapDetail({
   required String productId,
   List<UserCustomProduct> customProducts = const [],
+  String locale = 'he',
+  MasterContent content = _kMaster,
 }) {
   return ProviderScope(
     overrides: [
-      masterContentRepositoryProvider.overrideWithValue(_FakeMCR(_kMaster)),
+      masterContentRepositoryProvider.overrideWithValue(_FakeMCR(content)),
       userDataRepositoryProvider.overrideWithValue(
         _FakeUDR(customProducts: customProducts),
       ),
@@ -235,7 +237,7 @@ Widget _wrapDetail({
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('he'),
+      locale: Locale(locale),
       home: ProductDetailScreen(productId: productId),
     ),
   );
@@ -245,6 +247,37 @@ Widget _wrapDetail({
 
 void main() {
   group('ProductDetailScreen', () {
+    for (final locale in ['en', 'he']) {
+      testWidgets('$locale displays the localized category name', (
+        tester,
+      ) async {
+        const category = Category(
+          id: 'cat1',
+          name: '\u05dc\u05d7\u05d5\u05ea',
+          nameEn: 'Moisturizer',
+          order: 1,
+        );
+        final content = MasterContent(
+          products: _kMaster.products,
+          categories: const [category],
+          rules: const [],
+          manifest: _kMaster.manifest,
+        );
+        await tester.pumpWidget(
+          _wrapDetail(productId: 'master-p1', locale: locale, content: content),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(locale == 'en' ? 'Moisturizer' : category.name),
+          findsOneWidget,
+        );
+        expect(
+          find.text(locale == 'en' ? category.name : 'Moisturizer'),
+          findsNothing,
+        );
+      });
+    }
+
     testWidgets('shows custom product name sourced from allProductsProvider '
         'and renders the edit button', (tester) async {
       await tester.pumpWidget(

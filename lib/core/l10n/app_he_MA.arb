@@ -157,5 +157,12 @@
   },
   "uc24BackupCustomProduct": "מוצר אישי",
   "uc24BackupProductMerge": "מיזוג מוצר וביטולו",
-  "uc24BackupMatchAnswer": "תשובה להתאמת מוצר"
+  "uc24BackupMatchAnswer": "תשובה להתאמת מוצר",
+  "mergeNamedRecordInfo": "סוג: {recordType}  ·  שם: {recordName}",
+  "@mergeNamedRecordInfo": {
+    "placeholders": {
+      "recordType": {},
+      "recordName": {}
+    }
+  }
 }

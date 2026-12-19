@@ -243,70 +243,73 @@ class _FreeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: AppColors.glowSm,
-          border: Border.all(color: AppColors.outlineVariant.withAlpha(51)),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ProductThumb(imageAsset: product.imageAsset, size: 52),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    product.name,
-                    style: GoogleFonts.quicksand(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
-                    ),
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.right,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-                  if (product.brand != null && product.brand!.isNotEmpty)
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: AppColors.glowSm,
+            border: Border.all(color: AppColors.outlineVariant.withAlpha(51)),
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ProductThumb(imageAsset: product.imageAsset, size: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      product.brand!,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        color: AppColors.onSurfaceVariant,
+                      product.name,
+                      style: GoogleFonts.quicksand(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
                       ),
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.right,
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                     ),
-                  if (categoryLabel != null) ...[
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: _CategoryChip(label: categoryLabel!),
-                    ),
+                    if (product.brand != null && product.brand!.isNotEmpty)
+                      Text(
+                        product.brand!,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11.5,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.right,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    if (categoryLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _CategoryChip(label: categoryLabel!),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Directionality.of(context) == TextDirection.rtl
-                  ? Icons.chevron_left
-                  : Icons.chevron_right,
-              textDirection: TextDirection.ltr,
-              size: 22,
-              color: AppColors.outline,
-            ),
-          ],
+              const SizedBox(width: 4),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left
+                    : Icons.chevron_right,
+                textDirection: TextDirection.ltr,
+                size: 22,
+                color: AppColors.outline,
+              ),
+            ],
+          ),
         ),
       ),
     );

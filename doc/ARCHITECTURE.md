@@ -354,6 +354,8 @@ The optional clock input supports deterministic boundary tests; production expir
 
 **Backup and update integration.** `UserDataExport`, repository export/replace and `MergeSession.complete` carry custom products (including normally removed products), merged copies with complete Undo information, and match decisions. ZIP photo collection includes custom-product photos, including hidden copies. An absent customProducts key differs from an explicit empty list: old-archive replacement preserves local custom products and photos. Referenced hidden copies are reactivated and their markers dropped. Each custom product and its marker form one conflict decision in either direction. Imported references to retained hidden copies normalize to the master, with deduplication, unchanged completion counts and extended Undo provenance. Import rebuilds derived timestamps; restoring pre-merge custom state permits matching again. Update review uses the same suggestion set and excludes suggested master IDs from unrelated new-product entries.
 
+**Merge UI lifecycle.** Shared merge actions are consumed by ProductDetailScreen and the read-only AddCustomProductSheet opened from Shelf rows. Undo/manual replacement are placed above the sheet fields. Successful mutations dismiss the originating detail sheet before navigating; result-detail transitions retain the prior screen in the router stack. Async handlers guard disposal and copy-feedback timers are cancelled on dispose. Named backup conflict labels are distinct from ID labels.
+
 ### 3.1 Data Models
 
 #### Master Content (bundled assets — read-only at runtime)

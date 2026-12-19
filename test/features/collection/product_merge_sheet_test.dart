@@ -178,6 +178,20 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text(l10n.uc24NotesCopied), findsOneWidget);
         expect(
+          find.byType(SnackBar),
+          findsNothing,
+          reason:
+              'Copy feedback must not cover the merge choices or queue Undo',
+        );
+        expect(
+          find.descendant(
+            of: find.byType(ProductMergeSheet),
+            matching: find.text(l10n.uc24NotesCopied),
+          ),
+          findsOneWidget,
+          reason: 'The confirmation belongs inside the comparison sheet',
+        );
+        expect(
           find.ancestor(
             of: find.text(l10n.uc24NotesCopied),
             matching: find.byWidgetPredicate(

@@ -118,7 +118,7 @@ class _MergeConflictScreenState extends ConsumerState<MergeConflictScreen> {
         if (product.id == productId) name = product.name;
       }
     }
-    return name == null ? label : l.mergeRecordInfo(label, name);
+    return name == null ? label : l.mergeNamedRecordInfo(label, name);
   }
 
   Widget _buildConflictCard(

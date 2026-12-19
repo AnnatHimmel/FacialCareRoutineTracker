@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,10 +31,57 @@ final _customForMergeProvider = FutureProvider.autoDispose.family(
   (ref, String id) => ref.watch(routineServiceProvider).getCustomProduct(id),
 );
 
+// Preserve the origin below a result detail, including Android Back.
+void _openMergeResult(GoRouter? router, String productId) {
+  if (router == null) return;
+  final destination = '/collection/$productId';
+  if (router.routerDelegate.currentConfiguration.last.matchedLocation
+      .startsWith('/collection/')) {
+    if (router.canPop()) {
+      router.replace<void>(destination);
+    } else {
+      router.go('/collection');
+      scheduleMicrotask(() => router.push<void>(destination));
+    }
+  } else {
+    router.push<void>(destination);
+  }
+}
+
+class ProductReplacementButton extends StatelessWidget {
+  final String customProductId;
+  final bool closeDetailsSheet;
+  const ProductReplacementButton({
+    super.key,
+    required this.customProductId,
+    this.closeDetailsSheet = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () {
+      final detailsRoute = closeDetailsSheet ? ModalRoute.of(context) : null;
+      showMasterProductChooser(
+        context,
+        customProductId: customProductId,
+        onMerged: detailsRoute == null
+            ? null
+            : () {
+                if (detailsRoute.isActive) {
+                  detailsRoute.navigator?.removeRoute(detailsRoute);
+                }
+              },
+      );
+    },
+    child: Text(AppLocalizations.of(context)!.uc24ReplaceProduct),
+  );
+}
+
 Future<void> showProductMerge(
   BuildContext context, {
   required String customProductId,
   required String masterProductId,
+  VoidCallback? onMerged,
 }) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -47,6 +95,7 @@ Future<void> showProductMerge(
       child: ProductMergeSheet(
         customProductId: customProductId,
         masterProductId: masterProductId,
+        onMerged: onMerged,
       ),
     ),
   );
@@ -55,16 +104,27 @@ Future<void> showProductMerge(
 class ProductMergeSheet extends ConsumerStatefulWidget {
   final String customProductId;
   final String masterProductId;
+  final VoidCallback? onMerged;
   const ProductMergeSheet({
     super.key,
     required this.customProductId,
     required this.masterProductId,
+    this.onMerged,
   });
   @override
   ConsumerState<ProductMergeSheet> createState() => _ProductMergeSheetState();
 }
 
 class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
+  bool _notesCopied = false;
+  Timer? _copyTimer;
+
+  @override
+  void dispose() {
+    _copyTimer?.cancel();
+    super.dispose();
+  }
+
   bool _acknowledged = false;
   bool _busy = false;
   bool _failed = false;
@@ -75,6 +135,7 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
     });
     final l = AppLocalizations.of(context)!;
     final service = ref.read(routineServiceProvider);
+    final customProductId = widget.customProductId;
     try {
       final master = await ref.read(masterContentProvider.future);
       if (different == null) {
@@ -100,7 +161,8 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
       }
       Navigator.of(context).pop();
       if (different == null) {
-        router?.go('/collection/${widget.masterProductId}');
+        widget.onMerged?.call();
+        _openMergeResult(router, widget.masterProductId);
         messenger.showSnackBar(
           SnackBar(
             content: Text(l.uc24MergeSuccess),
@@ -109,10 +171,12 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
               onPressed: () async {
                 try {
                   await service.undoProductMerge(
-                    customProductId: widget.customProductId,
+                    customProductId: customProductId,
                   );
-                  router?.go('/collection/${widget.customProductId}');
+                  if (!messenger.mounted) return;
+                  _openMergeResult(router, customProductId);
                 } catch (_) {
+                  if (!messenger.mounted) return;
                   messenger.showSnackBar(
                     SnackBar(content: Text(l.uc24OperationFailed)),
                   );
@@ -213,18 +277,22 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
                     TextButton.icon(
                       onPressed: () async {
                         await Clipboard.setData(ClipboardData(text: notes));
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Semantics(
-                              liveRegion: true,
-                              child: Text(l.uc24NotesCopied),
-                            ),
-                          ),
-                        );
+                        if (!mounted) return;
+                        _copyTimer?.cancel();
+                        setState(() => _notesCopied = true);
+                        _copyTimer = Timer(const Duration(seconds: 2), () {
+                          if (mounted) setState(() => _notesCopied = false);
+                        });
                       },
-                      icon: const Icon(Icons.copy_outlined),
-                      label: Text(l.uc24CopyNotes),
+                      icon: Icon(
+                        _notesCopied ? Icons.check : Icons.copy_outlined,
+                      ),
+                      label: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _notesCopied ? l.uc24NotesCopied : l.uc24CopyNotes,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -403,6 +471,7 @@ Future<void> showMasterProductChooser(
   BuildContext context, {
   required String customProductId,
   List<MasterProduct>? candidates,
+  VoidCallback? onMerged,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -415,6 +484,7 @@ Future<void> showMasterProductChooser(
     child: _MasterChooser(
       customProductId: customProductId,
       candidates: candidates,
+      onMerged: onMerged,
     ),
   ),
 );
@@ -422,7 +492,12 @@ Future<void> showMasterProductChooser(
 class _MasterChooser extends ConsumerStatefulWidget {
   final String customProductId;
   final List<MasterProduct>? candidates;
-  const _MasterChooser({required this.customProductId, this.candidates});
+  final VoidCallback? onMerged;
+  const _MasterChooser({
+    required this.customProductId,
+    this.candidates,
+    this.onMerged,
+  });
   @override
   ConsumerState<_MasterChooser> createState() => _MasterChooserState();
 }
@@ -520,6 +595,7 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
                                   parentContext,
                                   customProductId: widget.customProductId,
                                   masterProductId: product.id,
+                                  onMerged: widget.onMerged,
                                 );
                               },
                         child: Row(
@@ -571,7 +647,12 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
 
 class ProductMergeUndoCards extends ConsumerStatefulWidget {
   final String masterProductId;
-  const ProductMergeUndoCards({super.key, required this.masterProductId});
+  final bool closeDetailsSheet;
+  const ProductMergeUndoCards({
+    super.key,
+    required this.masterProductId,
+    this.closeDetailsSheet = false,
+  });
   @override
   ConsumerState<ProductMergeUndoCards> createState() =>
       _ProductMergeUndoCardsState();
@@ -650,9 +731,11 @@ class _ProductMergeUndoCardsState extends ConsumerState<ProductMergeUndoCards> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(l.uc24UndoSuccess)),
                               );
-                              context.go(
-                                '/collection/${merge.customProductId}',
-                              );
+                              final router = GoRouter.maybeOf(context);
+                              if (widget.closeDetailsSheet) {
+                                Navigator.of(context).pop();
+                              }
+                              _openMergeResult(router, merge.customProductId);
                             } catch (_) {
                               if (mounted) setState(() => _failed = true);
                             } finally {

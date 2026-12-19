@@ -87,6 +87,17 @@ void main() {
         expect(find.textContaining('My named serum'), findsOneWidget);
         expect(find.textContaining(type), findsNothing);
         expect(find.textContaining('custom-secret-id'), findsNothing);
+        expect(
+          find.textContaining(
+            locale == 'en' ? 'ID:' : '\u05de\u05d6\u05d4\u05d4:',
+          ),
+          findsNothing,
+          reason: 'A product name must never be labelled as a record ID',
+        );
+        expect(
+          find.textContaining(locale == 'en' ? 'Name:' : '\u05e9\u05dd:'),
+          findsOneWidget,
+        );
         final label = locale == 'en'
             ? {
                 'customProducts': 'Custom product',

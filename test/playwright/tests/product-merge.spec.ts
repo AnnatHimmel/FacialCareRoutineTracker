@@ -44,7 +44,7 @@ async function press(page: Page, label: string): Promise<void> {
 
 for (const locale of ['en', 'he']) {
   const l = JSON.parse(readFileSync(resolve(root, `lib/core/l10n/app_${locale}.arb`), 'utf8'));
-  test(`UC24 suggestion, confirmed merge and persistent detail Undo (${locale})`, async ({ page }) => {
+  test(`UC24 suggestion, confirmed merge and persistent Shelf Undo (${locale})`, async ({ page }) => {
     test.setTimeout(180_000);
     await seedPrefs(page, {
       onboarding_completed: true, app_language: locale,
@@ -69,6 +69,16 @@ for (const locale of ['en', 'he']) {
     await expect(text(page, l.customProductTitle)).toHaveCount(0);
 
     await navigate(page, '/collection');
+    // Shelf rows combine the product name with other details in their button name.
+    const customRow = page.getByRole('button', { name: customName }).first();
+    await customRow.waitFor({ state: 'visible' });
+    await customRow.dispatchEvent('click');
+    await reveal(page, l.uc24ReplaceProduct);
+    await press(page, l.uc24ReplaceProduct);
+    await expect(page.getByRole('textbox', { name: l.uc24SearchMasterProducts })).toBeVisible();
+    await press(page, l.uc24Close);
+
+    await navigate(page, '/collection');
     await expectText(page, l.uc24ReviewMatch);
     await press(page, l.uc24ReviewMatch);
     await expectText(page, customName);
@@ -83,12 +93,18 @@ for (const locale of ['en', 'he']) {
     await confirmation.dispatchEvent('click');
     await expect(same).not.toHaveAttribute('aria-disabled', 'true');
     await press(page, l.uc24SameProduct);
-    await expect(page).toHaveURL(new RegExp('/#/collection/' + master.id + '$'));
+    // Pushing details preserves Back without necessarily updating the hash.
+    // Wait for the completed transaction and dismissed comparison before reload.
+    await expectText(page, l.uc24MergeSuccess);
+    await expect(button(page, l.uc24SameProduct)).toHaveCount(0);
 
-    // Reload deliberately: Undo must survive the success snackbar and relaunch.
-    await navigate(page, `/collection/${master.id}`);
-    await expectText(page, master.name);
-    await reveal(page, l.uc24UndoMerge);
+    // Reload deliberately: discover persistent Undo by tapping the actual Shelf
+    // row, without relying on the success snackbar or a direct details address.
+    await navigate(page, '/collection');
+    const masterRow = page.getByRole('button', { name: master.name }).first();
+    await masterRow.waitFor({ state: 'visible' });
+    await masterRow.dispatchEvent('click');
+    await expect(button(page, l.uc24UndoMerge)).toBeVisible();
     await press(page, l.uc24UndoMerge);
     await expectText(page, customName);
     await expect(button(page, l.customProductEditButton)).toBeVisible();

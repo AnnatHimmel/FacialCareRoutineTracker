@@ -849,6 +849,11 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String mergeNamedRecordInfo(Object recordType, Object recordName) {
+    return 'סוג: $recordType  ·  שם: $recordName';
+  }
+
+  @override
   String get mergeChooseVersion => 'בחרי איזו גרסה לשמור:';
 
   @override
@@ -2133,6 +2138,11 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   @override
   String get updateNewProductsDesc =>
       'מוצרים אלה לא נבחרו עדיין. הוסף אותם בבחירת המוצרים';
+
+  @override
+  String mergeNamedRecordInfo(Object recordType, Object recordName) {
+    return 'סוג: $recordType  ·  שם: $recordName';
+  }
 
   @override
   String get mergeChooseVersion => 'בחר איזו גרסה לשמור:';
