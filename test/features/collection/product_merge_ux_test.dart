@@ -18,6 +18,7 @@ import 'package:skincare_tracker/core/l10n/generated/app_localizations.dart';
 import 'package:skincare_tracker/core/theme/radiant_dew_theme.dart';
 import 'package:skincare_tracker/core/theme/app_colors.dart';
 import 'package:skincare_tracker/core/theme/app_typography.dart';
+import 'package:skincare_tracker/core/utils/name_direction.dart';
 import 'package:skincare_tracker/data/local/database/app_database.dart';
 import 'package:skincare_tracker/data/repositories_impl/user_data_repository_impl.dart';
 import 'package:skincare_tracker/domain/entities/category.dart';
@@ -94,6 +95,8 @@ Future<void> _mount(
   bool reducedMotion = false,
   bool removedSlot = true,
   String? masterImage,
+  String customName = 'My serum',
+  String masterName = 'Master serum',
   Size viewport = const Size(360, 800),
 }) async {
   tester.view.physicalSize = viewport;
@@ -106,7 +109,7 @@ Future<void> _mount(
     await repo.upsertCustomProduct(
       UserCustomProduct(
         id: 'custom',
-        name: 'My serum',
+        name: customName,
         categoryId: 'serum',
         inMorning: true,
         inEvening: removedSlot,
@@ -139,7 +142,12 @@ Future<void> _mount(
     );
   }
   final imageContent = MasterContent(
-    products: [_content.products.single.copyWith(imageAsset: masterImage)],
+    products: [
+      _content.products.single.copyWith(
+        name: masterName,
+        imageAsset: masterImage,
+      ),
+    ],
     categories: _content.categories,
     rules: _content.rules,
     manifest: _content.manifest,
@@ -275,7 +283,57 @@ Future<Uint8List> _paintedPixels(
   return pixels!;
 }
 
+/// Whether the first character of the text containing [name] is drawn left of
+/// its last one, i.e. "10% Serum" is not reordered to "Serum 10%".
+bool _readsLeftToRight(WidgetTester tester, String name) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find
+        .descendant(
+          of: find.textContaining(name).first,
+          matching: find.byType(RichText),
+        )
+        .first,
+  );
+  final text = paragraph.text.toPlainText();
+  final start = text.indexOf(name);
+  double x(int i) => paragraph
+      .getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + 1))
+      .first
+      .left;
+  return x(start) < x(start + name.length - 1);
+}
+
 void main() {
+  test('a name follows its own script, not the app language', () {
+    expect(nameDirection('10% Vitamin C Serum'), TextDirection.ltr);
+    expect(nameDirection('סרום ויטמין C 10%'), TextDirection.rtl);
+  });
+
+  for (final screen in ['sheet', 'chooser', 'suggestion', 'undo']) {
+    testWidgets('Hebrew $screen keeps "10%" at the start of an English name', (
+      tester,
+    ) async {
+      const custom = '10% Mine';
+      const master = '20% Main';
+      await _mount(
+        tester,
+        'he',
+        1,
+        chooser: screen == 'chooser',
+        cardKind: screen == 'suggestion' || screen == 'undo' ? screen : null,
+        customName: custom,
+        masterName: master,
+      );
+      for (final name in [
+        if (screen != 'chooser') custom,
+        if (screen != 'undo') master,
+      ]) {
+        expect(_readsLeftToRight(tester, name), isTrue, reason: name);
+      }
+      await _finish(tester);
+    });
+  }
+
   registerMasterPhotoFixtures();
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final locale in ['en', 'he', 'he_MA']) {
@@ -1005,7 +1063,7 @@ void main() {
           )!;
           final label = kind == 'undo' ? l.uc24UndoMerge : l.uc24ReviewMatch;
           final heading = find.text(
-            kind == 'undo' ? l.uc24MergedFrom('My serum') : l.uc24PossibleMatch,
+            kind == 'undo' ? l.uc24MergedFrom(isolateName('My serum')) : l.uc24PossibleMatch,
           );
           final action = _button(label);
           await tester.ensureVisible(action);

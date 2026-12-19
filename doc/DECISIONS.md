@@ -564,3 +564,9 @@ The routine-summary CTA change applies only to the onboarding in-tree summary (`
 **Date**: 2026-12-19
 **Decision**: Disclosure and success copy promise preservation of history and product order in the remaining routine, never unconditional preservation of all routine slots. The single acknowledgement card uses the warning icon and SoftWarningBanner color tokens. Answer hints use centered labelMd text with onSurfaceVariant, 4px from their own button and 12px before the next choice. Extend the shared bundled-photo fallback to the Shelf details master hero and Daily Home product photo; leave barcode previews and the shared app bar unchanged. Remove the two superseded disclosure strings.
 **Rationale**: Slot loss must be explicit and recognizable without relying on color alone. Smaller, closely grouped hints clarify which answer they explain. Merged products need the same offline photo treatment at the actual Shelf Undo entry point and in daily use. These are presentation changes; merge, Undo and persistence rules are unchanged.
+
+#### MOD-DEC-UC24-009: Product names keep their own reading direction
+**Date**: 2026-12-19
+**Decision**: The merge screens draw product and brand names in the direction of their own script and align them with the layout. Names inside a sentence (Undo card, backup conflict) are wrapped in Unicode isolates.
+**Rationale**: In Hebrew, "10% Vitamin C + E Ferulic Acid Serum" was drawn with the "10%" moved to the other end, so two strengths of one product were easy to confuse. Other screens force left-to-right; using the name's own script also keeps Hebrew custom names correct.
+

@@ -7,6 +7,7 @@ import '../../core/l10n/generated/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/theme/radiant_dew_theme.dart';
+import '../../core/utils/name_direction.dart';
 import '../../domain/entities/master_product.dart';
 import '../../domain/entities/product_merge.dart';
 import '../../domain/enums/slot.dart';
@@ -466,6 +467,26 @@ class _MergeDisclosure extends StatelessWidget {
   );
 }
 
+/// A product or brand name in its own direction, aligned with the layout.
+class _NameText extends StatelessWidget {
+  final String name;
+  final TextStyle style;
+  final TextAlign? textAlign;
+  const _NameText(this.name, {required this.style, this.textAlign});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    name,
+    style: style,
+    textDirection: nameDirection(name),
+    textAlign:
+        textAlign ??
+        (Directionality.of(context) == TextDirection.rtl
+            ? TextAlign.right
+            : TextAlign.left),
+  );
+}
+
 class _ComparisonProduct extends StatelessWidget {
   final MasterProduct product;
   final String label;
@@ -490,12 +511,12 @@ class _ComparisonProduct extends StatelessWidget {
         Text(label, style: AppTypography.labelMd, textAlign: TextAlign.center),
         const SizedBox(height: 4),
         if (product.brand?.isNotEmpty ?? false)
-          Text(
+          _NameText(
             product.brand!,
             style: AppTypography.labelSm,
             textAlign: TextAlign.center,
           ),
-        Text(
+        _NameText(
           product.name,
           style: AppTypography.bodyMd,
           textAlign: TextAlign.center,
@@ -555,7 +576,7 @@ class ProductMatchCards extends ConsumerWidget {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
+                          child: _NameText(
                             group.first.customProduct.name,
                             style: AppTypography.bodyMd,
                           ),
@@ -609,7 +630,7 @@ class _MatchIdentityRow extends StatelessWidget {
           children: [
             Text(label, style: AppTypography.labelMd),
             const SizedBox(height: 4),
-            Text(product.name, style: AppTypography.bodyMd),
+            _NameText(product.name, style: AppTypography.bodyMd),
           ],
         ),
       ),
@@ -876,12 +897,12 @@ class _MasterChooserState extends ConsumerState<_MasterChooser> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
+                                          _NameText(
                                             product.name,
                                             style: AppTypography.bodyMd,
                                           ),
                                           if (product.brand != null)
-                                            Text(
+                                            _NameText(
                                               product.brand!,
                                               style: AppTypography.labelSm,
                                             ),
@@ -954,13 +975,17 @@ class _ProductMergeUndoCardsState extends ConsumerState<ProductMergeUndoCards> {
                 children: [
                   Text(
                     l.uc24MergedFrom(
-                      ref
-                              .watch(
-                                _customForMergeProvider(merge.customProductId),
-                              )
-                              .valueOrNull
-                              ?.name ??
-                          '',
+                      isolateName(
+                        ref
+                                .watch(
+                                  _customForMergeProvider(
+                                    merge.customProductId,
+                                  ),
+                                )
+                                .valueOrNull
+                                ?.name ??
+                            '',
+                      ),
                     ),
                     style: AppTypography.bodyMd,
                   ),

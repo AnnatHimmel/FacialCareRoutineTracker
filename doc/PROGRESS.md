@@ -197,3 +197,7 @@ This follow-up supersedes the photo scope limitation above: the shared fallback 
 RED: 25 new UI/localization cases failed as expected, with 65 baseline cases passing. After correcting a test-only stream-disposal fixture, the remaining-photo suite produced 8 expected failures and 8 baseline passes (no real network). GREEN: verified by the external review below; the Codex run ended on its usage limit before its own final test run.
 
 External verification of the final state: flutter analyze clean; full Dart suite 1,169 passed; flutter build web; full Playwright suite 17 passed; merge flow walked through in Hebrew and English with screenshots. Not verified: TalkBack/VoiceOver.
+
+### Product name direction (2026-12-19)
+
+Found on the emulator in Hebrew with the 66-product list. RED: five merge-screen cases and six conflict-screen cases failed; GREEN after the fix.

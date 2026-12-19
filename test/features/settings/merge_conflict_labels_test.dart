@@ -323,6 +323,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('My named serum'), findsOneWidget);
+        expect(
+          find.textContaining('\u2068My named serum\u2069'),
+          findsOneWidget,
+          reason: 'The name must not reorder the sentence around it',
+        );
         expect(find.textContaining(type), findsNothing);
         expect(find.textContaining('custom-secret-id'), findsNothing);
         expect(
