@@ -13,6 +13,10 @@ The `buildNumber` (after `+`) is the Android `versionCode` and **always incremen
 
 ---
 
+## Choose the release checkout
+
+For a standalone release bump, use an up-to-date `main` checkout for both analysis and editing. Never create a separate branch for a version or build-number bump. If another session is using the current checkout, leave it in place and use a worktree on `main`. When invoked during release preparation on an existing branch, stay on that branch so the version and build use the same files.
+
 ## Phase 1: FIND LAST VERSION BUMP
 
 Run this to locate the commit where `pubspec.yaml` version was last changed:
@@ -187,7 +191,7 @@ Next steps (optional):
   • flutter build web  (Web)
 ```
 
-Do NOT commit automatically — leave that to the user.
+Commit or push only when requested. The direct-commit exception on `main` covers only the `version:` line in `pubspec.yaml`. Check the staged diff before committing and keep unrelated changes out of the commit.
 
 ---
 

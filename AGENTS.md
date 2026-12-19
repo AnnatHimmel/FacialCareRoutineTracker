@@ -33,7 +33,9 @@ The canonical "all tests pass" definition is **`/verify-gate`**: analyze + Dart 
 ## Critical Rules
 
 ### Git
-**Never commit on `main`.** Create a feature branch first; commit/PR from there. If branch creation fails, stop and report — never fall back to committing on `main`.
+Use a feature branch and PR for changes. If branch creation fails, stop and report.
+
+**Release version exception.** Apply standalone release version and build-number bumps directly on `main` using the `bump-version` skill. Do not create a dedicated bump branch. Only a user-requested commit limited to the `version:` line of `pubspec.yaml` may go directly on `main`. When preparing a release on an existing branch, keep the bump with that release.
 
 ### TDD (no exceptions)
 RED → GREEN → REFACTOR for all new code: write the test first, run it, **confirm it fails**, then implement minimally, then clean up. Delegate phases to subagents to protect context: RED → `test-writer`, GREEN → `coder`, REFACTOR → `refactorer`, verify → `test-runner`, broad search → `smart-research`, UI validation/e2e authoring → `ui-tester`.
