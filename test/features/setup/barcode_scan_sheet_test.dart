@@ -79,7 +79,7 @@ class _CapturingUDR implements UserDataRepository {
   @override Future<void> upsertCollectionItem(CollectionItem i) => throw UnimplementedError();
   @override Future<void> deleteCollectionItem(String id) => throw UnimplementedError();
   @override Stream<WeekdaySchedule?> watchSchedule(String p, Slot s) => throw UnimplementedError();
-  @override Stream<List<WeekdaySchedule>> watchAllSchedules() => throw UnimplementedError();
+  @override Stream<List<WeekdaySchedule>> watchAllSchedules() => Stream.value([]);
   @override Future<void> upsertSchedule(WeekdaySchedule s) => throw UnimplementedError();
   @override Stream<OrderOverride?> watchOrderOverride(Slot s) =>
       Stream.value(initialOverrides[s]);
@@ -198,6 +198,135 @@ const _bothSlotsProduct = MasterProduct(
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 void main() {
+  group('BarcodeScanSheet bundles', () {
+    testWidgets('a double pack adds the same cream once per applicable slot',
+        (tester) async {
+      final cream = _bothSlotsProduct.copyWith(
+        id: 'prod-052',
+        brand: 'Real Barrier',
+        name: 'Extreme Cream',
+        barcodes: ['8809723781249'],
+      );
+      final lookup = _TrackingLookupService()
+        ..stubbedResult = const ScannedProductInfo(
+          barcode: 'unassigned-kit',
+          name: '70 ml Real Barrier Extreme Cream double pack',
+        );
+      final udr = _CapturingUDR();
+      await tester.pumpWidget(_wrap(
+        master: _contentWith([cream]),
+        lookup: lookup,
+        udr: udr,
+        testBarcode: 'unassigned-kit',
+        onExternalProductFound: (_) => fail('Expected a recognized pack'),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Extreme Cream'), findsOneWidget);
+      expect(udr.captured, isEmpty);
+      await tester.tap(find.text('הוסיפי לשגרה'));
+      await tester.pumpAndSettle();
+      expect(udr.captured.map((s) => (s.productId, s.slot, s.isSelected)),
+          unorderedEquals([
+        (cream.id, Slot.morning, true),
+        (cream.id, Slot.evening, true),
+      ]));
+    });
+
+    for (final sharedCode in [true, false]) {
+      testWidgets(
+          '${sharedCode ? "shared barcode" : "exact lookup title"} '
+          'shows both products and adds only missing slots', (tester) async {
+        final lookup = _TrackingLookupService()
+          ..stubbedResult = const ScannedProductInfo(
+            barcode: 'kit',
+            name: 'Rice Toner + Evening Cream',
+          );
+        final udr = _CapturingUDR({
+          Slot.morning: [_selectedIn(_bothSlotsProduct.id, Slot.morning)],
+        });
+        await tester.pumpWidget(_wrap(
+          master: _contentWith([_bothSlotsProduct, _eveningProduct]),
+          lookup: lookup,
+          udr: udr,
+          testBarcode: sharedCode ? _matchingBarcode : 'kit',
+          onExternalProductFound: (_) => fail('Recognized bundle'),
+        ));
+        await tester.pumpAndSettle();
+
+        expect(lookup.callCount, sharedCode ? 0 : 1);
+        expect(find.text('Rice Toner'), findsOneWidget);
+        expect(find.text('Evening Cream'), findsOneWidget);
+        expect(udr.captured, isEmpty);
+        await tester.tap(find.text('הוסיפי לשגרה'));
+        await tester.pumpAndSettle();
+        expect(udr.captured.map((s) => (s.productId, s.slot, s.isSelected)),
+            unorderedEquals([
+          (_bothSlotsProduct.id, Slot.evening, true),
+          (_eveningProduct.id, Slot.evening, true),
+        ]));
+      });
+    }
+
+    testWidgets('already selected bundle shows both members and no add button',
+        (tester) async {
+      final udr = _CapturingUDR({
+        Slot.morning: [_selectedIn(_morningProduct.id, Slot.morning)],
+        Slot.evening: [_selectedIn(_eveningProduct.id, Slot.evening)],
+      });
+      await tester.pumpWidget(_wrap(
+        master: _contentWith([_morningProduct, _eveningProduct]),
+        lookup: _TrackingLookupService(),
+        udr: udr,
+        testBarcode: _matchingBarcode,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Morning Serum'), findsOneWidget);
+      expect(find.text('Evening Cream'), findsOneWidget);
+      expect(find.text('כבר בשגרה שלך'), findsOneWidget);
+      expect(find.text('הוסיפי לשגרה'), findsNothing);
+      expect(udr.captured, isEmpty);
+    });
+
+    for (final scenario in ['deprecated', 'incomplete', 'ambiguous', 'single name']) {
+      testWidgets('$scenario bundle preserves unknown-product prefill',
+          (tester) async {
+        final info = ScannedProductInfo(
+          barcode: scenario == 'deprecated' ? _matchingBarcode : 'kit',
+          name: 'Morning Serum + Evening Cream',
+          comment: 'Gift set',
+        );
+        final lookup = _TrackingLookupService()..stubbedResult = info;
+        final udr = _CapturingUDR();
+        ScannedProductInfo? prefill;
+        await tester.pumpWidget(_wrap(
+          master: _contentWith([
+            _morningProduct,
+            if (scenario == 'deprecated')
+              _eveningProduct.copyWith(isDeprecated: true),
+            if (scenario == 'ambiguous') ...[
+              _eveningProduct,
+              _eveningProduct.copyWith(id: 'another-cream'),
+            ],
+            if (scenario == 'single name') ...[
+              _eveningProduct,
+              _bothSlotsProduct.copyWith(id: 'single', name: info.name!),
+            ],
+          ]),
+          lookup: lookup,
+          udr: udr,
+          testBarcode: info.barcode,
+          onExternalProductFound: (result) => prefill = result,
+        ));
+        await tester.pumpAndSettle();
+        expect(lookup.callCount, 1);
+        expect(prefill, same(info));
+        expect(find.text('הוסיפי לשגרה'), findsNothing);
+        expect(udr.captured, isEmpty);
+      });
+    }
+  });
+
   group('BarcodeScanSheet — master product matching', () {
     testWidgets(
         'barcode matching a master product shows recognized-product UI '

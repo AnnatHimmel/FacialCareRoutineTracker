@@ -1258,6 +1258,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get barcodeScanMasterProductFound => 'מוצר מוכר';
 
   @override
+  String get barcodeScanBundleFound => 'מארז מוכר';
+
+  @override
   String get barcodeScanAddToRoutine => 'הוסיפי לשגרה';
 
   @override

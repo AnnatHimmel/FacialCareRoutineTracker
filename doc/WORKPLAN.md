@@ -2525,3 +2525,9 @@ Implementation and review corrections are delivered. Regression RED/GREEN runs n
 
 ### UC-24 final interaction revision (2026-12-19)
 This revision supersedes deferral-related work above: remove Not now/fingerprint decisions, retain stable-pair permanent answers and ignore legacy false values without a schema bump. Show one pending custom-product group/count with accessible RTL/reduced-motion transition; keep card-origin merges on their screen and detail-origin navigation intact. Structurally align comparison name rows with brands below. Add a separate pure manual ranker (maximum three best matches) and RoutineService.manualMergeProducts options (product/isBestMatch/canMerge), then the complete remaining searchable list with unsupported choices visible and disabled. Keep manual replacement as the sole recovery path for rejected pairs; the proposed separate duplicate check was dropped. Update the living docs and regression coverage; current verification belongs in PROGRESS.md and the delivery report, not this plan.
+
+### MOD-BAR-002 — Bundle scans (UC-22)
+
+No dependencies. First exercise shared codes, exact lookup lists, incomplete sets and existing slots in barcode_scan_sheet_test.dart. Run red, implement matching and multi-product confirmation in barcode_scan_sheet.dart with localized labels, then refactor. Accept when one tap adds every missing slot, unknown sets add nothing automatically and existing tests still pass.
+
+Extend barcode_bundle_matcher_test.dart with both Real Barrier pack titles and size and concentration variations. Confirm failures before updating barcode_bundle_matcher.dart. Each pack should resolve to one cream, with different concentrations retaining their own product IDs.

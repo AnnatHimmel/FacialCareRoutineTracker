@@ -631,6 +631,7 @@
   "barcodeScanCategoryHint": "הצעת קטגוריה",
   "barcodeScanFromScanLabel": "מידע מהסריקה",
   "barcodeScanMasterProductFound": "מוצר מוכר",
+  "barcodeScanBundleFound": "מארז מוכר",
   "barcodeScanAddToRoutine": "הוסיפי לשגרה",
   "barcodeScanAlreadyInRoutine": "כבר בשגרה שלך",
   "barcodeScanFromGallery": "סריקה מתמונה בגלריה",

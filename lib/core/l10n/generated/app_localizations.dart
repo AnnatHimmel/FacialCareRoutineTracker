@@ -2343,6 +2343,12 @@ abstract class AppLocalizations {
   /// **'מוצר מוכר'**
   String get barcodeScanMasterProductFound;
 
+  /// No description provided for @barcodeScanBundleFound.
+  ///
+  /// In he, this message translates to:
+  /// **'מארז מוכר'**
+  String get barcodeScanBundleFound;
+
   /// No description provided for @barcodeScanAddToRoutine.
   ///
   /// In he, this message translates to:
