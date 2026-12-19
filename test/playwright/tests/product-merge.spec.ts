@@ -111,7 +111,7 @@ for (const locale of ['en', 'he']) {
     await expect(button(page, l.uc24DifferentProduct)).toBeVisible();
   });
 
-  test(`UC24 required comparison, in-place merge and Shelf Undo (${locale})`, async ({ page }) => {
+  test(`UC24 comparison, one-tap merge with a lost slot and Shelf Undo (${locale})`, async ({ page }) => {
     test.setTimeout(180_000);
     // Flutter announces live regions through a separate, short-lived element,
     // so the widget tests check that part; here the count must be a heading.
@@ -148,7 +148,10 @@ for (const locale of ['en', 'he']) {
     await navigate(page, '/collection');
     await expect(matchHeading).toBeVisible({ timeout: 20_000 });
     await expect(button(page, l.uc24SameProduct)).toBeVisible();
-    await press(page, l.uc24SameProduct);
+    // The card names the routine it will leave, before any answer.
+    const leaves = l.uc24CardRemovedSlot.replace('{slots}', l.slotEvening);
+    await expectText(page, `${leaves} ${l.uc24UndoWindow}`);
+    await press(page, l.uc24CompareDetails);
     await expectText(page, l.uc24MatchTitle);
     await expectText(page, customName);
     await expectText(page, master.name);
@@ -181,12 +184,16 @@ for (const locale of ['en', 'he']) {
     await expect(button(page, l.collectionAddRemoveProduct)).toBeVisible();
 
     // Merge again so reload also verifies the persistent details-sheet Undo.
+    // This time from the card: one tap, although the evening slot is lost.
     await press(page, l.uc24SameProduct);
-    await reveal(page, l.uc24SameProduct);
-    await expect(button(page, l.uc24SameProduct)).toHaveAttribute('aria-disabled', 'true');
-    await page.getByRole('checkbox').first().dispatchEvent('click');
-    await press(page, l.uc24SameProduct);
-    await expect(button(page, l.uc24UndoMerge).first()).toBeVisible();
+    await expect(button(page, l.uc24UndoMerge).first()).toBeVisible({ timeout: 20_000 });
+    // Flutter exposes a message with an action as a labelled group or as text.
+    const merged = l.uc24MergedRemovedSlot.replace('{slots}', l.slotEvening);
+    await expect(
+      page.getByRole('group', { name: merged, exact: true }).or(text(page, merged)).first(),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(text(page, l.uc24MatchTitle)).toHaveCount(0);
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
     await expect(button(page, l.uc24SameProduct)).toHaveCount(0);
 
     // Reload deliberately: discover persistent Undo by tapping the actual Shelf

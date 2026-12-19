@@ -335,7 +335,7 @@ matchSuggestions({required MasterContent master})
 answerProductMatch({required String customProductId, required String masterProductId})
 answerProductMatches({required String customProductId, required Iterable<String> masterProductIds}) -> ProductMatchAnswerUndo
 undoProductMatchAnswer(ProductMatchAnswerUndo receipt)
-productMergeNeedsConfirmation({required MasterContent master, required String customProductId, required String masterProductId}) -> bool
+productMergeLosses({required MasterContent master, required String customProductId, required String masterProductId}) -> ProductMergeLosses
 manualMergeProducts({required MasterContent master, required String customProductId})
 previewProductMerge({required MasterContent master, required String customProductId, required String masterProductId})
 mergeCustomProduct({required MasterContent master, required String customProductId, required String masterProductId, bool confirmRemovedSlots = false, DateTime? now})

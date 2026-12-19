@@ -19,6 +19,25 @@ class ProductMergePreview {
   });
 }
 
+/// What merging would not carry over. Undo restores all of it.
+class ProductMergeLosses {
+  final bool canMerge;
+  final Set<Slot> removedSlots;
+  final bool notes;
+  final bool ownPhoto;
+  final bool categoryCorrection;
+  const ProductMergeLosses({
+    required this.canMerge,
+    this.removedSlots = const {},
+    this.notes = false,
+    this.ownPhoto = false,
+    this.categoryCorrection = false,
+  });
+
+  bool get isEmpty =>
+      removedSlots.isEmpty && !notes && !ownPhoto && !categoryCorrection;
+}
+
 /// A manual-picker row, including products that cannot share an active slot.
 class ManualMergeProduct {
   final MasterProduct product;

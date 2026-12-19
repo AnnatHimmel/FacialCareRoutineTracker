@@ -12,7 +12,9 @@ import 'package:skincare_tracker/data/repositories_impl/user_data_repository_imp
 import 'package:skincare_tracker/domain/entities/category.dart';
 import 'package:skincare_tracker/domain/entities/master_list_manifest.dart';
 import 'package:skincare_tracker/domain/entities/master_product.dart';
+import 'package:skincare_tracker/domain/entities/product_merge.dart';
 import 'package:skincare_tracker/domain/entities/user_custom_product.dart';
+import 'package:skincare_tracker/domain/enums/slot.dart';
 import 'package:skincare_tracker/domain/repositories/master_content_repository.dart';
 import 'package:skincare_tracker/features/collection/collection_screen.dart';
 import 'package:skincare_tracker/features/collection/product_merge_sheet.dart';
@@ -142,24 +144,116 @@ void main() {
     expect(find.text(h.l.uc24MatchCount(3)), findsOneWidget);
   });
 
-  testWidgets(
-    'Same requiring confirmation opens comparison and Close saves nothing',
-    (tester) async {
-      final h = await mountCard(tester);
-      h.service.needsConfirmation = true;
-      await tester.tap(h.same);
-      await tester.pumpAndSettle();
-      expect(find.byType(ProductMergeSheet), findsOneWidget);
-      expect(h.service.merged, isEmpty);
-      await tester.tap(find.byTooltip(h.l.uc24Close));
-      await tester.pumpAndSettle();
-      expect(h.service.saveCalls, 0);
-      await tester.tap(h.review);
-      await tester.pump();
-      await tester.pump();
-      expect(h.service.answers, ['custom-0']);
-    },
-  );
+  for (final locale in ['en', 'he', 'he_MA']) {
+    testWidgets(
+      '$locale one tap on Same merges even with losses, which the card names first',
+      (tester) async {
+        final h = await mountCard(
+          tester,
+          locale: locale,
+          losses: const ProductMergeLosses(
+            canMerge: true,
+            removedSlots: {Slot.evening},
+            notes: true,
+            ownPhoto: true,
+            categoryCorrection: true,
+          ),
+        );
+        final onCard = find.descendant(
+          of: h.card,
+          matching: find.textContaining(
+            h.l.uc24CardRemovedSlot(h.l.slotEvening),
+          ),
+        );
+        expect(onCard, findsOneWidget);
+        final warning = tester.widget<Text>(onCard).data!;
+        for (final item in [
+          h.l.uc24LossNotes,
+          h.l.uc24LossPhoto,
+          h.l.uc24LossCategory,
+          h.l.uc24UndoWindow,
+        ]) {
+          expect(warning, contains(item));
+        }
+        expect(find.text(h.l.uc24CardDisclosure), findsNothing);
+
+        await tester.tap(h.same);
+        await tester.pump();
+        await tester.pump();
+        expect(h.service.merged, ['custom-0']);
+        expect(h.service.confirmedSlots, [true]);
+        expect(find.byType(BottomSheet), findsNothing);
+        await h.emit(tester);
+        await tester.pumpAndSettle();
+        expect(h.name(2), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.textContaining(
+              h.l.uc24MergedRemovedSlot(h.l.slotEvening),
+            ),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.byType(SnackBarAction));
+        await tester.pump();
+        await tester.pump();
+        await h.emit(tester);
+        await tester.pumpAndSettle();
+        expect(h.service.merged, isEmpty);
+        expect(h.name(1), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('the closing card never counts zero duplicates', (tester) async {
+    final h = await mountCard(tester);
+    h.service.merged.addAll(['custom-1', 'custom-2']);
+    await h.emit(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(h.l.uc24MatchCount(1)), findsOneWidget);
+    await tester.tap(h.same);
+    await tester.pump();
+    await tester.pump();
+    await h.emit(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(h.l.uc24MatchCount(0)), findsNothing);
+    expect(find.text(h.l.uc24MatchCount(1)), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(h.l.uc24MatchCount(1)), findsNothing);
+  });
+
+  testWidgets('a loss that is only notes does not mention the routine', (
+    tester,
+  ) async {
+    final h = await mountCard(
+      tester,
+      losses: const ProductMergeLosses(canMerge: true, notes: true),
+    );
+    expect(
+      find.text(
+        '${h.l.uc24NotCarriedOver(h.l.uc24LossNotes)} ${h.l.uc24UndoWindow}',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a pair that can no longer merge opens the explanation', (
+    tester,
+  ) async {
+    final h = await mountCard(
+      tester,
+      losses: const ProductMergeLosses(canMerge: false),
+    );
+    await tester.tap(h.same);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductMergeSheet), findsOneWidget);
+    expect(h.service.merged, isEmpty);
+    await tester.tap(find.byTooltip(h.l.uc24Close));
+    await tester.pumpAndSettle();
+    expect(h.service.saveCalls, 0);
+  });
 
   testWidgets(
     'slow save and slow refresh lock both answers against repeated taps',
@@ -320,25 +414,37 @@ void main() {
     },
   );
 
-  for (final confirm in [false, true]) {
-    testWidgets('chooser selection respects confirmation=$confirm', (
+  for (final lossy in [false, true]) {
+    testWidgets('choosing a candidate merges at once, losses=$lossy', (
       tester,
     ) async {
-      final h = await mountCard(tester, candidates: 2);
-      h.service.needsConfirmation = confirm;
+      final h = await mountCard(
+        tester,
+        candidates: 2,
+        losses: ProductMergeLosses(
+          canMerge: true,
+          removedSlots: {if (lossy) Slot.evening},
+        ),
+      );
       await tester.tap(find.text(h.l.uc24ChooseMatchingProduct));
       await tester.pumpAndSettle();
-      final candidate = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('App vitamin serum'),
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('App vitamin serum'),
+        ),
       );
-      await tester.tap(candidate);
       await tester.pumpAndSettle();
+      expect(find.byType(ProductMergeSheet), findsNothing);
+      expect(h.service.merged, ['custom-0']);
       expect(
-        find.byType(ProductMergeSheet),
-        confirm ? findsOneWidget : findsNothing,
+        find.text(
+          lossy
+              ? h.l.uc24MergedRemovedSlot(h.l.slotEvening)
+              : h.l.uc24MergeSuccess,
+        ),
+        findsOneWidget,
       );
-      expect(h.service.merged, confirm ? isEmpty : ['custom-0']);
     });
   }
 

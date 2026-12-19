@@ -42,6 +42,21 @@ final _mergePreviewProvider = FutureProvider.autoDispose
         masterProductId: ids.master,
       );
     });
+// Every data change that can alter the losses also refreshes the suggestions.
+final _mergeLossesProvider = FutureProvider.autoDispose
+    .family<ProductMergeLosses, ({String custom, String master})>((
+      ref,
+      ids,
+    ) async {
+      ref.watch(productMatchSuggestionsProvider);
+      final masterFuture = ref.watch(masterContentProvider.future);
+      final service = ref.watch(routineServiceProvider);
+      return service.productMergeLosses(
+        master: await masterFuture,
+        customProductId: ids.custom,
+        masterProductId: ids.master,
+      );
+    });
 final _customForMergeProvider = FutureProvider.autoDispose.family(
   (ref, String id) => ref.watch(routineServiceProvider).getCustomProduct(id),
 );
@@ -315,9 +330,7 @@ class _ProductMergeSheetState extends ConsumerState<ProductMergeSheet> {
             .toSet()
             .join('\n\n') ??
         '';
-    final slots = preview.removedSlots
-        .map((s) => s == Slot.morning ? l.slotMorning : l.slotEvening)
-        .join(', ');
+    final slots = _slotNames(l, preview.removedSlots);
     final pair = [
       _ComparisonProduct(
         product: custom.toMasterProduct(),
@@ -915,7 +928,8 @@ class _ProductMatchCardsState extends ConsumerState<ProductMatchCards>
         _current?.first.customProductId != next?.first.customProductId;
     final reduced = MediaQuery.disableAnimationsOf(context);
     setState(() {
-      _count = ids.length;
+      // The last card keeps its title while it closes.
+      if (ids.isNotEmpty) _count = ids.length;
       _saved = false;
       if (changed && _current != null && !reduced) {
         _outgoing = _current;
@@ -1052,15 +1066,17 @@ class _ProductMatchCardsState extends ConsumerState<ProductMatchCards>
   }) async {
     final service = ref.read(routineServiceProvider);
     final master = await ref.read(masterContentProvider.future);
-    final needs =
-        compare ||
-        await service.productMergeNeedsConfirmation(
-          master: master,
-          customProductId: pair.customProductId,
-          masterProductId: pair.masterProductId,
-        );
+    // One tap is the whole answer: the card states any loss beforehand, the
+    // message repeats it, and Undo restores it.
+    final losses = compare
+        ? null
+        : await service.productMergeLosses(
+            master: master,
+            customProductId: pair.customProductId,
+            masterProductId: pair.masterProductId,
+          );
     if (!mounted) return;
-    if (needs) {
+    if (losses == null || !losses.canMerge) {
       _sheetOpen = true;
       await showProductMerge(
         context,
@@ -1076,6 +1092,7 @@ class _ProductMatchCardsState extends ConsumerState<ProductMatchCards>
         master: master,
         customProductId: pair.customProductId,
         masterProductId: pair.masterProductId,
+        confirmRemovedSlots: losses.removedSlots.isNotEmpty,
       );
       record(pair.customProductId, pair.masterProductId, true);
       if (!mounted) return;
@@ -1083,6 +1100,7 @@ class _ProductMatchCardsState extends ConsumerState<ProductMatchCards>
         ScaffoldMessenger.of(context),
         AppLocalizations.of(context)!,
         merged: true,
+        losses: losses,
         undo: () async {
           await service.undoProductMerge(customProductId: pair.customProductId);
           undo();
@@ -1214,12 +1232,7 @@ class _ProductMatchCardsState extends ConsumerState<ProductMatchCards>
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              l.uc24CardDisclosure,
-              style: AppTypography.labelSm.copyWith(
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
+            _CardDisclosure(pair: group.length == 1 ? group.first : null),
             if (_failed)
               Text(
                 l.uc24OperationFailed,
@@ -1244,17 +1257,91 @@ class _ProductMatchCardsState extends ConsumerState<ProductMatchCards>
   }
 }
 
+String _slotNames(AppLocalizations l, Set<Slot> slots) => slots
+    .map((s) => s == Slot.morning ? l.slotMorning : l.slotEvening)
+    .join(', ');
+
+String? _notCarriedOver(AppLocalizations l, ProductMergeLosses losses) {
+  final items = [
+    if (losses.notes) l.uc24LossNotes,
+    if (losses.ownPhoto) l.uc24LossPhoto,
+    if (losses.categoryCorrection) l.uc24LossCategory,
+  ];
+  return items.isEmpty ? null : l.uc24NotCarriedOver(items.join(', '));
+}
+
+String _mergedMessage(AppLocalizations l, ProductMergeLosses? losses) {
+  if (losses == null || losses.isEmpty) return l.uc24MergeSuccess;
+  return [
+    losses.removedSlots.isEmpty
+        ? l.uc24Merged
+        : l.uc24MergedRemovedSlot(_slotNames(l, losses.removedSlots)),
+    ?_notCarriedOver(l, losses),
+  ].join(' ');
+}
+
+/// Says what Same will do before it is tapped, including anything it drops.
+class _CardDisclosure extends ConsumerWidget {
+  const _CardDisclosure({required this.pair});
+  final ProductMatchSuggestion? pair;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final style = AppTypography.labelSm.copyWith(
+      color: AppColors.onSurfaceVariant,
+    );
+    final pair = this.pair;
+    final losses = pair == null
+        ? null
+        : ref
+              .watch(
+                _mergeLossesProvider((
+                  custom: pair.customProductId,
+                  master: pair.masterProductId,
+                )),
+              )
+              .valueOrNull;
+    if (losses == null || losses.isEmpty) {
+      return Text(l.uc24CardDisclosure, style: style);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.warning_amber_rounded,
+          size: 16,
+          color: AppColors.tertiary,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            [
+              if (losses.removedSlots.isNotEmpty)
+                l.uc24CardRemovedSlot(_slotNames(l, losses.removedSlots)),
+              ?_notCarriedOver(l, losses),
+              l.uc24UndoWindow,
+            ].join(' '),
+            style: style,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 void _showAnswerMessage(
   ScaffoldMessengerState messenger,
   AppLocalizations l, {
   required bool merged,
+  ProductMergeLosses? losses,
   required Future<void> Function() undo,
 }) {
   if (!messenger.mounted) return;
   messenger.removeCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(merged ? l.uc24MergeSuccess : l.uc24DifferentSaved),
+      content: Text(merged ? _mergedMessage(l, losses) : l.uc24DifferentSaved),
       persist: false,
       duration: const Duration(seconds: 8),
       action: SnackBarAction(

@@ -356,8 +356,8 @@ class RoutineService {
     masterProductId,
   );
 
-  /// A card may skip comparison only when no personal or scheduled data is lost.
-  Future<bool> productMergeNeedsConfirmation({
+  /// What the card must state before, and the message after, a one-tap merge.
+  Future<ProductMergeLosses> productMergeLosses({
     required MasterContent master,
     required String customProductId,
     required String masterProductId,
@@ -372,15 +372,17 @@ class RoutineService {
     final custom = data.customProducts.firstWhereOrNull(
       (p) => p.id == customProductId && !p.isDeprecated,
     );
-    return !preview.canMerge ||
-        preview.removedSlots.isNotEmpty ||
-        custom == null ||
-        (custom.comment?.values.any((note) => note.trim().isNotEmpty) ??
-            false) ||
-        (custom.photoKey?.isNotEmpty ?? false) ||
-        data.categoryOverrides.any(
-          (override) => override.productId == customProductId,
-        );
+    return ProductMergeLosses(
+      canMerge: preview.canMerge && custom != null,
+      removedSlots: preview.removedSlots,
+      notes:
+          custom?.comment?.values.any((note) => note.trim().isNotEmpty) ??
+          false,
+      ownPhoto: custom?.photoKey?.isNotEmpty ?? false,
+      categoryCorrection: data.categoryOverrides.any(
+        (override) => override.productId == customProductId,
+      ),
+    );
   }
 
   Future<void> mergeCustomProduct({

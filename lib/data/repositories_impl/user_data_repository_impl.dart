@@ -188,6 +188,7 @@ class UserDataRepositoryImpl
           _db.userCustomProducts,
           _db.productSelections,
           _db.weekdaySchedules,
+          _db.categoryOverrides,
         },
       )
       .watch()
