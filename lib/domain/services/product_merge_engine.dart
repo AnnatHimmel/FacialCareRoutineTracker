@@ -533,6 +533,14 @@ class ProductMergeEngine {
     return working;
   }
 
+  /// The database keeps milliseconds while a merge image may hold microseconds.
+  /// Without this, rows created by a merge look edited and survive its Undo.
+  static Map<String, dynamic>? _storedPrecision(Map<String, dynamic>? row) {
+    final modified = DateTime.tryParse('${row?['lastModified']}');
+    if (row == null || modified == null) return row;
+    return {...row, 'lastModified': modified.millisecondsSinceEpoch};
+  }
+
   /// Three-way restoration: only merge-owned changes are reversed. New records
   /// follow the original ownership; unrelated fields and records survive.
   static UserDataExport undo(UserDataExport data, String source, DateTime now) {
@@ -624,7 +632,7 @@ class ProductMergeEngine {
           }
           continue;
         }
-        if (equal.equals(row, post)) {
+        if (equal.equals(_storedPrecision(row), _storedPrecision(post))) {
           if (prior == null) {
             currentMap.remove(id);
           } else {

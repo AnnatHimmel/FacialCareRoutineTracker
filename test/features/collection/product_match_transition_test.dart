@@ -27,7 +27,8 @@ class ControlledCardRoutine implements RoutineService {
   Completer<void>? saveGate;
   Completer<void>? undoGate;
   bool failSave = false;
-  bool needsConfirmation = false;
+  ProductMergeLosses losses = const ProductMergeLosses(canMerge: true);
+  final confirmedSlots = <bool>[];
   int saveCalls = 0;
   int candidateCount = 1;
   final suggestions =
@@ -96,11 +97,11 @@ class ControlledCardRoutine implements RoutineService {
   }) async => const ProductMergePreview(canMerge: true, removedSlots: {});
 
   @override
-  Future<bool> productMergeNeedsConfirmation({
+  Future<ProductMergeLosses> productMergeLosses({
     required MasterContent master,
     required String customProductId,
     required String masterProductId,
-  }) async => needsConfirmation;
+  }) async => losses;
 
   @override
   Future<void> mergeCustomProduct({
@@ -114,6 +115,7 @@ class ControlledCardRoutine implements RoutineService {
     if (saveGate != null) await saveGate!.future;
     if (failSave) throw StateError('Controlled save failure');
     merged.add(customProductId);
+    confirmedSlots.add(confirmRemovedSlots);
   }
 
   @override
@@ -199,11 +201,14 @@ Future<CardHarness> mountCard(
   double scale = 1,
   int candidates = 1,
   bool warmCache = false,
+  ProductMergeLosses losses = const ProductMergeLosses(canMerge: true),
 }) async {
   tester.view.physicalSize = const Size(360, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final service = ControlledCardRoutine()..candidateCount = candidates;
+  final service = ControlledCardRoutine()
+    ..candidateCount = candidates
+    ..losses = losses;
   final cardVisible = ValueNotifier(!warmCache);
   addTearDown(cardVisible.dispose);
   addTearDown(service.suggestions.close);

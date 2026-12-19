@@ -605,6 +605,12 @@ The routine-summary CTA change applies only to the onboarding in-tree summary (`
 **Ranking and cleanup retained**: Manual ranking measures informative typed words against name plus brand; generic type words/plurals alone provide no evidence. Requested strengths can be a subset of a combination product. Keep ranking deterministic/offline and automatic matching unchanged. Remove unused eligibleMergeProducts and uc24PossibleMatch. The separate duplicate check remains rejected.
 **Rationale**: Direct answers reduce unnecessary steps while the domain loss gate protects personal data and schedules. Immediate precise Undo makes mistaken one-tap answers recoverable. Skill checks for spatial continuity, limited motion, reduced motion, semantic structure, touch targets and large fonts guide presentation within Radiant Dew. This supersedes the Review-only interaction in MOD-DEC-UC24-010.
 
+#### MOD-DEC-UC24-012: Same product is one tap
+**Date / decision owner**: 2026-12-19, Annat.
+**Decision**: Same product on the card always merges in one tap. `RoutineService.productMergeLosses` replaces `productMergeNeedsConfirmation`; the card names a removed routine slot, notes, own photo or category correction before the tap, and the message repeats it beside Undo. The comparison stays available by tapping the products and for manual replacement. This supersedes the loss gate in MOD-DEC-UC24-011.
+**Rationale**: New custom products default to morning and evening, so the gate opened for most merges and asked the same question twice. Stating the loss up front plus a 30-day exact Undo protects the data without a second answer.
+**Undo fix**: Rows created by a merge carried microseconds while the database keeps milliseconds, so Undo treated them as edited and left an explicit schedule or order row behind. Undo now compares at stored precision, which also covers merges made by earlier versions.
+
 #### MOD-DEC-BAR-002 — Bundle scans (2026-12-19)
 
 BarcodeScanView uses all products sharing the code, then explicit product names for unmapped codes. Taking the first hit loses members and guessing from marketing copy risks unintended selections. The matcher ignores package sizes on both sides and retains concentration because it identifies the formulation. Two units of one cream share a single routine entry. Keep the original external prefill on incomplete matches. No new storage is required.

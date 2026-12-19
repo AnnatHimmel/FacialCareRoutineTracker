@@ -13,6 +13,36 @@ class AppLocalizationsEn extends AppLocalizations {
       'Merging uses the app’s details and keeps your history. Undo within 30 days.';
 
   @override
+  String uc24CardRemovedSlot(String slots) {
+    return 'Will leave your routine: $slots.';
+  }
+
+  @override
+  String uc24NotCarriedOver(String items) {
+    return 'Not carried over: $items.';
+  }
+
+  @override
+  String get uc24LossNotes => 'your notes';
+
+  @override
+  String get uc24LossPhoto => 'your photo';
+
+  @override
+  String get uc24LossCategory => 'your category change';
+
+  @override
+  String get uc24UndoWindow => 'Undo within 30 days.';
+
+  @override
+  String get uc24Merged => 'Product merged.';
+
+  @override
+  String uc24MergedRemovedSlot(String slots) {
+    return 'Product merged. Removed from your routine: $slots.';
+  }
+
+  @override
   String get uc24CompareDetails => 'Compare product details';
 
   @override

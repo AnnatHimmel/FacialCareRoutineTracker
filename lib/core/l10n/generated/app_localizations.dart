@@ -105,6 +105,54 @@ abstract class AppLocalizations {
   /// **'המיזוג משתמש בפרטים מהאפליקציה ושומר על ההיסטוריה. אפשר לבטל תוך 30 יום.'**
   String get uc24CardDisclosure;
 
+  /// No description provided for @uc24CardRemovedSlot.
+  ///
+  /// In he, this message translates to:
+  /// **'יוסר מהשגרה: {slots}.'**
+  String uc24CardRemovedSlot(String slots);
+
+  /// No description provided for @uc24NotCarriedOver.
+  ///
+  /// In he, this message translates to:
+  /// **'מה לא עובר: {items}.'**
+  String uc24NotCarriedOver(String items);
+
+  /// No description provided for @uc24LossNotes.
+  ///
+  /// In he, this message translates to:
+  /// **'ההערות שלך'**
+  String get uc24LossNotes;
+
+  /// No description provided for @uc24LossPhoto.
+  ///
+  /// In he, this message translates to:
+  /// **'התמונה שלך'**
+  String get uc24LossPhoto;
+
+  /// No description provided for @uc24LossCategory.
+  ///
+  /// In he, this message translates to:
+  /// **'תיקון הקטגוריה שלך'**
+  String get uc24LossCategory;
+
+  /// No description provided for @uc24UndoWindow.
+  ///
+  /// In he, this message translates to:
+  /// **'אפשר לבטל תוך 30 יום.'**
+  String get uc24UndoWindow;
+
+  /// No description provided for @uc24Merged.
+  ///
+  /// In he, this message translates to:
+  /// **'המוצר מוזג.'**
+  String get uc24Merged;
+
+  /// No description provided for @uc24MergedRemovedSlot.
+  ///
+  /// In he, this message translates to:
+  /// **'המוצר מוזג. הוסר מהשגרה: {slots}.'**
+  String uc24MergedRemovedSlot(String slots);
+
   /// No description provided for @uc24CompareDetails.
   ///
   /// In he, this message translates to:

@@ -13,6 +13,36 @@ class AppLocalizationsHe extends AppLocalizations {
       'המיזוג משתמש בפרטים מהאפליקציה ושומר על ההיסטוריה. אפשר לבטל תוך 30 יום.';
 
   @override
+  String uc24CardRemovedSlot(String slots) {
+    return 'יוסר מהשגרה: $slots.';
+  }
+
+  @override
+  String uc24NotCarriedOver(String items) {
+    return 'מה לא עובר: $items.';
+  }
+
+  @override
+  String get uc24LossNotes => 'ההערות שלך';
+
+  @override
+  String get uc24LossPhoto => 'התמונה שלך';
+
+  @override
+  String get uc24LossCategory => 'תיקון הקטגוריה שלך';
+
+  @override
+  String get uc24UndoWindow => 'אפשר לבטל תוך 30 יום.';
+
+  @override
+  String get uc24Merged => 'המוצר מוזג.';
+
+  @override
+  String uc24MergedRemovedSlot(String slots) {
+    return 'המוצר מוזג. הוסר מהשגרה: $slots.';
+  }
+
+  @override
   String get uc24CompareDetails => 'השוואת פרטי המוצרים';
 
   @override
@@ -2074,6 +2104,36 @@ class AppLocalizationsHeMa extends AppLocalizationsHe {
   @override
   String get uc24CardDisclosure =>
       'המיזוג משתמש בפרטים מהאפליקציה ושומר על ההיסטוריה. אפשר לבטל תוך 30 יום.';
+
+  @override
+  String uc24CardRemovedSlot(String slots) {
+    return 'יוסר מהשגרה: $slots.';
+  }
+
+  @override
+  String uc24NotCarriedOver(String items) {
+    return 'מה לא עובר: $items.';
+  }
+
+  @override
+  String get uc24LossNotes => 'ההערות שלך';
+
+  @override
+  String get uc24LossPhoto => 'התמונה שלך';
+
+  @override
+  String get uc24LossCategory => 'תיקון הקטגוריה שלך';
+
+  @override
+  String get uc24UndoWindow => 'אפשר לבטל תוך 30 יום.';
+
+  @override
+  String get uc24Merged => 'המוצר מוזג.';
+
+  @override
+  String uc24MergedRemovedSlot(String slots) {
+    return 'המוצר מוזג. הוסר מהשגרה: $slots.';
+  }
 
   @override
   String get uc24CompareDetails => 'השוואת פרטי המוצרים';

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skincare_tracker/data/local/database/app_database.dart';
 import 'package:skincare_tracker/data/repositories_impl/user_data_repository_impl.dart';
 import 'package:skincare_tracker/domain/entities/category_override.dart';
+import 'package:skincare_tracker/domain/entities/product_merge.dart';
 import 'package:skincare_tracker/domain/entities/product_selection.dart';
 import 'package:skincare_tracker/domain/enums/slot.dart';
 import 'package:skincare_tracker/domain/services/routine_service.dart';
@@ -23,7 +24,7 @@ void main() {
   });
   tearDown(() => database.close());
 
-  Future<bool> needsConfirmation() => service.productMergeNeedsConfirmation(
+  Future<ProductMergeLosses> losses() => service.productMergeLosses(
     master: matchContent(count: 3),
     customProductId: 'custom',
     masterProductId: 'master-0',
@@ -49,46 +50,56 @@ void main() {
     ),
   );
 
-  group('card direct merge confirmation rule', () {
-    test(
-      'clean custom product with a supported active slot needs no sheet',
-      () async {
-        await select(Slot.morning);
-        final before = await snapshot();
-        expect(await needsConfirmation(), isFalse);
-        expect(await snapshot(), before, reason: 'Checking must save nothing.');
-      },
-    );
+  group('what one tap on Same would lose', () {
+    test('a clean product in a supported slot loses nothing', () async {
+      await select(Slot.morning);
+      final before = await snapshot();
+      final result = await losses();
+      expect(result.canMerge, isTrue);
+      expect(result.isEmpty, isTrue);
+      expect(await snapshot(), before, reason: 'Checking must save nothing.');
+    });
 
     for (final locale in ['en', 'he', 'he_MA']) {
-      test(
-        'notes in $locale alone require comparison and are not changed',
-        () async {
-          await repository.upsertCustomProduct(
-            matchCustom(
-              'custom',
-            ).copyWith(comment: {locale: 'Keep these notes'}),
-          );
-          final before = await snapshot();
-          expect(await needsConfirmation(), isTrue);
-          expect(await snapshot(), before);
-        },
-      );
+      test('notes in $locale are reported', () async {
+        await repository.upsertCustomProduct(
+          matchCustom('custom').copyWith(comment: {locale: 'Keep these notes'}),
+        );
+        final result = await losses();
+        expect(result.notes, isTrue);
+        expect(result.ownPhoto, isFalse);
+        expect(result.categoryCorrection, isFalse);
+        expect(result.removedSlots, isEmpty);
+        expect(result.isEmpty, isFalse);
+      });
     }
 
-    test(
-      'own photo requires comparison even if its file is unavailable',
-      () async {
-        await repository.upsertCustomProduct(
-          matchCustom('custom').copyWith(photoKey: 'not-downloaded-photo'),
-        );
-        final before = await snapshot();
-        expect(await needsConfirmation(), isTrue);
-        expect(await snapshot(), before);
-      },
-    );
+    test('blank notes are not a loss', () async {
+      await repository.upsertCustomProduct(
+        matchCustom('custom').copyWith(comment: {'en': '  '}),
+      );
+      expect((await losses()).isEmpty, isTrue);
+    });
 
-    test('category correction alone requires comparison', () async {
+    test('own photo is reported even if its file is unavailable', () async {
+      await repository.upsertCustomProduct(
+        matchCustom('custom').copyWith(photoKey: 'not-downloaded-photo'),
+      );
+      final result = await losses();
+      expect(result.ownPhoto, isTrue);
+      expect(result.notes, isFalse);
+    });
+
+    test('only this product\'s category correction is reported', () async {
+      await repository.upsertCategoryOverride(
+        CategoryOverride(
+          id: 'other-correction',
+          productId: 'other',
+          categoryId: 'corrected',
+          lastModified: now,
+        ),
+      );
+      expect((await losses()).isEmpty, isTrue);
       await repository.upsertCategoryOverride(
         CategoryOverride(
           id: 'correction',
@@ -97,47 +108,41 @@ void main() {
           lastModified: now,
         ),
       );
-      final before = await snapshot();
-      expect(await needsConfirmation(), isTrue);
-      expect(await snapshot(), before);
+      expect((await losses()).categoryCorrection, isTrue);
     });
 
     test(
-      'another product correction does not block a clean direct merge',
-      () async {
-        await repository.upsertCategoryOverride(
-          CategoryOverride(
-            id: 'other-correction',
-            productId: 'other',
-            categoryId: 'corrected',
-            lastModified: now,
-          ),
-        );
-        expect(await needsConfirmation(), isFalse);
-      },
-    );
-
-    test('loss of one active slot requires comparison', () async {
-      await repository.upsertCustomProduct(
-        matchCustom('custom').copyWith(inEvening: true),
-      );
-      await select(Slot.morning);
-      await select(Slot.evening);
-      final before = await snapshot();
-      expect(await needsConfirmation(), isTrue);
-      expect(await snapshot(), before);
-    });
-
-    test(
-      'a pair with no supported active slot is never direct-merge safe',
+      'a lost slot is named, merges in one call and Undo restores all',
       () async {
         await repository.upsertCustomProduct(
-          matchCustom('custom').copyWith(inMorning: false, inEvening: true),
+          matchCustom(
+            'custom',
+          ).copyWith(inEvening: true, comment: {'en': 'Keep these notes'}),
         );
+        await select(Slot.morning);
         await select(Slot.evening);
-        expect(await needsConfirmation(), isTrue);
+        final before = await snapshot();
+        final result = await losses();
+        expect(result.canMerge, isTrue);
+        expect(result.removedSlots, {Slot.evening});
+        await service.mergeCustomProduct(
+          master: matchContent(count: 3),
+          customProductId: 'custom',
+          masterProductId: 'master-0',
+          confirmRemovedSlots: true,
+        );
+        await service.undoProductMerge(customProductId: 'custom');
+        expect(await snapshot(), before);
       },
     );
+
+    test('a pair with no supported active slot cannot merge', () async {
+      await repository.upsertCustomProduct(
+        matchCustom('custom').copyWith(inMorning: false, inEvening: true),
+      );
+      await select(Slot.evening);
+      expect((await losses()).canMerge, isFalse);
+    });
   });
 
   group('Different and None-of-these answer Undo', () {
